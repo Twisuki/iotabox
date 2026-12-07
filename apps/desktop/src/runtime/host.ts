@@ -1,0 +1,260 @@
+import type { ContextBindings, StoreBinding } from "@iotabox/context"
+import type { RegistryEntry } from "@iotabox/core"
+import type { AlertOptions, Context, NotificationLevel, NotifyHandle, NotifyOptions, PluginModule, ToastHandle, ToastOptions } from "@iotabox/types"
+import { createBridge } from "@iotabox/bridge"
+import { createContext as createInstanceContext } from "@iotabox/context"
+import { Host } from "@iotabox/core"
+import {
+
+  ContextError,
+
+} from "@iotabox/types"
+import { useWorkbenchStore } from "@/stores/workbench"
+import { builtinPlugins } from "./builtin"
+
+const bridge = createBridge()
+
+const storeData = new Map<string, Map<string, unknown>>()
+const storeWatchers = new Map<string, Set<(value: unknown) => void>>()
+const guards = new Map<string, () => boolean | Promise<boolean>>()
+const pendingAlerts = new Map<string, (value: boolean) => void>()
+
+let sequence = 0
+
+function nextId(prefix: string): string {
+  sequence += 1
+  return `${prefix}-${sequence}`
+}
+
+function scopeData(scope: string): Map<string, unknown> {
+  const existing = storeData.get(scope)
+  if (existing !== undefined)
+    return existing
+
+  const created = new Map<string, unknown>()
+  storeData.set(scope, created)
+  return created
+}
+
+function watchKey(scope: string, key: string): string {
+  return `${scope}:${key}`
+}
+
+const storeBinding: StoreBinding = {
+  get: (scope, key) => scopeData(scope).get(key),
+  set: (scope, key, value) => {
+    scopeData(scope).set(key, value)
+    storeWatchers.get(watchKey(scope, key))?.forEach(cb => cb(value))
+  },
+  delete: (scope, key) => {
+    scopeData(scope).delete(key)
+  },
+  keys: scope => [
+    ...scopeData(scope).keys(),
+  ],
+  watch: (scope, key, cb) => {
+    const composite = watchKey(scope, key)
+    let watchers = storeWatchers.get(composite)
+    if (watchers === undefined) {
+      watchers = new Set()
+      storeWatchers.set(composite, watchers)
+    }
+    watchers.add(cb)
+    return () => {
+      watchers.delete(cb)
+    }
+  },
+}
+
+function pushNotification(level: NotificationLevel, title: string, body?: string): string {
+  const id = nextId("notice")
+  useWorkbenchStore.getState().pushNotification({ id, level, title, body })
+  return id
+}
+
+function dismissNotification(id: string): void {
+  useWorkbenchStore.getState().dismissNotification(id)
+}
+
+const notifications = {
+  toast: (opts: ToastOptions): ToastHandle => {
+    const id = pushNotification(opts.level ?? "info", opts.title, opts.body)
+    const timer = setTimeout(dismissNotification, opts.timeout ?? 3000, id)
+    return {
+      dismiss: () => {
+        clearTimeout(timer)
+        dismissNotification(id)
+      },
+    }
+  },
+  notify: (opts: NotifyOptions): NotifyHandle => {
+    const id = pushNotification(opts.level ?? "info", opts.title, opts.body)
+    return {
+      id,
+      dismiss: () => dismissNotification(id),
+    }
+  },
+  alert: (opts: AlertOptions): Promise<boolean> => new Promise<boolean>((resolve) => {
+    const id = nextId("alert")
+    pendingAlerts.set(id, resolve)
+    useWorkbenchStore.getState().pushAlert({
+      id,
+      title: opts.title,
+      body: opts.body,
+      confirmText: opts.confirmText ?? "确定",
+      cancelText: opts.cancelText ?? "取消",
+      danger: opts.danger === true,
+    })
+  }),
+}
+
+function createBindings(instanceId: string, controller: AbortController): ContextBindings {
+  return {
+    tab: {
+      setTitle: (title) => {
+        useWorkbenchStore.getState().updateTab(instanceId, { title })
+      },
+      setBadge: (badge) => {
+        useWorkbenchStore.getState().updateTab(instanceId, { badge })
+      },
+      focus: () => {
+        useWorkbenchStore.getState().selectTab(instanceId)
+      },
+      close: () => {
+        void closeTab(instanceId)
+      },
+      guard: (fn) => {
+        guards.set(instanceId, fn)
+        return () => {
+          guards.delete(instanceId)
+        }
+      },
+    },
+    store: storeBinding,
+    notifications,
+    abort: (reason) => {
+      controller.abort(reason)
+    },
+  }
+}
+
+const host = new Host({
+  async createModule(entry: RegistryEntry): Promise<PluginModule> {
+    const plugin = builtinPlugins.find(item => item.manifest.id === entry.manifest.id)
+    if (plugin === undefined)
+      throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no module`)
+    return plugin.module
+  },
+  createContext({ record, controller, host: owner }): Context {
+    const entry = owner.getPlugin(record.info.pluginId)
+    if (entry === undefined)
+      throw new ContextError("ENOENT", `plugin ${record.info.pluginId} is missing`)
+
+    return createInstanceContext({
+      instanceId: record.info.instanceId,
+      pluginId: record.info.pluginId,
+      args: record.info.args,
+      source: entry.source,
+      capabilities: entry.manifest.capabilities ?? [],
+      signal: controller.signal,
+      paths: { data: "", temp: "", cwd: null },
+      bridge,
+      host: owner,
+      bindings: createBindings(record.info.instanceId, controller),
+    })
+  },
+})
+
+for (const plugin of builtinPlugins) {
+  host.register({ manifest: plugin.manifest, source: "builtin", enabled: true })
+}
+
+host.subscribe((event) => {
+  const state = useWorkbenchStore.getState()
+  const info = event.info
+
+  if (event.type === "start") {
+    state.upsertInstance({
+      instanceId: info.instanceId,
+      pluginId: info.pluginId,
+      state: info.state,
+      hasTab: info.hasTab,
+    })
+    if (info.hasTab) {
+      const entry = host.getPlugin(info.pluginId)
+      state.addTab({
+        id: info.instanceId,
+        pluginId: info.pluginId,
+        title: entry?.manifest.name ?? info.pluginId,
+        badge: null,
+      })
+    }
+    return
+  }
+
+  if (event.type === "update") {
+    state.upsertInstance({
+      instanceId: info.instanceId,
+      pluginId: info.pluginId,
+      state: info.state,
+      hasTab: info.hasTab,
+    })
+    return
+  }
+
+  state.removeInstance(info.instanceId)
+  state.removeTab(info.instanceId)
+  guards.delete(info.instanceId)
+})
+
+export function listPlugins(): RegistryEntry[] {
+  return host.listPlugins()
+}
+
+export function getInstance(instanceId: string): { ctx: Context, component?: PluginModule["default"] } | undefined {
+  const ctx = host.getContext(instanceId)
+  const module = host.getModule(instanceId)
+  if (ctx === undefined || module === undefined)
+    return undefined
+  return { ctx, component: module.default }
+}
+
+export function resolveAlert(id: string, confirmed: boolean): void {
+  const resolve = pendingAlerts.get(id)
+  if (resolve === undefined)
+    return
+
+  pendingAlerts.delete(id)
+  useWorkbenchStore.getState().removeAlert(id)
+  resolve(confirmed)
+}
+
+export async function openPlugin(pluginId: string): Promise<void> {
+  try {
+    await host.start(pluginId)
+  }
+  catch (error) {
+    const message = error instanceof Error
+      ? error.message
+      : String(error)
+    pushNotification("error", "启动失败", message)
+  }
+}
+
+export async function closeTab(instanceId: string): Promise<void> {
+  const guard = guards.get(instanceId)
+  if (guard !== undefined) {
+    const allowed = await Promise.resolve(guard()).catch(() => false)
+    if (!allowed)
+      return
+  }
+
+  guards.delete(instanceId)
+  try {
+    await host.stop(instanceId)
+  }
+  catch {
+    useWorkbenchStore.getState().removeTab(instanceId)
+    useWorkbenchStore.getState().removeInstance(instanceId)
+  }
+}

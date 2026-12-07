@@ -1,0 +1,116 @@
+import type { InstanceState, NotificationLevel } from "@iotabox/types"
+import { create } from "zustand"
+
+export interface TabView {
+  id: string
+  pluginId: string
+  title: string
+  badge: string | null
+}
+
+export interface InstanceView {
+  instanceId: string
+  pluginId: string
+  state: InstanceState
+  hasTab: boolean
+}
+
+export interface NotificationView {
+  id: string
+  level: NotificationLevel
+  title: string
+  body?: string
+}
+
+export interface AlertView {
+  id: string
+  title: string
+  body?: string
+  confirmText: string
+  cancelText: string
+  danger: boolean
+}
+
+interface WorkbenchStore {
+  tabs: TabView[]
+  activeTabId: string | null
+  instances: InstanceView[]
+  notifications: NotificationView[]
+  alerts: AlertView[]
+  addTab: (tab: TabView) => void
+  updateTab: (id: string, patch: Partial<Omit<TabView, "id" | "pluginId">>) => void
+  removeTab: (id: string) => void
+  selectTab: (id: string) => void
+  upsertInstance: (view: InstanceView) => void
+  removeInstance: (instanceId: string) => void
+  pushNotification: (view: NotificationView) => void
+  dismissNotification: (id: string) => void
+  pushAlert: (view: AlertView) => void
+  removeAlert: (id: string) => void
+}
+
+export const useWorkbenchStore = create<WorkbenchStore>(set => ({
+  tabs: [],
+  activeTabId: null,
+  instances: [],
+  notifications: [],
+  alerts: [],
+
+  addTab: tab => set((state) => {
+    if (state.tabs.some(item => item.id === tab.id))
+      return { activeTabId: tab.id }
+    return {
+      tabs: [...state.tabs, tab],
+      activeTabId: tab.id,
+    }
+  }),
+
+  updateTab: (id, patch) => set(state => ({
+    tabs: state.tabs.map(tab => (tab.id === id
+      ? {
+          ...tab,
+          ...patch,
+        }
+      : tab)),
+  })),
+
+  removeTab: id => set((state) => {
+    const tabs = state.tabs.filter(tab => tab.id !== id)
+    const activeTabId = state.activeTabId === id
+      ? (tabs.at(-1)?.id ?? null)
+      : state.activeTabId
+    return { tabs, activeTabId }
+  }),
+
+  selectTab: id => set({ activeTabId: id }),
+
+  upsertInstance: view => set((state) => {
+    const exists = state.instances.some(item => item.instanceId === view.instanceId)
+    const instances = exists
+      ? state.instances.map(item => (item.instanceId === view.instanceId
+          ? view
+          : item))
+      : [...state.instances, view]
+    return { instances }
+  }),
+
+  removeInstance: instanceId => set(state => ({
+    instances: state.instances.filter(item => item.instanceId !== instanceId),
+  })),
+
+  pushNotification: view => set(state => ({
+    notifications: [view, ...state.notifications].slice(0, 50),
+  })),
+
+  dismissNotification: id => set(state => ({
+    notifications: state.notifications.filter(item => item.id !== id),
+  })),
+
+  pushAlert: view => set(state => ({
+    alerts: [...state.alerts, view],
+  })),
+
+  removeAlert: id => set(state => ({
+    alerts: state.alerts.filter(item => item.id !== id),
+  })),
+}))

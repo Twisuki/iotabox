@@ -8,4 +8,8 @@ export default antfu({
     quotes: "double",
   },
   formatters: true,
+}, {
+  rules: {
+    "react/naming-convention-context-name": "off",
+  },
 })

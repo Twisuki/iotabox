@@ -122,6 +122,11 @@ export interface InstanceHooks {
   onError?: (ctx: Context, error: unknown) => void | Promise<void>
 }
 
+export interface PluginModule {
+  default?: (props: { ctx: Context }) => unknown
+  hooks?: InstanceHooks
+}
+
 export type FsBase = "data" | "temp" | "cwd" | "abs"
 
 export interface FileEntry {

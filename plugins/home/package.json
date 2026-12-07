@@ -3,6 +3,15 @@
   "type": "module",
   "version": "0.0.0",
   "private": true,
+  "exports": {
+    ".": {
+      "types": "./src/index.tsx",
+      "import": "./src/index.tsx"
+    },
+    "./manifest.json": "./manifest.json"
+  },
+  "main": "./src/index.tsx",
+  "types": "./src/index.tsx",
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch",

@@ -100,3 +100,87 @@ body {
   border-top: 1px solid var(--iotabox-color-border);
   background: var(--iotabox-color-surface);
 }
+
+.tabItem {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  border: 1px solid transparent;
+  border-radius: var(--iotabox-radius-md);
+  padding: var(--iotabox-space-1);
+}
+
+.tabItem:hover {
+  background: color-mix(in srgb, var(--iotabox-color-accent) 12%, transparent);
+}
+
+.tabActive {
+  border-color: var(--iotabox-color-border);
+  background: var(--iotabox-color-bg);
+}
+
+.tabLabel {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+}
+
+.tabClose {
+  border: 0;
+  border-radius: var(--iotabox-radius-sm);
+  background: transparent;
+  color: var(--iotabox-color-text-muted);
+  cursor: pointer;
+  font-size: var(--iotabox-font-size-sm);
+  padding: 2px 4px;
+}
+
+.tabClose:hover {
+  color: var(--iotabox-color-danger);
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  border: 1px solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: var(--iotabox-space-1) var(--iotabox-space-2);
+  text-align: left;
+}
+
+.notice:hover {
+  border-color: var(--iotabox-color-danger);
+}
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 45%);
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-3);
+  min-width: 320px;
+  max-width: 480px;
+  padding: var(--iotabox-space-5);
+  border: 1px solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-lg);
+  background: var(--iotabox-color-surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+}
