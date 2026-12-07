@@ -1,8 +1,9 @@
-import type { PluginComponent } from "@iotabox/ui"
+import type { Context } from "@iotabox/types"
+import type { ReactNode } from "react"
 import { Button, Flex, Text } from "@iotabox/ui"
 import { useEffect, useState } from "react"
 
-const Debug: PluginComponent = ({ ctx }) => {
+export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const [count, setCount] = useState(0)
   const [peers, setPeers] = useState(0)
 
@@ -37,18 +38,6 @@ const Debug: PluginComponent = ({ ctx }) => {
     void ctx.tab.setTitle(`调试 ${next}`)
   }
 
-  const fireToast = (): void => {
-    void ctx.toast({ level: "success", title: "这是一条 toast" })
-  }
-
-  const fireNotify = (): void => {
-    void ctx.notify({ level: "warn", title: "这是一条通知", body: "会留在顶栏的通知列表里" })
-  }
-
-  const fireAlert = (): void => {
-    void ctx.alert({ title: "确认操作", body: "这是窗口级模态", danger: true })
-  }
-
   return (
     <Flex direction="column" gap={4}>
       <Text variant="title">调试</Text>
@@ -67,12 +56,16 @@ const Debug: PluginComponent = ({ ctx }) => {
           {count}
           )
         </Button>
-        <Button onClick={fireToast}>Toast</Button>
-        <Button onClick={fireNotify}>Notify</Button>
-        <Button variant="danger" onClick={fireAlert}>Alert</Button>
+        <Button onClick={() => void ctx.toast({ level: "success", title: "这是一条 toast" })}>
+          Toast
+        </Button>
+        <Button onClick={() => void ctx.notify({ level: "warn", title: "这是一条通知", body: "会留在顶栏的通知列表里" })}>
+          Notify
+        </Button>
+        <Button variant="danger" onClick={() => void ctx.alert({ title: "确认操作", body: "这是窗口级模态", danger: true })}>
+          Alert
+        </Button>
       </Flex>
     </Flex>
   )
 }
-
-export default Debug

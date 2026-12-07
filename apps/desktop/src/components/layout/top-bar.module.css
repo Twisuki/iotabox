@@ -4,7 +4,7 @@
   gap: var(--iotabox-space-3);
   height: 100%;
   padding-left: var(--iotabox-space-3);
-  border-bottom: 1px solid var(--iotabox-color-border);
+  border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border);
   background: var(--iotabox-color-surface);
   user-select: none;
 }

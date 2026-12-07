@@ -1,7 +1,6 @@
 import type { ReactNode } from "react"
-import { cx, Text } from "@iotabox/ui"
+import { cx, IconButton, Text } from "@iotabox/ui"
 import { IconX } from "@tabler/icons-react"
-import iconStyles from "@/components/common/icon-button.module.css"
 import { pluginIcon } from "@/components/common/plugin-icon"
 import { useWorkbench } from "@/hooks/workbench"
 import styles from "./tab-bar.module.css"
@@ -36,14 +35,14 @@ export function TabBar({ className }: Readonly<{ className?: string }>): ReactNo
               {sidebarCollapsed
                 ? null
                 : (
-                    <button
-                      className={cx(iconStyles.iconButton, styles.close)}
-                      type="button"
-                      aria-label="关闭标签"
+                    <IconButton
+                      label="关闭标签"
+                      size="sm"
+                      className={styles.close}
                       onClick={() => close(tab.id)}
                     >
                       <IconX />
-                    </button>
+                    </IconButton>
                   )}
             </div>
           ))}

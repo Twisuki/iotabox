@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
-import { cx, Popover, Text } from "@iotabox/ui"
+import { cx, IconButton, Popover, Text } from "@iotabox/ui"
 import { IconChevronDown, IconStack2, IconX } from "@tabler/icons-react"
 import { useState } from "react"
-import iconStyles from "@/components/common/icon-button.module.css"
 import { useWorkbench } from "@/hooks/workbench"
 import styles from "./instance-center.module.css"
 
@@ -56,14 +55,14 @@ export function InstanceCenter(): ReactNode {
             <div key={item.instanceId} className={styles.row}>
               <span className={cx(styles.state, stateClass[item.state] ?? styles.starting)} />
               <Text variant="body" truncate className={styles.name}>{nameOf(item.pluginId)}</Text>
-              <button
-                className={cx(iconStyles.iconButton, styles.close)}
-                type="button"
-                aria-label="关闭实例"
+              <IconButton
+                label="关闭实例"
+                size="sm"
+                className={styles.close}
                 onClick={() => close(item.instanceId)}
               >
                 <IconX />
-              </button>
+              </IconButton>
             </div>
           ))}
     </Popover>

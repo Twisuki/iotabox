@@ -2,17 +2,18 @@
   color: var(--iotabox-color-text);
   font-family: var(--iotabox-font-family);
   font-size: var(--iotabox-font-size-md);
-  line-height: 1.6;
+  font-weight: var(--iotabox-font-weight-normal);
+  line-height: var(--iotabox-line-height);
 }
 
 .title {
   font-size: var(--iotabox-font-size-lg);
-  font-weight: 600;
+  font-weight: var(--iotabox-font-weight-bold);
 }
 
 .subtitle {
   font-size: var(--iotabox-font-size-md);
-  font-weight: 600;
+  font-weight: var(--iotabox-font-weight-bold);
 }
 
 .body {
@@ -25,11 +26,11 @@
 
 .label {
   font-size: var(--iotabox-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--iotabox-font-weight-bold);
 }
 
 .code {
-  font-family: ui-monospace, monospace;
+  font-family: var(--iotabox-font-mono);
   font-size: var(--iotabox-font-size-sm);
 }
 

@@ -23,6 +23,11 @@ button {
   font: inherit;
 }
 
+:focus-visible {
+  outline: 2px solid var(--iotabox-color-focus);
+  outline-offset: 1px;
+}
+
 svg.tabler-icon {
   width: var(--iotabox-icon-size);
   height: var(--iotabox-icon-size);

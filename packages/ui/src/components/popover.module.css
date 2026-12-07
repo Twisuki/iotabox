@@ -13,14 +13,14 @@
 .popoverPanel {
   position: absolute;
   top: calc(100% + 6px);
-  z-index: 40;
+  z-index: var(--iotabox-z-popover);
   display: flex;
   flex-direction: column;
   min-width: 240px;
   max-height: 60vh;
   overflow: auto;
   padding: var(--iotabox-space-2);
-  border: 1px solid var(--iotabox-color-border);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
   border-radius: var(--iotabox-radius-md);
   background: var(--iotabox-color-surface);
   box-shadow: var(--iotabox-shadow-md);
@@ -30,9 +30,9 @@
   transform: translateY(-4px) scale(0.98);
   transform-origin: top;
   transition:
-    opacity 140ms ease,
-    transform 140ms ease,
-    visibility 0s linear 140ms;
+    opacity var(--iotabox-duration-fast) var(--iotabox-ease),
+    transform var(--iotabox-duration-fast) var(--iotabox-ease),
+    visibility 0s linear var(--iotabox-duration-fast);
 }
 
 .popoverOpen {
@@ -41,8 +41,8 @@
   pointer-events: auto;
   transform: none;
   transition:
-    opacity 140ms ease,
-    transform 140ms ease,
+    opacity var(--iotabox-duration-fast) var(--iotabox-ease),
+    transform var(--iotabox-duration-fast) var(--iotabox-ease),
     visibility 0s;
 }
 

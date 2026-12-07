@@ -6,7 +6,7 @@
 }
 
 .group + .group {
-  border-top: 1px solid var(--iotabox-color-border);
+  border-top: var(--iotabox-border-width) solid var(--iotabox-color-border);
 }
 
 .item {

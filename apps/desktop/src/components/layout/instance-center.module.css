@@ -17,7 +17,7 @@
   flex-shrink: 0;
   width: 6px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--iotabox-radius-full);
   background: var(--iotabox-color-text-muted);
 }
 

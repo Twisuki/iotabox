@@ -3,14 +3,14 @@
   align-items: center;
   justify-content: center;
   gap: var(--iotabox-space-2);
-  border: 1px solid transparent;
+  border: var(--iotabox-border-width) solid transparent;
   border-radius: var(--iotabox-radius-md);
   color: var(--iotabox-color-text);
   font-family: var(--iotabox-font-family);
   cursor: pointer;
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease;
+    background-color var(--iotabox-duration-fast) var(--iotabox-ease),
+    border-color var(--iotabox-duration-fast) var(--iotabox-ease);
 }
 
 .button:disabled {
@@ -24,9 +24,24 @@
   color: var(--iotabox-color-accent-text);
 }
 
+.buttonPrimary:hover:not(:disabled) {
+  border-color: var(--iotabox-color-accent-hover);
+  background: var(--iotabox-color-accent-hover);
+}
+
+.buttonPrimary:active:not(:disabled) {
+  border-color: var(--iotabox-color-accent-active);
+  background: var(--iotabox-color-accent-active);
+}
+
 .buttonSecondary {
   border-color: var(--iotabox-color-border);
   background: var(--iotabox-color-surface);
+}
+
+.buttonSecondary:hover:not(:disabled),
+.buttonGhost:hover:not(:disabled) {
+  background: var(--iotabox-color-hover);
 }
 
 .buttonGhost {
@@ -39,20 +54,25 @@
   color: var(--iotabox-color-accent-text);
 }
 
+.buttonDanger:hover:not(:disabled) {
+  border-color: var(--iotabox-color-danger-hover);
+  background: var(--iotabox-color-danger-hover);
+}
+
 .sizeSm {
-  height: 26px;
+  height: var(--iotabox-control-height-sm);
   padding: 0 var(--iotabox-space-2);
   font-size: var(--iotabox-font-size-sm);
 }
 
 .sizeMd {
-  height: 32px;
+  height: var(--iotabox-control-height-md);
   padding: 0 var(--iotabox-space-3);
   font-size: var(--iotabox-font-size-md);
 }
 
 .sizeLg {
-  height: 38px;
+  height: var(--iotabox-control-height-lg);
   padding: 0 var(--iotabox-space-4);
   font-size: var(--iotabox-font-size-md);
 }
@@ -62,7 +82,7 @@
   height: 12px;
   border: 2px solid currentcolor;
   border-top-color: transparent;
-  border-radius: 999px;
+  border-radius: var(--iotabox-radius-full);
   animation: spin 700ms linear infinite;
 }
 

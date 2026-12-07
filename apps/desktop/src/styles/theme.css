@@ -12,10 +12,13 @@
   --iotabox-color-accent-hover: #6ba1ff;
   --iotabox-color-accent-active: #3d7ae0;
   --iotabox-color-accent-text: #ffffff;
+  --iotabox-color-accent-soft: color-mix(in srgb, #4c8dff 16%, transparent);
   --iotabox-color-success: #3fb950;
   --iotabox-color-warn: #d29922;
   --iotabox-color-danger: #f85149;
+  --iotabox-color-danger-hover: #ff6b63;
   --iotabox-color-overlay: rgb(0 0 0 / 30%);
+  --iotabox-color-focus: #4c8dff;
 
   --iotabox-shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
   --iotabox-shadow-md: 0 8px 24px rgb(0 0 0 / 35%);
@@ -33,16 +36,39 @@
   --iotabox-radius-sm: 4px;
   --iotabox-radius-md: 6px;
   --iotabox-radius-lg: 10px;
+  --iotabox-radius-full: 999px;
+  --iotabox-border-width: 1px;
 
   --iotabox-font-family: system-ui, "Segoe UI", sans-serif;
+  --iotabox-font-mono: ui-monospace, "Cascadia Mono", monospace;
+  --iotabox-font-size-xs: 11px;
   --iotabox-font-size-sm: 12px;
   --iotabox-font-size-md: 14px;
   --iotabox-font-size-lg: 18px;
+  --iotabox-font-size-xl: 22px;
+  --iotabox-font-weight-normal: 400;
+  --iotabox-font-weight-medium: 500;
+  --iotabox-font-weight-bold: 600;
+  --iotabox-line-height: 1.6;
 
   --iotabox-icon-size: 1.25rem;
   --iotabox-icon-stroke: 1.75;
+
+  --iotabox-control-height-sm: 26px;
+  --iotabox-control-height-md: 32px;
+  --iotabox-control-height-lg: 38px;
+
+  --iotabox-duration-fast: 120ms;
+  --iotabox-duration-normal: 180ms;
+  --iotabox-ease: ease;
+
+  --iotabox-z-popover: 40;
+  --iotabox-z-modal: 50;
+  --iotabox-z-toast: 60;
+
   --iotabox-topbar-height: 40px;
   --iotabox-tabbar-width: 200px;
+  --iotabox-tabbar-width-collapsed: 52px;
 }
 
 [data-theme="light"] {
@@ -55,6 +81,7 @@
   --iotabox-color-hover: #eef0f3;
   --iotabox-color-text: #1c2028;
   --iotabox-color-text-muted: #626b7a;
+  --iotabox-color-accent-soft: color-mix(in srgb, #4c8dff 12%, transparent);
   --iotabox-color-overlay: rgb(0 0 0 / 18%);
 
   --iotabox-shadow-sm: 0 1px 2px rgb(15 20 30 / 8%);

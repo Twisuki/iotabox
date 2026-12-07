@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
-import { cx, Text } from "@iotabox/ui"
+import { cx, IconButton, Text } from "@iotabox/ui"
 import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "@tabler/icons-react"
 import logo from "@/assets/logo.png"
-import iconStyles from "@/components/common/icon-button.module.css"
 import { useWorkbench } from "@/hooks/workbench"
 import { InstanceCenter } from "./instance-center"
 import { NotificationCenter } from "./notification-center"
@@ -20,16 +19,14 @@ export function TopBar({ className }: Readonly<{ className?: string }>): ReactNo
         <Text variant="subtitle">iotabox</Text>
       </div>
 
-      <button
-        className={iconStyles.iconButton}
-        type="button"
-        aria-label={sidebarCollapsed ? "展开标签栏" : "收起标签栏"}
+      <IconButton
+        label={sidebarCollapsed ? "展开标签栏" : "收起标签栏"}
         onClick={toggleSidebar}
       >
         {sidebarCollapsed
           ? <IconLayoutSidebarLeftExpand className={styles.toggleIcon} />
           : <IconLayoutSidebarLeftCollapse className={styles.toggleIcon} />}
-      </button>
+      </IconButton>
 
       <div className={styles.center} data-tauri-drag-region="">
         <NotificationCenter />

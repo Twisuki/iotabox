@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
-import { Popover, Text } from "@iotabox/ui"
+import { IconButton, Popover, Text } from "@iotabox/ui"
 import { IconLayoutList } from "@tabler/icons-react"
 import { useState } from "react"
-import iconStyles from "@/components/common/icon-button.module.css"
 import { pluginIcon } from "@/components/common/plugin-icon"
 import { useWorkbench } from "@/hooks/workbench"
 import styles from "./plugin-center.module.css"
@@ -28,9 +27,9 @@ export function PluginCenter(): ReactNode {
       align="end"
       width={240}
       trigger={(
-        <button className={iconStyles.iconButton} type="button" aria-label="插件">
+        <IconButton label="插件">
           <IconLayoutList />
-        </button>
+        </IconButton>
       )}
     >
       {[

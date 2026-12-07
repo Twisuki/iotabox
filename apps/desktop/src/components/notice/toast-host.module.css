@@ -2,7 +2,7 @@
   position: fixed;
   right: var(--iotabox-space-4);
   bottom: var(--iotabox-space-4);
-  z-index: 60;
+  z-index: var(--iotabox-z-toast);
   display: flex;
   flex-direction: column;
   gap: var(--iotabox-space-2);
@@ -16,11 +16,11 @@
   min-width: 240px;
   max-width: 360px;
   padding: var(--iotabox-space-2) var(--iotabox-space-3);
-  border: 1px solid var(--iotabox-color-border);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
   border-radius: var(--iotabox-radius-md);
   background: var(--iotabox-color-surface-raised);
   box-shadow: var(--iotabox-shadow-md);
-  animation: toast-in 160ms ease;
+  animation: toast-in var(--iotabox-duration-fast) var(--iotabox-ease);
 }
 
 .dot {
@@ -28,7 +28,7 @@
   width: 6px;
   height: 6px;
   margin-top: 8px;
-  border-radius: 999px;
+  border-radius: var(--iotabox-radius-full);
   background: var(--iotabox-color-text-muted);
 }
 

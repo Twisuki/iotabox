@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
-import { cx, Popover, Text } from "@iotabox/ui"
+import { cx, IconButton, Popover, Text } from "@iotabox/ui"
 import { IconBell, IconChevronDown, IconX } from "@tabler/icons-react"
 import { useState } from "react"
-import iconStyles from "@/components/common/icon-button.module.css"
 import { useWorkbench } from "@/hooks/workbench"
 import styles from "./notification-center.module.css"
 
@@ -55,14 +54,14 @@ export function NotificationCenter(): ReactNode {
                     ? null
                     : <Text variant="caption" tone="muted">{item.body}</Text>}
                 </span>
-                <button
-                  className={cx(iconStyles.iconButton, styles.remove)}
-                  type="button"
-                  aria-label="删除通知"
+                <IconButton
+                  label="删除通知"
+                  size="sm"
+                  className={styles.remove}
                   onClick={() => dismiss(item.id)}
                 >
                   <IconX />
-                </button>
+                </IconButton>
               </div>
             ))}
       </div>

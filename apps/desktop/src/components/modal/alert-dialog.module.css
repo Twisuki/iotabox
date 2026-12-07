@@ -1,6 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
+  z-index: var(--iotabox-z-modal);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -14,7 +15,7 @@
   min-width: 280px;
   max-width: 400px;
   padding: var(--iotabox-space-4);
-  border: 1px solid var(--iotabox-color-border);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
   border-radius: var(--iotabox-radius-lg);
   background: var(--iotabox-color-surface);
   box-shadow: var(--iotabox-shadow-md);
