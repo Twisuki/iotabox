@@ -6,6 +6,7 @@ export interface TabView {
   pluginId: string
   title: string
   badge: string | null
+  icon: string | null
 }
 
 export interface InstanceView {
@@ -16,6 +17,13 @@ export interface InstanceView {
 }
 
 export interface NotificationView {
+  id: string
+  level: NotificationLevel
+  title: string
+  body?: string
+}
+
+export interface ToastView {
   id: string
   level: NotificationLevel
   title: string
@@ -34,9 +42,12 @@ export interface AlertView {
 interface WorkbenchStore {
   tabs: TabView[]
   activeTabId: string | null
+  sidebarCollapsed: boolean
   instances: InstanceView[]
   notifications: NotificationView[]
+  toasts: ToastView[]
   alerts: AlertView[]
+  toggleSidebar: () => void
   addTab: (tab: TabView) => void
   updateTab: (id: string, patch: Partial<Omit<TabView, "id" | "pluginId">>) => void
   removeTab: (id: string) => void
@@ -45,6 +56,8 @@ interface WorkbenchStore {
   removeInstance: (instanceId: string) => void
   pushNotification: (view: NotificationView) => void
   dismissNotification: (id: string) => void
+  pushToast: (view: ToastView) => void
+  removeToast: (id: string) => void
   pushAlert: (view: AlertView) => void
   removeAlert: (id: string) => void
 }
@@ -52,9 +65,13 @@ interface WorkbenchStore {
 export const useWorkbenchStore = create<WorkbenchStore>(set => ({
   tabs: [],
   activeTabId: null,
+  sidebarCollapsed: false,
   instances: [],
   notifications: [],
+  toasts: [],
   alerts: [],
+
+  toggleSidebar: () => set(state => ({ sidebarCollapsed: !state.sidebarCollapsed })),
 
   addTab: tab => set((state) => {
     if (state.tabs.some(item => item.id === tab.id))
@@ -104,6 +121,14 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
 
   dismissNotification: id => set(state => ({
     notifications: state.notifications.filter(item => item.id !== id),
+  })),
+
+  pushToast: view => set(state => ({
+    toasts: [...state.toasts, view].slice(-4),
+  })),
+
+  removeToast: id => set(state => ({
+    toasts: state.toasts.filter(item => item.id !== id),
   })),
 
   pushAlert: view => set(state => ({

@@ -1,0 +1,17 @@
+.iconButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: var(--iotabox-space-1);
+  border: 0;
+  border-radius: var(--iotabox-radius-md);
+  background: transparent;
+  color: var(--iotabox-color-text-muted);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: var(--iotabox-color-hover);
+  color: var(--iotabox-color-text);
+}

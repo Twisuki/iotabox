@@ -1,0 +1,73 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--iotabox-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--iotabox-radius-md);
+  color: var(--iotabox-color-text);
+  font-family: var(--iotabox-font-family);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.buttonPrimary {
+  border-color: var(--iotabox-color-accent);
+  background: var(--iotabox-color-accent);
+  color: var(--iotabox-color-accent-text);
+}
+
+.buttonSecondary {
+  border-color: var(--iotabox-color-border);
+  background: var(--iotabox-color-surface);
+}
+
+.buttonGhost {
+  background: transparent;
+}
+
+.buttonDanger {
+  border-color: var(--iotabox-color-danger);
+  background: var(--iotabox-color-danger);
+  color: var(--iotabox-color-accent-text);
+}
+
+.sizeSm {
+  height: 26px;
+  padding: 0 var(--iotabox-space-2);
+  font-size: var(--iotabox-font-size-sm);
+}
+
+.sizeMd {
+  height: 32px;
+  padding: 0 var(--iotabox-space-3);
+  font-size: var(--iotabox-font-size-md);
+}
+
+.sizeLg {
+  height: 38px;
+  padding: 0 var(--iotabox-space-4);
+  font-size: var(--iotabox-font-size-md);
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentcolor;
+  border-top-color: transparent;
+  border-radius: 999px;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

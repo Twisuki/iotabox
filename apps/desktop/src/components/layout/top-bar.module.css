@@ -1,0 +1,44 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-3);
+  height: 100%;
+  padding-left: var(--iotabox-space-3);
+  border-bottom: 1px solid var(--iotabox-color-border);
+  background: var(--iotabox-color-surface);
+  user-select: none;
+}
+
+.brand {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+}
+
+.toggleIcon {
+  width: var(--iotabox-icon-size);
+  height: var(--iotabox-icon-size);
+}
+
+.logo {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.center {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+}
+
+.right {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  height: 100%;
+}

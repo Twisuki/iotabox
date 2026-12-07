@@ -1,0 +1,68 @@
+.host {
+  position: fixed;
+  right: var(--iotabox-space-4);
+  bottom: var(--iotabox-space-4);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-2);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--iotabox-space-2);
+  min-width: 240px;
+  max-width: 360px;
+  padding: var(--iotabox-space-2) var(--iotabox-space-3);
+  border: 1px solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+  background: var(--iotabox-color-surface-raised);
+  box-shadow: var(--iotabox-shadow-md);
+  animation: toast-in 160ms ease;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--iotabox-color-text-muted);
+}
+
+.info {
+  background: var(--iotabox-color-accent);
+}
+
+.success {
+  background: var(--iotabox-color-success);
+}
+
+.warn {
+  background: var(--iotabox-color-warn);
+}
+
+.error {
+  background: var(--iotabox-color-danger);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

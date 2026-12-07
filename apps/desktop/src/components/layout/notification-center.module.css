@@ -1,0 +1,86 @@
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  min-width: 0;
+  max-width: 340px;
+  height: 28px;
+  padding: 0 var(--iotabox-space-2);
+  border-radius: var(--iotabox-radius-md);
+}
+
+.summary:hover {
+  background: var(--iotabox-color-hover);
+}
+
+.bell {
+  flex-shrink: 0;
+  color: var(--iotabox-color-text-muted);
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--iotabox-color-text-muted);
+}
+
+.info {
+  background: var(--iotabox-color-accent);
+}
+
+.success {
+  background: var(--iotabox-color-success);
+}
+
+.warn {
+  background: var(--iotabox-color-warn);
+}
+
+.error {
+  background: var(--iotabox-color-danger);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--iotabox-color-text-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--iotabox-space-2);
+  padding: var(--iotabox-space-2);
+  border-radius: var(--iotabox-radius-sm);
+}
+
+.item:hover {
+  background: var(--iotabox-color-hover);
+}
+
+.itemDot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--iotabox-color-text-muted);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.remove {
+  flex-shrink: 0;
+}

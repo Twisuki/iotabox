@@ -107,12 +107,23 @@ function dismissNotification(id: string): void {
 
 const notifications = {
   toast: (opts: ToastOptions): ToastHandle => {
-    const id = pushNotification(opts.level ?? "info", opts.title, opts.body)
-    const timer = setTimeout(dismissNotification, opts.timeout ?? 3000, id)
+    const id = nextId("toast")
+    const remove = (): void => {
+      useWorkbenchStore.getState().removeToast(id)
+    }
+
+    useWorkbenchStore.getState().pushToast({
+      id,
+      level: opts.level ?? "info",
+      title: opts.title,
+      body: opts.body,
+    })
+
+    const timer = setTimeout(remove, opts.timeout ?? 3000)
     return {
       dismiss: () => {
         clearTimeout(timer)
-        dismissNotification(id)
+        remove()
       },
     }
   },
@@ -216,6 +227,7 @@ host.subscribe((event) => {
         pluginId: info.pluginId,
         title: entry?.manifest.name ?? info.pluginId,
         badge: null,
+        icon: entry?.manifest.icon ?? null,
       })
     }
     return
@@ -257,6 +269,13 @@ export async function initRuntime(): Promise<void> {
   }
   catch (error) {
     log.warn("runtime init failed, running with in-memory store", error)
+  }
+
+  try {
+    await bridge.window.applyChrome()
+  }
+  catch (error) {
+    log.warn("apply window chrome failed", error)
   }
 }
 

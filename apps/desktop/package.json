@@ -21,6 +21,7 @@
     "@iotabox/plugin-settings": "workspace:*",
     "@iotabox/types": "workspace:*",
     "@iotabox/ui": "workspace:*",
+    "@tabler/icons-react": "^3.55.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"

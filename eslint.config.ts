@@ -12,4 +12,9 @@ export default antfu({
   rules: {
     "react/naming-convention-context-name": "off",
   },
+}, {
+  files: ["packages/ui/**"],
+  rules: {
+    "react-refresh/only-export-components": "off",
+  },
 })

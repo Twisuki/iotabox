@@ -38,6 +38,10 @@ export interface BridgeLog {
 export interface BridgeWindow {
   geometry: () => Promise<{ width: number, height: number, maximized: boolean }>
   setSize: (width: number, height: number) => Promise<void>
+  minimize: () => Promise<void>
+  toggleMaximize: () => Promise<void>
+  close: () => Promise<void>
+  applyChrome: () => Promise<void>
 }
 
 export interface HostPaths {
@@ -177,6 +181,10 @@ export function createBridge(): Bridge {
     window: {
       geometry: () => call("window_geometry"),
       setSize: (width, height) => call("window_set_size", { width, height }),
+      minimize: () => call("window_minimize"),
+      toggleMaximize: () => call("window_toggle_maximize"),
+      close: () => call("window_close"),
+      applyChrome: () => call("window_apply_chrome"),
     },
     host: {
       settings: () => call("host_settings"),

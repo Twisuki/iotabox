@@ -1,0 +1,55 @@
+.popover {
+  position: relative;
+  display: inline-flex;
+}
+
+.popoverTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  cursor: pointer;
+}
+
+.popoverPanel {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: var(--iotabox-space-2);
+  border: 1px solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+  background: var(--iotabox-color-surface);
+  box-shadow: var(--iotabox-shadow-md);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: top;
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease,
+    visibility 0s linear 140ms;
+}
+
+.popoverOpen {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease,
+    visibility 0s;
+}
+
+.popoverStart {
+  left: 0;
+}
+
+.popoverEnd {
+  right: 0;
+}

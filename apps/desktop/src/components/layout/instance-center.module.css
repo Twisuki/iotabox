@@ -1,0 +1,76 @@
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  max-width: 260px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 var(--iotabox-space-2);
+  border-radius: var(--iotabox-radius-md);
+}
+
+.summary:hover {
+  background: var(--iotabox-color-hover);
+}
+
+.state {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--iotabox-color-text-muted);
+}
+
+.bell {
+  flex-shrink: 0;
+  color: var(--iotabox-color-text-muted);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--iotabox-color-text-muted);
+}
+
+.running {
+  background: var(--iotabox-color-success);
+}
+
+.starting {
+  background: var(--iotabox-color-accent);
+}
+
+.stopping {
+  background: var(--iotabox-color-warn);
+}
+
+.failed {
+  background: var(--iotabox-color-danger);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  padding: var(--iotabox-space-1) var(--iotabox-space-2);
+  border-radius: var(--iotabox-radius-sm);
+}
+
+.row:hover {
+  background: var(--iotabox-color-hover);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.close {
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.row:hover .close {
+  opacity: 1;
+  pointer-events: auto;
+}

@@ -1,0 +1,62 @@
+:root {
+  color-scheme: dark;
+
+  --iotabox-color-bg: #0f1115;
+  --iotabox-color-surface: #171a21;
+  --iotabox-color-surface-raised: #1d222b;
+  --iotabox-color-border: #2a2f3a;
+  --iotabox-color-hover: #232833;
+  --iotabox-color-text: #e6e8ec;
+  --iotabox-color-text-muted: #8b93a1;
+  --iotabox-color-accent: #4c8dff;
+  --iotabox-color-accent-hover: #6ba1ff;
+  --iotabox-color-accent-active: #3d7ae0;
+  --iotabox-color-accent-text: #ffffff;
+  --iotabox-color-success: #3fb950;
+  --iotabox-color-warn: #d29922;
+  --iotabox-color-danger: #f85149;
+  --iotabox-color-overlay: rgb(0 0 0 / 30%);
+
+  --iotabox-shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
+  --iotabox-shadow-md: 0 8px 24px rgb(0 0 0 / 35%);
+
+  --iotabox-space-1: 4px;
+  --iotabox-space-2: 8px;
+  --iotabox-space-3: 12px;
+  --iotabox-space-4: 16px;
+  --iotabox-space-5: 24px;
+  --iotabox-space-6: 32px;
+  --iotabox-space-7: 40px;
+  --iotabox-space-8: 48px;
+  --iotabox-space-9: 64px;
+
+  --iotabox-radius-sm: 4px;
+  --iotabox-radius-md: 6px;
+  --iotabox-radius-lg: 10px;
+
+  --iotabox-font-family: system-ui, "Segoe UI", sans-serif;
+  --iotabox-font-size-sm: 12px;
+  --iotabox-font-size-md: 14px;
+  --iotabox-font-size-lg: 18px;
+
+  --iotabox-icon-size: 1.25rem;
+  --iotabox-icon-stroke: 1.75;
+  --iotabox-topbar-height: 40px;
+  --iotabox-tabbar-width: 200px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --iotabox-color-bg: #f6f7f9;
+  --iotabox-color-surface: #ffffff;
+  --iotabox-color-surface-raised: #ffffff;
+  --iotabox-color-border: #d8dce3;
+  --iotabox-color-hover: #eef0f3;
+  --iotabox-color-text: #1c2028;
+  --iotabox-color-text-muted: #626b7a;
+  --iotabox-color-overlay: rgb(0 0 0 / 18%);
+
+  --iotabox-shadow-sm: 0 1px 2px rgb(15 20 30 / 8%);
+  --iotabox-shadow-md: 0 8px 24px rgb(15 20 30 / 12%);
+}

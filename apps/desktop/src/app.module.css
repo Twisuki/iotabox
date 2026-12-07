@@ -1,0 +1,31 @@
+.workbench {
+  --sidebar-width: var(--iotabox-tabbar-width);
+
+  display: grid;
+  grid-template-areas:
+    "top top"
+    "tabs content";
+  grid-template-rows: var(--iotabox-topbar-height) 1fr;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  height: 100%;
+  overflow: hidden;
+  transition: grid-template-columns 180ms ease;
+}
+
+.collapsed {
+  --sidebar-width: 52px;
+}
+
+.top {
+  grid-area: top;
+}
+
+.tabs {
+  grid-area: tabs;
+}
+
+.content {
+  grid-area: content;
+  overflow: auto;
+  padding: var(--iotabox-space-5);
+}

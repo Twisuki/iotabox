@@ -42,7 +42,7 @@ const Debug: PluginComponent = ({ ctx }) => {
   }
 
   const fireNotify = (): void => {
-    void ctx.notify({ level: "warn", title: "这是一条通知", body: "会留在底部栏里" })
+    void ctx.notify({ level: "warn", title: "这是一条通知", body: "会留在顶栏的通知列表里" })
   }
 
   const fireAlert = (): void => {

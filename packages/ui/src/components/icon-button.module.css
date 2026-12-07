@@ -1,0 +1,67 @@
+.iconButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--iotabox-radius-md);
+  background: transparent;
+  color: var(--iotabox-color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: var(--iotabox-color-hover);
+  color: var(--iotabox-color-text);
+}
+
+.iconButton:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.iconSm {
+  width: 26px;
+  height: 26px;
+}
+
+.iconMd {
+  width: 30px;
+  height: 30px;
+}
+
+.iconGhost {
+  background: transparent;
+}
+
+.iconSecondary {
+  border-color: var(--iotabox-color-border);
+  background: var(--iotabox-color-surface);
+}
+
+.iconDanger {
+  color: var(--iotabox-color-danger);
+}
+
+.iconActive {
+  background: var(--iotabox-color-hover);
+  color: var(--iotabox-color-text);
+}
+
+.iconBadge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--iotabox-color-accent);
+  color: var(--iotabox-color-accent-text);
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}

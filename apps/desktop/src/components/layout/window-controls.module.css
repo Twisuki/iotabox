@@ -1,0 +1,28 @@
+.controls {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  margin-left: var(--iotabox-space-1);
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--iotabox-color-text-muted);
+  cursor: pointer;
+}
+
+.control:hover {
+  background: var(--iotabox-color-hover);
+  color: var(--iotabox-color-text);
+}
+
+.close:hover {
+  background: var(--iotabox-color-danger);
+  color: var(--iotabox-color-accent-text);
+}

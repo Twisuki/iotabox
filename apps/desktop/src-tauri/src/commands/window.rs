@@ -32,3 +32,40 @@ pub fn window_set_size(window: Window, width: f64, height: f64) -> Result<(), Ap
         .set_size(tauri::LogicalSize::new(width, height))
         .map_err(|err| AppError::Unavailable(err.to_string()))
 }
+
+#[tauri::command]
+pub fn window_minimize(window: Window) -> Result<(), AppError> {
+    window
+        .minimize()
+        .map_err(|err| AppError::Unavailable(err.to_string()))
+}
+
+#[tauri::command]
+pub fn window_toggle_maximize(window: Window) -> Result<(), AppError> {
+    let maximized = window
+        .is_maximized()
+        .map_err(|err| AppError::Unavailable(err.to_string()))?;
+
+    let result = if maximized {
+        window.unmaximize()
+    } else {
+        window.maximize()
+    };
+
+    result.map_err(|err| AppError::Unavailable(err.to_string()))
+}
+
+#[tauri::command]
+pub fn window_close(window: Window) -> Result<(), AppError> {
+    window
+        .close()
+        .map_err(|err| AppError::Unavailable(err.to_string()))
+}
+
+#[tauri::command]
+pub fn window_apply_chrome(window: tauri::WebviewWindow) -> Result<(), AppError> {
+    #[cfg(target_os = "windows")]
+    crate::clear_window_border(&window);
+
+    Ok(())
+}

@@ -1,0 +1,75 @@
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  width: 100%;
+  padding: var(--iotabox-space-2);
+  border-right: 1px solid var(--iotabox-color-border);
+  background: var(--iotabox-color-surface);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--iotabox-radius-md);
+}
+
+.item:hover {
+  background: var(--iotabox-color-hover);
+}
+
+.active {
+  border-color: var(--iotabox-color-border);
+  background: var(--iotabox-color-bg);
+}
+
+.label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  min-width: 0;
+  padding: var(--iotabox-space-1);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--iotabox-color-text-muted);
+}
+
+.active .icon {
+  color: var(--iotabox-color-accent);
+}
+
+.close {
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.item:hover .close {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.badge {
+  flex-shrink: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--iotabox-color-accent);
+  color: var(--iotabox-color-accent-text);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}

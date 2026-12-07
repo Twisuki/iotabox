@@ -1,0 +1,21 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--iotabox-color-overlay);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-2);
+  min-width: 280px;
+  max-width: 400px;
+  padding: var(--iotabox-space-4);
+  border: 1px solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-lg);
+  background: var(--iotabox-color-surface);
+  box-shadow: var(--iotabox-shadow-md);
+}
