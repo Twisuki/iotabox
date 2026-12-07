@@ -1,0 +1,34 @@
+use serde::Serialize;
+use tauri::Window;
+
+use crate::error::AppError;
+
+#[derive(Serialize)]
+pub struct GeometryPayload {
+    pub width: u32,
+    pub height: u32,
+    pub maximized: bool,
+}
+
+#[tauri::command]
+pub fn window_geometry(window: Window) -> Result<GeometryPayload, AppError> {
+    let size = window
+        .inner_size()
+        .map_err(|err| AppError::Unavailable(err.to_string()))?;
+    let maximized = window
+        .is_maximized()
+        .map_err(|err| AppError::Unavailable(err.to_string()))?;
+
+    Ok(GeometryPayload {
+        width: size.width,
+        height: size.height,
+        maximized,
+    })
+}
+
+#[tauri::command]
+pub fn window_set_size(window: Window, width: f64, height: f64) -> Result<(), AppError> {
+    window
+        .set_size(tauri::LogicalSize::new(width, height))
+        .map_err(|err| AppError::Unavailable(err.to_string()))
+}

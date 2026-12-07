@@ -40,10 +40,17 @@ export interface BridgeWindow {
   setSize: (width: number, height: number) => Promise<void>
 }
 
+export interface HostPaths {
+  data: string
+  plugins: string
+  logs: string
+  temp: string
+}
+
 export interface BridgeHost {
   settings: () => Promise<HostSettings>
-  patchSettings: (patch: Partial<HostSettings>) => Promise<void>
-  paths: () => Promise<{ data: string, plugins: string, logs: string, temp: string }>
+  patchSettings: (patch: Partial<HostSettings>) => Promise<HostSettings>
+  paths: () => Promise<HostPaths>
   openPath: (path: string) => Promise<void>
   quit: () => Promise<void>
 }
@@ -62,6 +69,12 @@ interface ErrorShape {
   message?: string
   detail?: unknown
 }
+
+interface SpawnPayload {
+  pid: number
+}
+
+const EXIT_POLL_MS = 300
 
 function toContextError(error: unknown): ContextError {
   if (error instanceof ContextError)
@@ -83,12 +96,38 @@ async function call<T>(command: string, payload?: Record<string, unknown>): Prom
   }
 }
 
+function execOptions(opts?: ExecOptions): Record<string, unknown> | undefined {
+  if (opts === undefined)
+    return undefined
+
+  const payload: Record<string, unknown> = {}
+  if (opts.cwd !== undefined)
+    payload.cwd = opts.cwd
+  if (opts.env !== undefined)
+    payload.env = opts.env
+  if (opts.timeout !== undefined)
+    payload.timeout = opts.timeout
+  return payload
+}
+
+async function waitForExit(pid: number): Promise<number> {
+  for (;;) {
+    const code = await call<number | null>("process_exit_code", { pid })
+    if (code !== null)
+      return code
+    await new Promise<void>(resolve => setTimeout(resolve, EXIT_POLL_MS))
+  }
+}
+
 export function createBridge(): Bridge {
   return {
     fs: {
       readText: path => call("fs_read_text", { path }),
       writeText: (path, data) => call("fs_write_text", { path, data }),
-      readBytes: path => call("fs_read_bytes", { path }),
+      readBytes: async (path) => {
+        const bytes = await call<number[]>("fs_read_bytes", { path })
+        return new Uint8Array(bytes)
+      },
       writeBytes: (path, data) => call("fs_write_bytes", {
         path,
         data: Array.from(data),
@@ -101,8 +140,27 @@ export function createBridge(): Bridge {
       copy: (path, next) => call("fs_copy", { path, next }),
     },
     process: {
-      exec: (command, args, opts) => call("process_exec", { command, args, opts }),
-      spawn: (command, args, opts) => call("process_spawn", { command, args, opts }),
+      exec: (command, args, opts) => call("process_exec", {
+        command,
+        args,
+        opts: execOptions(opts),
+      }),
+      spawn: async (command, args, opts) => {
+        const { pid } = await call<SpawnPayload>("process_spawn", {
+          command,
+          args,
+          opts: execOptions(opts),
+        })
+        return {
+          pid,
+          stdout: null,
+          stderr: null,
+          exited: waitForExit(pid),
+          kill: async () => {
+            await call("process_kill", { pid })
+          },
+        }
+      },
       which: command => call("process_which", { command }),
       open: target => call("process_open", { target }),
     },

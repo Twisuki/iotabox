@@ -1,0 +1,68 @@
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use serde_json::{json, Value};
+use tokio::process::Child;
+
+use crate::error::AppError;
+
+pub struct AppState {
+    pub root: PathBuf,
+    pub data: PathBuf,
+    pub plugins: PathBuf,
+    pub logs: PathBuf,
+    pub temp: PathBuf,
+    pub settings: Mutex<Value>,
+    pub spawned: Mutex<HashMap<u32, Child>>,
+}
+
+pub fn default_settings() -> Value {
+    json!({
+        "theme": { "source": "system" },
+        "layout": { "sidebarCollapsed": false, "dockCollapsed": false, "sidebarWidth": 180 },
+        "startup": { "autostart": ["home"] },
+        "plugins": { "disabled": [] },
+        "log": { "level": "info" }
+    })
+}
+
+fn load_settings(root: &Path) -> Value {
+    let path = root.join("config.json");
+    match std::fs::read_to_string(path) {
+        Ok(text) => serde_json::from_str(&text).unwrap_or_else(|_| default_settings()),
+        Err(_) => default_settings(),
+    }
+}
+
+impl AppState {
+    pub fn new(root: PathBuf) -> Result<Self, AppError> {
+        let data = root.join("plugin-data");
+        let plugins = root.join("plugins");
+        let logs = root.join("logs");
+        let temp = root.join("temp");
+
+        for dir in [&root, &data, &plugins, &logs, &temp] {
+            std::fs::create_dir_all(dir).map_err(AppError::from_io)?;
+        }
+
+        let settings = load_settings(&root);
+
+        Ok(Self {
+            root,
+            data,
+            plugins,
+            logs,
+            temp,
+            settings: Mutex::new(settings),
+            spawned: Mutex::new(HashMap::new()),
+        })
+    }
+
+    pub fn save_settings(&self, value: &Value) -> Result<(), AppError> {
+        let path = self.root.join("config.json");
+        let text = serde_json::to_string_pretty(value)
+            .map_err(|err| AppError::Invalid(err.to_string()))?;
+        std::fs::write(path, text).map_err(AppError::from_io)
+    }
+}

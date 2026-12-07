@@ -1,6 +1,6 @@
 import type { Bridge } from "@iotabox/bridge"
 import type { Host } from "@iotabox/core"
-import type { AlertOptions, Context, DeclaredCapability, EndpointApi, FsApi, HostApi, InstancesApi, LogApi, NotifyHandle, NotifyOptions, PathsApi, ProcessApi, RegistryApi, SelfApi, StoreNamespace, TabApi, ToastHandle, ToastOptions, UiApi } from "@iotabox/types"
+import type { AlertOptions, Context, DeclaredCapability, EndpointApi, FsApi, FsBase, HostApi, InstancesApi, LogApi, NotifyHandle, NotifyOptions, PathsApi, ProcessApi, RegistryApi, SelfApi, StoreNamespace, TabApi, ToastHandle, ToastOptions, UiApi } from "@iotabox/types"
 import {
 
   BUILTIN_ONLY_CAPABILITIES,
@@ -111,24 +111,61 @@ export function createContext(options: ContextOptions): Context {
 
   const pathsApi: PathsApi = paths
 
+  const fsCapability = {
+    data: "fs:data",
+    temp: "fs:temp",
+    cwd: "fs:cwd",
+    abs: "fs:abs",
+  } as const satisfies Record<FsBase, DeclaredCapability>
+
+  const absolute = (base: FsBase, path: string): Promise<string> => require(
+    fsCapability[base],
+    `fs.${base}`,
+  ).then(() => {
+    if (base === "abs")
+      return path
+
+    const root = base === "data"
+      ? paths.data
+      : base === "temp"
+        ? paths.temp
+        : paths.cwd
+    if (root === null || root === "")
+      throw new ContextError("EUNAVAILABLE", `fs base ${base} is not available`)
+    return `${root}/${path}`
+  })
+
   const fs: FsApi = {
-    readText: () => notReady("fs.readText"),
-    writeText: () => notReady("fs.writeText"),
-    readBytes: () => notReady("fs.readBytes"),
-    writeBytes: () => notReady("fs.writeBytes"),
-    list: () => notReady("fs.list"),
-    stat: () => notReady("fs.stat"),
-    mkdir: () => notReady("fs.mkdir"),
-    remove: () => notReady("fs.remove"),
-    rename: () => notReady("fs.rename"),
-    copy: () => notReady("fs.copy"),
+    readText: (base, path) => absolute(base, path).then(target => options.bridge.fs.readText(target)),
+    writeText: (base, path, data) => absolute(base, path)
+      .then(target => options.bridge.fs.writeText(target, data)),
+    readBytes: (base, path) => absolute(base, path)
+      .then(target => options.bridge.fs.readBytes(target)),
+    writeBytes: (base, path, data) => absolute(base, path)
+      .then(target => options.bridge.fs.writeBytes(target, data)),
+    list: (base, path) => absolute(base, path).then(target => options.bridge.fs.list(target)),
+    stat: (base, path) => absolute(base, path).then(target => options.bridge.fs.stat(target)),
+    mkdir: (base, path, opts) => absolute(base, path)
+      .then(target => options.bridge.fs.mkdir(target, opts)),
+    remove: (base, path, opts) => absolute(base, path)
+      .then(target => options.bridge.fs.remove(target, opts)),
+    rename: (base, path, next) => absolute(base, path)
+      .then(target => absolute(base, next)
+        .then(nextTarget => options.bridge.fs.rename(target, nextTarget))),
+    copy: (base, path, next) => absolute(base, path)
+      .then(target => absolute(base, next)
+        .then(nextTarget => options.bridge.fs.copy(target, nextTarget))),
   }
 
   const processApi: ProcessApi = {
-    exec: () => notReady("process.exec"),
-    spawn: () => notReady("process.spawn"),
-    which: () => notReady("process.which"),
-    open: () => notReady("process.open"),
+    exec: (command, argv, opts) => require("process:exec", "process.exec")
+      .then(() => options.bridge.process.exec(command, argv, opts)),
+    spawn: (command, argv, opts) => require("process:spawn", "process.spawn")
+      .then(() => options.bridge.process.spawn(command, argv, opts)),
+    which: command => require("process:exec", "process.which")
+      .then(() => options.bridge.process.which(command)),
+    open: target => require("process:open", "process.open")
+      .then(() => options.bridge.process.open(target)),
   }
 
   const instances: InstancesApi = {
@@ -165,7 +202,7 @@ export function createContext(options: ContextOptions): Context {
     rescan: () => notReady("host.rescan"),
     openPath: kind => notReady(`host.openPath(${kind})`),
     settings: () => options.bridge.host.settings(),
-    patchSettings: patch => options.bridge.host.patchSettings(patch),
+    patchSettings: patch => options.bridge.host.patchSettings(patch).then(() => undefined),
     quit: () => options.bridge.host.quit(),
   }
 

@@ -9,15 +9,25 @@ import {
   ContextError,
 
 } from "@iotabox/types"
+import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { builtinPlugins } from "./builtin"
 
 const bridge = createBridge()
 
+const hostPaths = {
+  data: "",
+  plugins: "",
+  logs: "",
+  temp: "",
+}
 const storeData = new Map<string, Map<string, unknown>>()
 const storeWatchers = new Map<string, Set<(value: unknown) => void>>()
 const guards = new Map<string, () => boolean | Promise<boolean>>()
 const pendingAlerts = new Map<string, (value: boolean) => void>()
+const persistTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+const PERSIST_DELAY_MS = 300
 
 let sequence = 0
 
@@ -40,14 +50,33 @@ function watchKey(scope: string, key: string): string {
   return `${scope}:${key}`
 }
 
+function persistScope(scope: string): void {
+  if (scope.includes("#") || hostPaths.data === "")
+    return
+
+  const existing = persistTimers.get(scope)
+  if (existing !== undefined)
+    clearTimeout(existing)
+
+  persistTimers.set(scope, setTimeout(() => {
+    persistTimers.delete(scope)
+    const value = Object.fromEntries(scopeData(scope))
+    void bridge.store.write(scope, value).catch((error: unknown) => {
+      log.warn("store persist failed", scope, error)
+    })
+  }, PERSIST_DELAY_MS))
+}
+
 const storeBinding: StoreBinding = {
   get: (scope, key) => scopeData(scope).get(key),
   set: (scope, key, value) => {
     scopeData(scope).set(key, value)
+    persistScope(scope)
     storeWatchers.get(watchKey(scope, key))?.forEach(cb => cb(value))
   },
   delete: (scope, key) => {
     scopeData(scope).delete(key)
+    persistScope(scope)
   },
   keys: scope => [
     ...scopeData(scope).keys(),
@@ -157,7 +186,7 @@ const host = new Host({
       source: entry.source,
       capabilities: entry.manifest.capabilities ?? [],
       signal: controller.signal,
-      paths: { data: "", temp: "", cwd: null },
+      paths: { data: hostPaths.data, temp: hostPaths.temp, cwd: null },
       bridge,
       host: owner,
       bindings: createBindings(record.info.instanceId, controller),
@@ -206,6 +235,30 @@ host.subscribe((event) => {
   state.removeTab(info.instanceId)
   guards.delete(info.instanceId)
 })
+
+async function loadStore(): Promise<void> {
+  const entries = await bridge.fs.list(hostPaths.data).catch(() => [])
+  for (const entry of entries) {
+    if (entry.kind !== "file" || !entry.name.endsWith(".json"))
+      continue
+    const scope = entry.name.slice(0, -5)
+    if (scope === "")
+      continue
+    const value = await bridge.store.read(scope).catch(() => ({}))
+    storeData.set(scope, new Map(Object.entries(value)))
+  }
+}
+
+export async function initRuntime(): Promise<void> {
+  try {
+    const paths = await bridge.host.paths()
+    Object.assign(hostPaths, paths)
+    await loadStore()
+  }
+  catch (error) {
+    log.warn("runtime init failed, running with in-memory store", error)
+  }
+}
 
 export function listPlugins(): RegistryEntry[] {
   return host.listPlugins()
