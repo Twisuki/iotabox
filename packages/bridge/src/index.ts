@@ -1,0 +1,131 @@
+import type { ContextErrorCode, ExecOptions, ExecResult, FileEntry, HostSettings, LogLevel, SpawnHandle } from "@iotabox/types"
+import {
+  ContextError,
+
+} from "@iotabox/types"
+import { invoke } from "@tauri-apps/api/core"
+
+export interface BridgeFs {
+  readText: (path: string) => Promise<string>
+  writeText: (path: string, data: string) => Promise<void>
+  readBytes: (path: string) => Promise<Uint8Array>
+  writeBytes: (path: string, data: Uint8Array) => Promise<void>
+  list: (path: string) => Promise<FileEntry[]>
+  stat: (path: string) => Promise<FileEntry>
+  mkdir: (path: string, opts?: { recursive?: boolean }) => Promise<void>
+  remove: (path: string, opts?: { recursive?: boolean }) => Promise<void>
+  rename: (path: string, next: string) => Promise<void>
+  copy: (path: string, next: string) => Promise<void>
+}
+
+export interface BridgeProcess {
+  exec: (command: string, args?: string[], opts?: ExecOptions) => Promise<ExecResult>
+  spawn: (command: string, args?: string[], opts?: ExecOptions) => Promise<SpawnHandle>
+  which: (command: string) => Promise<string | null>
+  open: (target: string) => Promise<void>
+}
+
+export interface BridgeStore {
+  read: (file: string) => Promise<Record<string, unknown>>
+  write: (file: string, value: Record<string, unknown>) => Promise<void>
+  remove: (file: string) => Promise<void>
+}
+
+export interface BridgeLog {
+  write: (level: LogLevel, scope: string, message: string, meta?: unknown) => void
+}
+
+export interface BridgeWindow {
+  geometry: () => Promise<{ width: number, height: number, maximized: boolean }>
+  setSize: (width: number, height: number) => Promise<void>
+}
+
+export interface BridgeHost {
+  settings: () => Promise<HostSettings>
+  patchSettings: (patch: Partial<HostSettings>) => Promise<void>
+  paths: () => Promise<{ data: string, plugins: string, logs: string, temp: string }>
+  openPath: (path: string) => Promise<void>
+  quit: () => Promise<void>
+}
+
+export interface Bridge {
+  fs: BridgeFs
+  process: BridgeProcess
+  store: BridgeStore
+  log: BridgeLog
+  window: BridgeWindow
+  host: BridgeHost
+}
+
+interface ErrorShape {
+  code?: ContextErrorCode
+  message?: string
+  detail?: unknown
+}
+
+function toContextError(error: unknown): ContextError {
+  if (error instanceof ContextError)
+    return error
+
+  const shape = error as ErrorShape | undefined
+  if (shape?.code !== undefined)
+    return new ContextError(shape.code, shape.message ?? "bridge error", shape.detail)
+
+  return new ContextError("EUNAVAILABLE", String(error ?? "bridge error"))
+}
+
+async function call<T>(command: string, payload?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(command, payload)
+  }
+  catch (error) {
+    throw toContextError(error)
+  }
+}
+
+export function createBridge(): Bridge {
+  return {
+    fs: {
+      readText: path => call("fs_read_text", { path }),
+      writeText: (path, data) => call("fs_write_text", { path, data }),
+      readBytes: path => call("fs_read_bytes", { path }),
+      writeBytes: (path, data) => call("fs_write_bytes", {
+        path,
+        data: Array.from(data),
+      }),
+      list: path => call("fs_list", { path }),
+      stat: path => call("fs_stat", { path }),
+      mkdir: (path, opts) => call("fs_mkdir", { path, opts }),
+      remove: (path, opts) => call("fs_remove", { path, opts }),
+      rename: (path, next) => call("fs_rename", { path, next }),
+      copy: (path, next) => call("fs_copy", { path, next }),
+    },
+    process: {
+      exec: (command, args, opts) => call("process_exec", { command, args, opts }),
+      spawn: (command, args, opts) => call("process_spawn", { command, args, opts }),
+      which: command => call("process_which", { command }),
+      open: target => call("process_open", { target }),
+    },
+    store: {
+      read: file => call("store_read", { file }),
+      write: (file, value) => call("store_write", { file, value }),
+      remove: file => call("store_remove", { file }),
+    },
+    log: {
+      write: (level, scope, message, meta) => {
+        void call("log_write", { level, scope, message, meta }).catch(() => undefined)
+      },
+    },
+    window: {
+      geometry: () => call("window_geometry"),
+      setSize: (width, height) => call("window_set_size", { width, height }),
+    },
+    host: {
+      settings: () => call("host_settings"),
+      patchSettings: patch => call("host_patch_settings", { patch }),
+      paths: () => call("host_paths"),
+      openPath: path => call("host_open_path", { path }),
+      quit: () => call("host_quit"),
+    },
+  }
+}

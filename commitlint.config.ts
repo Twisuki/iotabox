@@ -1,0 +1,40 @@
+export default {
+  extends: ["@commitlint/config-conventional"],
+  rules: {
+    "type-enum": [
+      2,
+      "always",
+      [
+        "feat",
+        "fix",
+        "refactor",
+        "perf",
+        "docs",
+        "style",
+        "build",
+        "ci",
+        "chore",
+        "revert",
+      ],
+    ],
+    "scope-enum": [
+      2,
+      "always",
+      [
+        "types",
+        "bridge",
+        "core",
+        "plugin",
+        "context",
+        "ui",
+        "app",
+        "desktop",
+        "plugins",
+        "release",
+        "deps",
+      ],
+    ],
+    "body-empty": [2, "always"],
+    "header-max-length": [2, "always", 100],
+  },
+}

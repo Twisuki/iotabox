@@ -1,0 +1,329 @@
+export const CAPABILITIES = [
+  "fs:data",
+  "fs:temp",
+  "fs:cwd",
+  "fs:abs",
+  "process:exec",
+  "process:spawn",
+  "process:open",
+  "instances:start",
+  "instances:stop",
+  "instances:reactivate",
+  "endpoints:expose",
+  "endpoints:invoke",
+  "registry:self",
+  "registry:all",
+  "tab:control",
+  "toast",
+  "notify",
+  "alert",
+  "store:instance",
+  "store:plugin",
+  "store:global:read",
+  "store:global:write",
+  "ui:theme",
+  "ui:window",
+  "host:manage",
+] as const
+
+export type Capability = (typeof CAPABILITIES)[number]
+
+export type TargetCapability = `endpoints:invoke:${string}`
+
+export type DeclaredCapability = Capability | TargetCapability
+
+export const BUILTIN_ONLY_CAPABILITIES = [
+  "registry:all",
+  "store:global:write",
+  "ui:window",
+  "host:manage",
+] as const satisfies readonly Capability[]
+
+export interface PluginManifest {
+  id: string
+  name: string
+  version: string
+  hostApi: string
+  entry?: string
+  ui?: boolean
+  multiInstance?: boolean
+  capabilities?: DeclaredCapability[]
+  autostart?: boolean
+  group?: string
+  icon?: string
+}
+
+export type PluginSource = "builtin" | "external"
+
+export interface PluginInfo extends PluginManifest {
+  source: PluginSource
+  enabled: boolean
+  loaded: boolean
+  error?: string
+}
+
+export const CONTEXT_ERROR_CODES = [
+  "ENOENT",
+  "EPERM",
+  "EINVAL",
+  "ETIMEDOUT",
+  "EABORTED",
+  "EUNAVAILABLE",
+  "EREMOTE",
+] as const
+
+export type ContextErrorCode = (typeof CONTEXT_ERROR_CODES)[number]
+
+export class ContextError extends Error {
+  readonly code: ContextErrorCode
+  override readonly cause: unknown
+
+  constructor(code: ContextErrorCode, message: string, cause?: unknown) {
+    super(message)
+    this.name = "ContextError"
+    this.code = code
+    this.cause = cause
+  }
+}
+
+export type InstanceState = "starting" | "running" | "stopping" | "failed"
+
+export interface InstanceInfo {
+  instanceId: string
+  pluginId: string
+  state: InstanceState
+  args?: unknown
+  hasTab: boolean
+}
+
+export interface StartResult {
+  instanceId: string
+  reused: boolean
+}
+
+export interface EndpointInfo {
+  pluginId: string
+  instanceId: string
+  name: string
+}
+
+export interface AbortResult {
+  abort: true
+  reason?: string
+}
+
+export interface InstanceHooks {
+  onInit?: (ctx: Context) => void | AbortResult | Promise<void | AbortResult>
+  onMount?: (ctx: Context) => void | Promise<void>
+  onActivate?: (ctx: Context) => void | Promise<void>
+  onDeactivate?: (ctx: Context) => void | Promise<void>
+  onReactivate?: (ctx: Context, args: unknown) => void | Promise<void>
+  onStop?: (ctx: Context) => void | Promise<void>
+  onError?: (ctx: Context, error: unknown) => void | Promise<void>
+}
+
+export type FsBase = "data" | "temp" | "cwd" | "abs"
+
+export interface FileEntry {
+  name: string
+  kind: "file" | "dir"
+  size: number
+  mtime: number
+}
+
+export interface ExecOptions {
+  cwd?: string
+  env?: Record<string, string>
+  timeout?: number
+  signal?: AbortSignal
+}
+
+export interface ExecResult {
+  code: number
+  stdout: string
+  stderr: string
+}
+
+export interface SpawnHandle {
+  pid: number
+  stdout: ReadableStream<Uint8Array> | null
+  stderr: ReadableStream<Uint8Array> | null
+  exited: Promise<number>
+  kill: (signal?: string) => Promise<void>
+}
+
+export interface FsApi {
+  readText: (base: FsBase, path: string) => Promise<string>
+  writeText: (base: FsBase, path: string, data: string) => Promise<void>
+  readBytes: (base: FsBase, path: string) => Promise<Uint8Array>
+  writeBytes: (base: FsBase, path: string, data: Uint8Array) => Promise<void>
+  list: (base: FsBase, path: string) => Promise<FileEntry[]>
+  stat: (base: FsBase, path: string) => Promise<FileEntry>
+  mkdir: (base: FsBase, path: string, opts?: { recursive?: boolean }) => Promise<void>
+  remove: (base: FsBase, path: string, opts?: { recursive?: boolean }) => Promise<void>
+  rename: (base: FsBase, path: string, next: string) => Promise<void>
+  copy: (base: FsBase, path: string, next: string) => Promise<void>
+}
+
+export interface ProcessApi {
+  exec: (command: string, args?: string[], opts?: ExecOptions) => Promise<ExecResult>
+  spawn: (command: string, args?: string[], opts?: ExecOptions) => Promise<SpawnHandle>
+  which: (command: string) => Promise<string | null>
+  open: (target: string) => Promise<void>
+}
+
+export interface InstancesApi {
+  start: (pluginId: string, args?: unknown) => Promise<StartResult>
+  stop: (instanceId: string) => Promise<void>
+  stopForce: (instanceId: string) => Promise<void>
+  reactivate: (instanceId: string, args?: unknown) => Promise<void>
+}
+
+export interface InvokeOptions {
+  timeout?: number
+  signal?: AbortSignal
+  start?: boolean
+}
+
+export interface EndpointApi {
+  expose: (name: string, handler: (payload?: unknown) => unknown | Promise<unknown>) => () => void
+  invoke: (
+    target: { instance?: string, plugin?: string },
+    name: string,
+    payload?: unknown,
+    opts?: InvokeOptions,
+  ) => Promise<unknown>
+  list: () => Promise<EndpointInfo[]>
+}
+
+export interface RegistryQuery {
+  pluginId?: string
+  state?: InstanceState
+  hasTab?: boolean
+}
+
+export interface RegistryApi {
+  selfPlugin: () => Promise<InstanceInfo[]>
+  query: (filter?: RegistryQuery) => Promise<InstanceInfo[]>
+}
+
+export type ThemeSource = "system" | "light" | "dark"
+
+export interface TabApi {
+  setTitle: (title: string) => Promise<void>
+  setBadge: (text: string | null) => Promise<void>
+  focus: () => Promise<void>
+  close: () => Promise<void>
+  guard: (guard: () => boolean | Promise<boolean>) => Promise<() => void>
+}
+
+export type NotificationLevel = "info" | "success" | "warn" | "error"
+
+export interface ToastOptions {
+  level?: NotificationLevel
+  title: string
+  body?: string
+  timeout?: number
+}
+
+export interface NotifyOptions extends ToastOptions {
+  silent?: boolean
+}
+
+export interface AlertOptions {
+  level?: Exclude<NotificationLevel, "success">
+  title: string
+  body?: string
+  confirmText?: string
+  cancelText?: string
+  danger?: boolean
+}
+
+export interface ToastHandle {
+  dismiss: () => void
+}
+
+export interface NotifyHandle extends ToastHandle {
+  id: string
+}
+
+export interface UiApi {
+  setThemeSource: (source: ThemeSource) => Promise<void>
+  resize: (opts: { width: number, height: number }) => Promise<void>
+}
+
+export interface StoreNamespace {
+  get: <T = unknown>(key: string) => Promise<T | undefined>
+  set: (key: string, value: unknown) => Promise<void>
+  delete: (key: string) => Promise<void>
+  keys: () => Promise<string[]>
+  watch: (key: string, cb: (value: unknown) => void) => () => void
+}
+
+export interface StoreApi {
+  readonly instance: StoreNamespace
+  readonly plugin: StoreNamespace
+  readonly global: StoreNamespace
+}
+
+export type LogLevel = "debug" | "info" | "warn" | "error"
+
+export interface LogApi {
+  debug: (msg: string, meta?: unknown) => void
+  info: (msg: string, meta?: unknown) => void
+  warn: (msg: string, meta?: unknown) => void
+  error: (msg: string, meta?: unknown) => void
+}
+
+export interface PathsApi {
+  readonly data: string
+  readonly temp: string
+  readonly cwd: string | null
+}
+
+export interface SelfApi {
+  readonly id: string
+  readonly pluginId: string
+  readonly args: unknown
+  readonly signal: AbortSignal
+  abort: (reason?: string) => Promise<void>
+}
+
+export interface HostSettings {
+  theme: { source: ThemeSource }
+  layout: { sidebarCollapsed: boolean, dockCollapsed: boolean, sidebarWidth: number }
+  startup: { autostart: string[] }
+  plugins: { disabled: string[] }
+  log: { level: LogLevel }
+}
+
+export type HostPathKind = "plugins" | "data" | "logs"
+
+export interface HostApi {
+  plugins: () => Promise<PluginInfo[]>
+  setEnabled: (id: string, enabled: boolean) => Promise<void>
+  rescan: () => Promise<void>
+  openPath: (kind: HostPathKind) => Promise<void>
+  settings: () => Promise<HostSettings>
+  patchSettings: (patch: Partial<HostSettings>) => Promise<void>
+  quit: () => Promise<void>
+}
+
+export interface Context {
+  readonly self: SelfApi
+  readonly log: LogApi
+  readonly paths: PathsApi
+  readonly fs: FsApi
+  readonly process: ProcessApi
+  readonly instances: InstancesApi
+  readonly endpoints: EndpointApi
+  readonly registry: RegistryApi
+  readonly host: HostApi
+  readonly tab: TabApi
+  readonly toast: (opts: ToastOptions) => Promise<ToastHandle>
+  readonly notify: (opts: NotifyOptions) => Promise<NotifyHandle>
+  readonly alert: (opts: AlertOptions) => Promise<boolean>
+  readonly ui: UiApi
+  readonly store: StoreApi
+  can: (capability: DeclaredCapability) => boolean
+}

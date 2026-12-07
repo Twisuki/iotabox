@@ -1,0 +1,18 @@
+{
+  "id": "home",
+  "name": "主页",
+  "version": "0.0.0",
+  "hostApi": "^0.0.0",
+  "entry": "index.js",
+  "ui": true,
+  "multiInstance": false,
+  "capabilities": [
+    "instances:start",
+    "registry:self",
+    "store:plugin",
+    "tab:control"
+  ],
+  "autostart": true,
+  "group": "系统",
+  "icon": "house"
+}

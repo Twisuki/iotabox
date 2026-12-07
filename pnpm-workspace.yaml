@@ -1,0 +1,12 @@
+minimumReleaseAgeExcludePrune: true
+trustPolicy: no-downgrade
+shellEmulator: true
+
+packages:
+  - apps/*
+  - packages/*
+  - plugins/*
+
+onlyBuiltDependencies:
+  - esbuild
+  - "@tauri-apps/cli"

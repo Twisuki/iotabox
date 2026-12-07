@@ -1,0 +1,19 @@
+{
+  "id": "settings",
+  "name": "设置",
+  "version": "0.0.0",
+  "hostApi": "^0.0.0",
+  "entry": "index.js",
+  "ui": true,
+  "multiInstance": false,
+  "capabilities": [
+    "host:manage",
+    "registry:all",
+    "store:global:read",
+    "store:global:write",
+    "tab:control",
+    "ui:window"
+  ],
+  "group": "系统",
+  "icon": "settings"
+}

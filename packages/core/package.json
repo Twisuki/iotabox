@@ -1,0 +1,25 @@
+{
+  "name": "@iotabox/core",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsdown",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@iotabox/types": "workspace:*"
+  },
+  "devDependencies": {
+    "tsdown": "^0.23.8",
+    "typescript": "^6.0.3"
+  }
+}
