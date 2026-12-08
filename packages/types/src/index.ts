@@ -209,6 +209,7 @@ export interface RegistryQuery {
 export interface RegistryApi {
   selfPlugin: () => Promise<InstanceInfo[]>
   query: (filter?: RegistryQuery) => Promise<InstanceInfo[]>
+  plugins: () => Promise<PluginInfo[]>
 }
 
 export type ThemeSource = "system" | "light" | "dark"

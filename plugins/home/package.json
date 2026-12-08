@@ -22,7 +22,8 @@
   },
   "dependencies": {
     "@iotabox/types": "workspace:*",
-    "@iotabox/ui": "workspace:*"
+    "@iotabox/ui": "workspace:*",
+    "@tabler/icons-react": "^3.55.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

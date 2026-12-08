@@ -7,10 +7,11 @@
   "ui": true,
   "multiInstance": false,
   "capabilities": [
+    "alert",
     "instances:start",
-    "registry:self",
-    "store:plugin",
-    "tab:control"
+    "notify",
+    "registry:all",
+    "store:plugin"
   ],
   "autostart": true,
   "icon": "house"

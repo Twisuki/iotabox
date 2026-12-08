@@ -1,0 +1,96 @@
+.group {
+  min-width: 0;
+}
+
+.groupHeader {
+  min-height: var(--iotabox-control-height-md);
+}
+
+.groupActions {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.group:hover .groupActions,
+.group:focus-within .groupActions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.groupActionsVisible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--iotabox-space-3);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+  background: var(--iotabox-color-surface);
+  transition:
+    border-color var(--iotabox-duration-fast) var(--iotabox-ease),
+    background-color var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.card:hover {
+  border-color: var(--iotabox-color-accent);
+  background: var(--iotabox-color-hover);
+}
+
+.cardMain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--iotabox-space-3);
+  min-width: 0;
+  padding: var(--iotabox-space-3);
+  padding-right: var(--iotabox-space-6);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cardMenu {
+  position: absolute;
+  top: 50%;
+  right: var(--iotabox-space-1);
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.card:hover .cardMenu,
+.card:focus-within .cardMenu {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cardMenuVisible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  color: var(--iotabox-color-text-muted);
+}

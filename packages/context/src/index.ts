@@ -1,6 +1,6 @@
 import type { Bridge } from "@iotabox/bridge"
-import type { Host } from "@iotabox/core"
-import type { AlertOptions, Context, DeclaredCapability, EndpointApi, FsApi, FsBase, HostApi, HostSettings, InstancesApi, LogApi, NotifyHandle, NotifyOptions, PathsApi, ProcessApi, RegistryApi, SelfApi, StoreNamespace, TabApi, ToastHandle, ToastOptions, UiApi } from "@iotabox/types"
+import type { Host, RegistryEntry } from "@iotabox/core"
+import type { AlertOptions, Context, DeclaredCapability, EndpointApi, FsApi, FsBase, HostApi, HostSettings, InstancesApi, LogApi, NotifyHandle, NotifyOptions, PathsApi, PluginInfo, ProcessApi, RegistryApi, SelfApi, StoreNamespace, TabApi, ToastHandle, ToastOptions, UiApi } from "@iotabox/types"
 import {
 
   BUILTIN_ONLY_CAPABILITIES,
@@ -63,6 +63,15 @@ export interface ContextOptions {
 
 function notReady<T>(feature: string): Promise<T> {
   return Promise.reject(new ContextError("EUNAVAILABLE", `${feature} is not implemented yet`))
+}
+
+function pluginInfo(entry: RegistryEntry): PluginInfo {
+  return {
+    ...entry.manifest,
+    source: entry.source,
+    enabled: entry.enabled,
+    loaded: true,
+  }
 }
 
 export function createContext(options: ContextOptions): Context {
@@ -198,16 +207,13 @@ export function createContext(options: ContextOptions): Context {
       .then(() => host.listInstances({ pluginId })),
     query: filter => require("registry:all", "registry.query")
       .then(() => host.listInstances(filter)),
+    plugins: () => require("registry:all", "registry.plugins")
+      .then(() => host.listPlugins().map(pluginInfo)),
   }
 
   const hostApi: HostApi = {
     plugins: () => require("host:manage", "host.plugins")
-      .then(() => host.listPlugins().map(entry => ({
-        ...entry.manifest,
-        source: entry.source,
-        enabled: entry.enabled,
-        loaded: true,
-      }))),
+      .then(() => host.listPlugins().map(pluginInfo)),
     info: () => require("host:manage", "host.info")
       .then(() => options.bridge.host.paths().then(paths => ({
         version: paths.version,
