@@ -13,7 +13,7 @@ export default antfu({
     "react/naming-convention-context-name": "off",
   },
 }, {
-  files: ["packages/ui/**"],
+  files: ["packages/ui/**", "packages/icons/**"],
   rules: {
     "react-refresh/only-export-components": "off",
   },

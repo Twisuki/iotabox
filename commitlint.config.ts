@@ -27,6 +27,7 @@ export default {
         "plugin",
         "context",
         "ui",
+        "icons",
         "app",
         "desktop",
         "plugins",
