@@ -10,10 +10,13 @@ export interface InputProps {
   invalid?: boolean
   disabled?: boolean
   mono?: boolean
+  autoFocus?: boolean
+  onBlur?: () => void
+  onKeyDown?: (key: string) => void
   className?: string
 }
 
-export function Input({ id, value, onChange, placeholder, invalid, disabled, mono, className }: Readonly<InputProps>): ReactNode {
+export function Input({ id, value, onChange, placeholder, invalid, disabled, mono, autoFocus, onBlur, onKeyDown, className }: Readonly<InputProps>): ReactNode {
   return (
     <input
       id={id}
@@ -27,6 +30,11 @@ export function Input({ id, value, onChange, placeholder, invalid, disabled, mon
       value={value ?? ""}
       placeholder={placeholder}
       disabled={disabled}
+      autoFocus={autoFocus}
+      onBlur={onBlur}
+      onKeyDown={(event) => {
+        onKeyDown?.(event.key)
+      }}
       onChange={(event) => {
         onChange?.(event.target.value)
       }}

@@ -11,8 +11,9 @@
 }
 
 .popoverPanel {
-  position: absolute;
-  top: calc(100% + var(--iotabox-space-1));
+  position: fixed;
+  top: 0;
+  left: 0;
   z-index: var(--iotabox-z-popover);
   display: flex;
   flex-direction: column;
@@ -44,12 +45,4 @@
     opacity var(--iotabox-duration-fast) var(--iotabox-ease),
     transform var(--iotabox-duration-fast) var(--iotabox-ease),
     visibility 0s;
-}
-
-.popoverStart {
-  left: 0;
-}
-
-.popoverEnd {
-  right: 0;
 }
