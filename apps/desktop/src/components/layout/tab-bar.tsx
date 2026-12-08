@@ -1,9 +1,22 @@
 import type { ReactNode } from "react"
 import { cx, IconButton, Text } from "@iotabox/ui"
-import { IconX } from "@tabler/icons-react"
+import { IconPuzzle, IconX } from "@tabler/icons-react"
 import { pluginIcon } from "@/components/common/plugin-icon"
 import { useWorkbench } from "@/hooks/workbench"
 import styles from "./tab-bar.module.css"
+
+function DefaultTab({ collapsed }: Readonly<{ collapsed: boolean }>): ReactNode {
+  return (
+    <div className={cx(styles.item, styles.active, styles.static)}>
+      <div className={cx(styles.label, styles.labelStatic)} title="新标签页">
+        <IconPuzzle className={styles.icon} />
+        {collapsed
+          ? null
+          : <Text truncate>新标签页</Text>}
+      </div>
+    </div>
+  )
+}
 
 export function TabBar({ className }: Readonly<{ className?: string }>): ReactNode {
   const { tabs, activeTabId, sidebarCollapsed, select, close } = useWorkbench()
@@ -11,9 +24,7 @@ export function TabBar({ className }: Readonly<{ className?: string }>): ReactNo
   return (
     <aside className={cx(styles.bar, className)}>
       {tabs.length === 0
-        ? (sidebarCollapsed
-            ? null
-            : <Text size="sm" tone="muted">暂无标签</Text>)
+        ? <DefaultTab collapsed={sidebarCollapsed} />
         : tabs.map(tab => (
             <div
               key={tab.id}

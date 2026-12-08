@@ -22,6 +22,10 @@
   background: var(--iotabox-color-hover);
 }
 
+.item.static:hover {
+  background: transparent;
+}
+
 .active {
   border-color: var(--iotabox-color-border);
   background: var(--iotabox-color-bg);
@@ -39,6 +43,10 @@
   color: inherit;
   cursor: pointer;
   text-align: left;
+}
+
+.labelStatic {
+  cursor: default;
 }
 
 .icon {

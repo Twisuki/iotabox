@@ -33,7 +33,7 @@ export function App(): ReactNode {
               <Flex direction="column" justify="center" align="center" className={styles.placeholder}>
                 <Empty
                   icon={<IconPuzzle />}
-                  title="空标签页"
+                  title="新标签页"
                   description="从顶栏的插件列表打开一个插件"
                 />
               </Flex>
