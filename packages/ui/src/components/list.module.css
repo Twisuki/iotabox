@@ -1,0 +1,13 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dividers > * + * {
+  border-top: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: 0;
+}

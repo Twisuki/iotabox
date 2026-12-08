@@ -1,0 +1,23 @@
+.toneDefault {
+  color: var(--iotabox-color-text);
+}
+
+.toneMuted {
+  color: var(--iotabox-color-text-muted);
+}
+
+.toneAccent {
+  color: var(--iotabox-color-accent);
+}
+
+.toneSuccess {
+  color: var(--iotabox-color-success);
+}
+
+.toneWarn {
+  color: var(--iotabox-color-warn);
+}
+
+.toneDanger {
+  color: var(--iotabox-color-danger);
+}

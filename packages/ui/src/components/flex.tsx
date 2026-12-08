@@ -1,20 +1,8 @@
 import type { ReactNode } from "react"
+import type { Space } from "../lib/space"
 import { cx } from "../lib/cx"
+import { gapClass } from "../lib/space"
 import styles from "./flex.module.css"
-
-export type Space = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
-
-const gapClass: Record<Space, string | undefined> = {
-  1: styles.gap1,
-  2: styles.gap2,
-  3: styles.gap3,
-  4: styles.gap4,
-  5: styles.gap5,
-  6: styles.gap6,
-  7: styles.gap7,
-  8: styles.gap8,
-  9: styles.gap9,
-}
 
 const alignClass = {
   start: styles.alignStart,

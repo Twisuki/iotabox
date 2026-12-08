@@ -1,0 +1,16 @@
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--iotabox-space-2);
+  min-width: 0;
+  padding: var(--iotabox-space-6);
+  text-align: center;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--iotabox-color-text-muted);
+}

@@ -50,9 +50,11 @@
   --iotabox-font-weight-medium: 500;
   --iotabox-font-weight-bold: 600;
   --iotabox-line-height: 1.6;
+  --iotabox-line-height-tight: 1.3;
 
   --iotabox-icon-size: 1.25rem;
   --iotabox-icon-stroke: 1.75;
+  --iotabox-status-dot-size: 6px;
 
   --iotabox-control-height-sm: 26px;
   --iotabox-control-height-md: 32px;
@@ -60,11 +62,17 @@
 
   --iotabox-duration-fast: 120ms;
   --iotabox-duration-normal: 180ms;
+  --iotabox-duration-slow: 640ms;
   --iotabox-ease: ease;
+
+  --iotabox-opacity-disabled: 0.6;
 
   --iotabox-z-popover: 40;
   --iotabox-z-modal: 50;
   --iotabox-z-toast: 60;
+
+  --iotabox-popover-min-width: 240px;
+  --iotabox-popover-max-height: 60vh;
 
   --iotabox-topbar-height: 40px;
   --iotabox-tabbar-width: 200px;

@@ -16,15 +16,10 @@
   gap: var(--iotabox-space-2);
 }
 
-.toggleIcon {
-  width: var(--iotabox-icon-size);
-  height: var(--iotabox-icon-size);
-}
-
 .logo {
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
+  width: var(--iotabox-font-size-lg);
+  height: var(--iotabox-font-size-lg);
+  border-radius: var(--iotabox-radius-sm);
 }
 
 .center {

@@ -1,7 +1,7 @@
 .bar {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(var(--iotabox-space-1) / 2);
   overflow: auto;
   width: 100%;
   padding: var(--iotabox-space-2);
@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   gap: var(--iotabox-space-1);
-  padding: 2px;
+  padding: calc(var(--iotabox-space-1) / 2);
   border: var(--iotabox-border-width) solid transparent;
   border-radius: var(--iotabox-radius-md);
 }
@@ -69,6 +69,6 @@
   background: var(--iotabox-color-accent);
   color: var(--iotabox-color-accent-text);
   font-size: var(--iotabox-font-size-xs);
-  line-height: 1.3;
+  line-height: var(--iotabox-line-height-tight);
   text-align: center;
 }

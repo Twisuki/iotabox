@@ -1,40 +1,34 @@
 import type { ReactNode } from "react"
+import type { Tone } from "../lib/tone"
 import { cx } from "../lib/cx"
+import { toneClass } from "../lib/tone"
 import styles from "./text.module.css"
 
-const variantClass = {
-  title: styles.title,
-  subtitle: styles.subtitle,
-  body: styles.body,
-  caption: styles.caption,
-  label: styles.label,
-  code: styles.code,
-}
-
-const toneClass = {
-  default: styles.toneDefault,
-  muted: styles.toneMuted,
-  accent: styles.toneAccent,
-  success: styles.toneSuccess,
-  warn: styles.toneWarn,
-  danger: styles.toneDanger,
+const sizeClass = {
+  sm: styles.sizeSm,
+  md: styles.sizeMd,
+  lg: styles.sizeLg,
 }
 
 export interface TextProps {
-  variant?: keyof typeof variantClass
-  tone?: keyof typeof toneClass
+  size?: keyof typeof sizeClass
+  tone?: Tone
+  mono?: boolean
+  strong?: boolean
   truncate?: boolean
   className?: string
   children?: ReactNode
 }
 
-export function Text({ variant = "body", tone = "default", truncate, className, children }: Readonly<TextProps>): ReactNode {
+export function Text({ size = "md", tone = "default", mono, strong, truncate, className, children }: Readonly<TextProps>): ReactNode {
   return (
     <span
       className={cx(
         styles.text,
-        variantClass[variant],
+        sizeClass[size],
         toneClass[tone],
+        mono === true && styles.mono,
+        strong === true && styles.strong,
         truncate === true && styles.truncate,
         className,
       )}

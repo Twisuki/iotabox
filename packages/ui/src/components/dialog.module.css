@@ -11,12 +11,24 @@
 .dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--iotabox-space-2);
-  min-width: 280px;
-  max-width: 400px;
-  padding: var(--iotabox-space-4);
+  gap: var(--iotabox-space-3);
+  max-width: calc(100vw - var(--iotabox-space-6));
+  padding: var(--iotabox-space-5);
   border: var(--iotabox-border-width) solid var(--iotabox-color-border);
   border-radius: var(--iotabox-radius-lg);
-  background: var(--iotabox-color-surface);
+  background: var(--iotabox-color-surface-raised);
   box-shadow: var(--iotabox-shadow-md);
+  outline: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--iotabox-space-2);
+  padding-top: var(--iotabox-space-2);
 }

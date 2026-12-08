@@ -1,0 +1,76 @@
+import type { ReactNode } from "react"
+import { useEffect, useId, useRef } from "react"
+import { cx } from "../lib/cx"
+import styles from "./dialog.module.css"
+import { Heading } from "./heading"
+import { Text } from "./text"
+
+export interface DialogProps {
+  open: boolean
+  title: ReactNode
+  description?: ReactNode
+  footer?: ReactNode
+  width?: number
+  onClose?: () => void
+  className?: string
+  children?: ReactNode
+}
+
+export function Dialog({ open, title, description, footer, width = 360, onClose, className, children }: Readonly<DialogProps>): ReactNode {
+  const titleId = useId()
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open)
+      return
+
+    panelRef.current?.focus()
+
+    if (onClose === undefined)
+      return
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape")
+        onClose()
+    }
+
+    document.addEventListener("keydown", onKeyDown)
+    return () => {
+      document.removeEventListener("keydown", onKeyDown)
+    }
+  }, [open, onClose])
+
+  if (!open)
+    return null
+
+  return (
+    <div
+      className={styles.overlay}
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget)
+          onClose?.()
+      }}
+    >
+      <div
+        ref={panelRef}
+        className={cx(styles.dialog, className)}
+        style={{ width: `${width}px` }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
+        <div className={styles.header} id={titleId}>
+          <Heading level={3}>{title}</Heading>
+        </div>
+        {description === undefined
+          ? null
+          : <Text tone="muted">{description}</Text>}
+        {children}
+        {footer === undefined
+          ? null
+          : <div className={styles.footer}>{footer}</div>}
+      </div>
+    </div>
+  )
+}

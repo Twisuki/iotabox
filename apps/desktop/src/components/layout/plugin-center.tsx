@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { IconButton, Popover, Text } from "@iotabox/ui"
+import { IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
 import { IconLayoutList } from "@tabler/icons-react"
 import { useState } from "react"
 import { pluginIcon } from "@/components/common/plugin-icon"
@@ -36,23 +36,20 @@ export function PluginCenter(): ReactNode {
         ...groups.entries(),
       ].map(([group, items]) => (
         <div key={group} className={styles.group}>
-          <Text variant="caption" tone="muted">{group}</Text>
-          {items.map(plugin => (
-            <button
-              key={plugin.manifest.id}
-              className={styles.item}
-              type="button"
-              onClick={() => {
-                openPlugin(plugin.manifest.id)
-                setOpen(false)
-              }}
-            >
-              {pluginIcon(plugin.manifest.icon, {
-                className: styles.icon,
-              })}
-              <Text variant="body" truncate>{plugin.manifest.name ?? plugin.manifest.id}</Text>
-            </button>
-          ))}
+          <Text size="sm" tone="muted" className={styles.groupTitle}>{group}</Text>
+          <List>
+            {items.map(plugin => (
+              <ListItem
+                key={plugin.manifest.id}
+                icon={pluginIcon(plugin.manifest.icon)}
+                title={plugin.manifest.name ?? plugin.manifest.id}
+                onClick={() => {
+                  openPlugin(plugin.manifest.id)
+                  setOpen(false)
+                }}
+              />
+            ))}
+          </List>
         </div>
       ))}
     </Popover>

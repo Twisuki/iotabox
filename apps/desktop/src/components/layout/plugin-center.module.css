@@ -1,32 +1,15 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--iotabox-space-1);
   padding: var(--iotabox-space-1) 0;
 }
 
 .group + .group {
   border-top: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  padding-top: var(--iotabox-space-2);
 }
 
-.item {
-  display: flex;
-  align-items: center;
-  gap: var(--iotabox-space-2);
-  padding: var(--iotabox-space-1) var(--iotabox-space-2);
-  border: 0;
-  border-radius: var(--iotabox-radius-sm);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-
-.item:hover {
-  background: var(--iotabox-color-hover);
-}
-
-.icon {
-  flex-shrink: 0;
-  color: var(--iotabox-color-text-muted);
+.groupTitle {
+  padding: 0 var(--iotabox-space-2);
 }

@@ -1,0 +1,29 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  padding: var(--iotabox-space-1) var(--iotabox-space-2);
+  border: var(--iotabox-border-width) solid transparent;
+  border-radius: var(--iotabox-radius-full);
+  font-family: var(--iotabox-font-family);
+  font-size: var(--iotabox-font-size-xs);
+  font-weight: var(--iotabox-font-weight-medium);
+  line-height: var(--iotabox-line-height-tight);
+  white-space: nowrap;
+}
+
+.soft {
+  background: color-mix(in srgb, var(--badge-tone) 16%, transparent);
+  color: var(--badge-tone);
+}
+
+.outline {
+  border-color: color-mix(in srgb, var(--badge-tone) 55%, transparent);
+  color: var(--badge-tone);
+}
+
+.solid {
+  border-color: var(--badge-tone);
+  background: var(--badge-tone);
+  color: var(--iotabox-color-accent-text);
+}

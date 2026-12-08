@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { cx, IconButton, Popover, Text } from "@iotabox/ui"
+import { cx, Empty, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
 import { IconBell, IconChevronDown, IconX } from "@tabler/icons-react"
 import { useState } from "react"
 import { useWorkbench } from "@/hooks/workbench"
@@ -30,7 +30,7 @@ export function NotificationCenter(): ReactNode {
             ? null
             : <span className={cx(styles.dot, levelClass[latest.level])} />}
           <Text
-            variant="caption"
+            size="sm"
             tone={latest === undefined
               ? "muted"
               : "default"}
@@ -42,29 +42,25 @@ export function NotificationCenter(): ReactNode {
         </div>
       )}
     >
-      <div className={styles.list}>
-        {notifications.length === 0
-          ? <Text variant="caption" tone="muted">暂无通知</Text>
-          : notifications.map(item => (
-              <div key={item.id} className={styles.item}>
-                <span className={cx(styles.itemDot, levelClass[item.level])} />
-                <span className={styles.body}>
-                  <Text variant="body" truncate>{item.title}</Text>
-                  {item.body === undefined
-                    ? null
-                    : <Text variant="caption" tone="muted">{item.body}</Text>}
-                </span>
-                <IconButton
-                  label="删除通知"
-                  size="sm"
-                  className={styles.remove}
-                  onClick={() => dismiss(item.id)}
-                >
-                  <IconX />
-                </IconButton>
-              </div>
-            ))}
-      </div>
+      {notifications.length === 0
+        ? <Empty title="暂无通知" />
+        : (
+            <List>
+              {notifications.map(item => (
+                <ListItem
+                  key={item.id}
+                  icon={<span className={cx(styles.dot, levelClass[item.level])} />}
+                  title={item.title}
+                  description={item.body}
+                  actions={(
+                    <IconButton label="删除通知" size="sm" onClick={() => dismiss(item.id)}>
+                      <IconX />
+                    </IconButton>
+                  )}
+                />
+              ))}
+            </List>
+          )}
     </Popover>
   )
 }

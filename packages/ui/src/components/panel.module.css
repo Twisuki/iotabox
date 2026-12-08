@@ -1,0 +1,38 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--iotabox-radius-lg);
+  background: var(--iotabox-color-surface);
+}
+
+.bordered {
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+}
+
+.header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--iotabox-space-3);
+  border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  padding: var(--iotabox-space-3) var(--iotabox-space-4);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+}
+
+.content {
+  min-width: 0;
+  min-height: 0;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  overflow: auto;
+}

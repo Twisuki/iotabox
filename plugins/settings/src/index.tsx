@@ -1,11 +1,16 @@
 import type { ReactNode } from "react"
-import { Flex, Text } from "@iotabox/ui"
+import { Empty, Flex, Heading, Panel } from "@iotabox/ui"
 
 export default function Settings(): ReactNode {
   return (
-    <Flex direction="column" gap={3}>
-      <Text variant="title">设置</Text>
-      <Text tone="muted">设置项尚未接入</Text>
+    <Flex direction="column" gap={4}>
+      <Heading level={1}>设置</Heading>
+      <Panel title="常规">
+        <Empty
+          title="设置项尚未接入"
+          description="后续在这里配置主题, 布局与插件"
+        />
+      </Panel>
     </Flex>
   )
 }

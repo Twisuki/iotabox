@@ -13,7 +13,7 @@ export function TabBar({ className }: Readonly<{ className?: string }>): ReactNo
       {tabs.length === 0
         ? (sidebarCollapsed
             ? null
-            : <Text variant="caption" tone="muted">暂无标签</Text>)
+            : <Text size="sm" tone="muted">暂无标签</Text>)
         : tabs.map(tab => (
             <div
               key={tab.id}
@@ -25,7 +25,7 @@ export function TabBar({ className }: Readonly<{ className?: string }>): ReactNo
                   ? null
                   : (
                       <>
-                        <Text variant="body" truncate>{tab.title}</Text>
+                        <Text truncate>{tab.title}</Text>
                         {tab.badge === null
                           ? null
                           : <span className={styles.badge}>{tab.badge}</span>}

@@ -1,0 +1,27 @@
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  min-width: 0;
+  color: var(--iotabox-color-text);
+  font-family: var(--iotabox-font-family);
+  font-size: var(--iotabox-font-size-md);
+  cursor: pointer;
+}
+
+.input {
+  width: var(--iotabox-icon-size);
+  height: var(--iotabox-icon-size);
+  margin: 0;
+  accent-color: var(--iotabox-color-accent);
+  cursor: inherit;
+}
+
+.label {
+  min-width: 0;
+}
+
+.disabled {
+  opacity: var(--iotabox-opacity-disabled);
+  cursor: not-allowed;
+}

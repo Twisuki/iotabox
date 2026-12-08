@@ -25,9 +25,9 @@
 
 .dot {
   flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  margin-top: 8px;
+  width: var(--iotabox-status-dot-size);
+  height: var(--iotabox-status-dot-size);
+  margin-top: var(--iotabox-space-2);
   border-radius: var(--iotabox-radius-full);
   background: var(--iotabox-color-text-muted);
 }

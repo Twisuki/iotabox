@@ -1,0 +1,15 @@
+.divider {
+  flex-shrink: 0;
+  border: 0;
+  background: var(--iotabox-color-border);
+}
+
+.horizontal {
+  width: 100%;
+  height: var(--iotabox-border-width);
+}
+
+.vertical {
+  width: var(--iotabox-border-width);
+  align-self: stretch;
+}

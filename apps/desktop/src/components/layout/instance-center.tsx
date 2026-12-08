@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { cx, IconButton, Popover, Text } from "@iotabox/ui"
+import { cx, Empty, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
 import { IconChevronDown, IconStack2, IconX } from "@tabler/icons-react"
 import { useState } from "react"
 import { useWorkbench } from "@/hooks/workbench"
@@ -35,7 +35,7 @@ export function InstanceCenter(): ReactNode {
             ? null
             : <span className={cx(styles.state, stateClass[current.state])} />}
           <Text
-            variant="caption"
+            size="sm"
             tone={current === undefined
               ? "muted"
               : "default"}
@@ -50,21 +50,23 @@ export function InstanceCenter(): ReactNode {
       )}
     >
       {instances.length === 0
-        ? <Text variant="caption" tone="muted">暂无实例</Text>
-        : instances.map(item => (
-            <div key={item.instanceId} className={styles.row}>
-              <span className={cx(styles.state, stateClass[item.state] ?? styles.starting)} />
-              <Text variant="body" truncate className={styles.name}>{nameOf(item.pluginId)}</Text>
-              <IconButton
-                label="关闭实例"
-                size="sm"
-                className={styles.close}
-                onClick={() => close(item.instanceId)}
-              >
-                <IconX />
-              </IconButton>
-            </div>
-          ))}
+        ? <Empty title="暂无实例" />
+        : (
+            <List>
+              {instances.map(item => (
+                <ListItem
+                  key={item.instanceId}
+                  icon={<span className={cx(styles.state, stateClass[item.state] ?? styles.starting)} />}
+                  title={nameOf(item.pluginId)}
+                  actions={(
+                    <IconButton label="关闭实例" size="sm" onClick={() => close(item.instanceId)}>
+                      <IconX />
+                    </IconButton>
+                  )}
+                />
+              ))}
+            </List>
+          )}
     </Popover>
   )
 }

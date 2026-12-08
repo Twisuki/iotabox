@@ -1,0 +1,31 @@
+.heading {
+  margin: 0;
+  font-family: var(--iotabox-font-family);
+  line-height: var(--iotabox-line-height);
+}
+
+.level1 {
+  font-size: var(--iotabox-font-size-xl);
+  font-weight: var(--iotabox-font-weight-bold);
+}
+
+.level2 {
+  font-size: var(--iotabox-font-size-lg);
+  font-weight: var(--iotabox-font-weight-bold);
+}
+
+.level3 {
+  font-size: var(--iotabox-font-size-md);
+  font-weight: var(--iotabox-font-weight-bold);
+}
+
+.level4 {
+  font-size: var(--iotabox-font-size-sm);
+  font-weight: var(--iotabox-font-weight-bold);
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -16,7 +16,7 @@ export function TopBar({ className }: Readonly<{ className?: string }>): ReactNo
     <header className={cx(styles.bar, className)} data-tauri-drag-region="">
       <div className={styles.brand} data-tauri-drag-region="">
         <img className={styles.logo} src={logo} alt="iotabox" draggable={false} />
-        <Text variant="subtitle">iotabox</Text>
+        <Text strong>iotabox</Text>
       </div>
 
       <IconButton
@@ -24,8 +24,8 @@ export function TopBar({ className }: Readonly<{ className?: string }>): ReactNo
         onClick={toggleSidebar}
       >
         {sidebarCollapsed
-          ? <IconLayoutSidebarLeftExpand className={styles.toggleIcon} />
-          : <IconLayoutSidebarLeftCollapse className={styles.toggleIcon} />}
+          ? <IconLayoutSidebarLeftExpand />
+          : <IconLayoutSidebarLeftCollapse />}
       </IconButton>
 
       <div className={styles.center} data-tauri-drag-region="">

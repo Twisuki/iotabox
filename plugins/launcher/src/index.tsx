@@ -1,22 +1,29 @@
 import type { Context } from "@iotabox/types"
 import type { ReactNode } from "react"
-import { Button, Flex, Text } from "@iotabox/ui"
+import { Button, Empty, Flex, Heading, Panel } from "@iotabox/ui"
 
 export default function Launcher({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   return (
-    <Flex direction="column" gap={3}>
-      <Text variant="title">启动</Text>
-      <Text tone="muted">条目管理尚未实现</Text>
-      <Flex gap={2}>
-        <Button
-          variant="primary"
-          onClick={() => {
-            void ctx.toast({ title: "启动插件占位" })
-          }}
-        >
-          试一下
-        </Button>
-      </Flex>
+    <Flex direction="column" gap={4}>
+      <Heading level={1}>启动</Heading>
+      <Panel
+        title="条目"
+        actions={(
+          <Button
+            size="sm"
+            onClick={() => {
+              void ctx.toast({ title: "启动插件占位" })
+            }}
+          >
+            试一下
+          </Button>
+        )}
+      >
+        <Empty
+          title="条目管理尚未实现"
+          description="后续在这里维护 cwd 与启动命令"
+        />
+      </Panel>
     </Flex>
   )
 }

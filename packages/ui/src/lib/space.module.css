@@ -1,0 +1,107 @@
+.gap1 {
+  gap: var(--iotabox-space-1);
+}
+
+.gap2 {
+  gap: var(--iotabox-space-2);
+}
+
+.gap3 {
+  gap: var(--iotabox-space-3);
+}
+
+.gap4 {
+  gap: var(--iotabox-space-4);
+}
+
+.gap5 {
+  gap: var(--iotabox-space-5);
+}
+
+.gap6 {
+  gap: var(--iotabox-space-6);
+}
+
+.gap7 {
+  gap: var(--iotabox-space-7);
+}
+
+.gap8 {
+  gap: var(--iotabox-space-8);
+}
+
+.gap9 {
+  gap: var(--iotabox-space-9);
+}
+
+.padding1 {
+  padding: var(--iotabox-space-1);
+}
+
+.padding2 {
+  padding: var(--iotabox-space-2);
+}
+
+.padding3 {
+  padding: var(--iotabox-space-3);
+}
+
+.padding4 {
+  padding: var(--iotabox-space-4);
+}
+
+.padding5 {
+  padding: var(--iotabox-space-5);
+}
+
+.padding6 {
+  padding: var(--iotabox-space-6);
+}
+
+.padding7 {
+  padding: var(--iotabox-space-7);
+}
+
+.padding8 {
+  padding: var(--iotabox-space-8);
+}
+
+.padding9 {
+  padding: var(--iotabox-space-9);
+}
+
+.margin1 {
+  margin: var(--iotabox-space-1);
+}
+
+.margin2 {
+  margin: var(--iotabox-space-2);
+}
+
+.margin3 {
+  margin: var(--iotabox-space-3);
+}
+
+.margin4 {
+  margin: var(--iotabox-space-4);
+}
+
+.margin5 {
+  margin: var(--iotabox-space-5);
+}
+
+.margin6 {
+  margin: var(--iotabox-space-6);
+}
+
+.margin7 {
+  margin: var(--iotabox-space-7);
+}
+
+.margin8 {
+  margin: var(--iotabox-space-8);
+}
+
+.margin9 {
+  margin: var(--iotabox-space-9);
+}

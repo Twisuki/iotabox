@@ -3,8 +3,9 @@ import { cx } from "../lib/cx"
 import styles from "./icon-button.module.css"
 
 const variantClass = {
-  ghost: styles.iconGhost,
+  primary: styles.iconPrimary,
   secondary: styles.iconSecondary,
+  ghost: styles.iconGhost,
   danger: styles.iconDanger,
 }
 

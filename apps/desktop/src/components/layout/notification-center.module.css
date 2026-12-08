@@ -4,7 +4,7 @@
   gap: var(--iotabox-space-2);
   min-width: 0;
   max-width: 340px;
-  height: 28px;
+  height: calc(var(--iotabox-icon-size) + var(--iotabox-space-2));
   padding: 0 var(--iotabox-space-2);
   border-radius: var(--iotabox-radius-md);
 }
@@ -20,8 +20,8 @@
 
 .dot {
   flex-shrink: 0;
-  width: 6px;
-  height: 6px;
+  width: var(--iotabox-status-dot-size);
+  height: var(--iotabox-status-dot-size);
   border-radius: var(--iotabox-radius-full);
   background: var(--iotabox-color-text-muted);
 }
@@ -45,42 +45,4 @@
 .chevron {
   flex-shrink: 0;
   color: var(--iotabox-color-text-muted);
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-}
-
-.item {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--iotabox-space-2);
-  padding: var(--iotabox-space-2);
-  border-radius: var(--iotabox-radius-sm);
-}
-
-.item:hover {
-  background: var(--iotabox-color-hover);
-}
-
-.itemDot {
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  margin-top: 8px;
-  border-radius: var(--iotabox-radius-full);
-  background: var(--iotabox-color-text-muted);
-}
-
-.body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.remove {
-  flex-shrink: 0;
 }

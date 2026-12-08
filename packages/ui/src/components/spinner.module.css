@@ -1,0 +1,29 @@
+.spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  border: calc(var(--iotabox-border-width) * 2) solid currentcolor;
+  border-top-color: transparent;
+  border-radius: var(--iotabox-radius-full);
+  animation: spin var(--iotabox-duration-slow) linear infinite;
+}
+
+.sizeSm {
+  width: var(--iotabox-space-3);
+  height: var(--iotabox-space-3);
+}
+
+.sizeMd {
+  width: var(--iotabox-space-4);
+  height: var(--iotabox-space-4);
+}
+
+.sizeLg {
+  width: var(--iotabox-space-5);
+  height: var(--iotabox-space-5);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -19,10 +19,10 @@ export function ToastHost(): ReactNode {
         <div key={item.id} className={styles.toast}>
           <span className={cx(styles.dot, levelClass[item.level])} />
           <span className={styles.body}>
-            <Text variant="body">{item.title}</Text>
+            <Text>{item.title}</Text>
             {item.body === undefined
               ? null
-              : <Text variant="caption" tone="muted">{item.body}</Text>}
+              : <Text size="sm" tone="muted">{item.body}</Text>}
           </span>
         </div>
       ))}
