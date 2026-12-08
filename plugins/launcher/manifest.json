@@ -4,15 +4,10 @@
   "version": "0.0.0",
   "hostApi": "^0.0.0",
   "entry": "index.js",
-  "ui": true,
-  "multiInstance": false,
+  "ui": false,
   "capabilities": [
     "process:exec",
     "process:spawn",
-    "process:which",
-    "endpoints:expose",
-    "store:plugin",
-    "tab:control",
     "toast",
     "notify"
   ],

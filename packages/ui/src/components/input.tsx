@@ -3,6 +3,7 @@ import { cx } from "../lib/cx"
 import styles from "./input.module.css"
 
 export interface InputProps {
+  id?: string
   value?: string
   onChange?: (value: string) => void
   placeholder?: string
@@ -12,9 +13,10 @@ export interface InputProps {
   className?: string
 }
 
-export function Input({ value, onChange, placeholder, invalid, disabled, mono, className }: Readonly<InputProps>): ReactNode {
+export function Input({ id, value, onChange, placeholder, invalid, disabled, mono, className }: Readonly<InputProps>): ReactNode {
   return (
     <input
+      id={id}
       className={cx(
         styles.input,
         invalid === true && styles.invalid,

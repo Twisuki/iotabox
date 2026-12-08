@@ -1,10 +1,14 @@
 import { defineConfig } from "vite"
 
-export function pluginConfig() {
+export interface PluginBuildOptions {
+  entry?: string
+}
+
+export function pluginConfig(options: PluginBuildOptions = {}) {
   return defineConfig({
     build: {
       lib: {
-        entry: "src/index.tsx",
+        entry: options.entry ?? "src/index.tsx",
         formats: ["es"],
         fileName: "index",
       },

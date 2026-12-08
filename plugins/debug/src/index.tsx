@@ -38,6 +38,22 @@ export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
     void ctx.tab.setTitle(`调试 ${next}`)
   }
 
+  const callLauncher = async (payload?: unknown): Promise<void> => {
+    try {
+      const result = await ctx.instances.start("launcher", payload)
+      await ctx.toast({ title: "launcher 已处理", body: result.instanceId })
+    }
+    catch (error) {
+      await ctx.notify({
+        level: "error",
+        title: "launcher 调用失败",
+        body: error instanceof Error
+          ? error.message
+          : String(error),
+      })
+    }
+  }
+
   return (
     <Flex direction="column" gap={4}>
       <Heading level={1}>调试</Heading>
@@ -57,6 +73,35 @@ export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
             description={<Text size="sm" tone="muted" mono>{peers}</Text>}
           />
         </List>
+      </Panel>
+
+      <Panel title="启动插件">
+        <Flex gap={2} wrap>
+          <Button
+            variant="primary"
+            onClick={() => void callLauncher({ command: "notepad.exe", name: "记事本" })}
+          >
+            启动记事本
+          </Button>
+          <Button
+            onClick={() => void callLauncher({
+              command: "explorer.exe",
+              args: ["."],
+              cwd: "C:\\",
+              name: "资源管理器",
+            })}
+          >
+            按 cwd 启动
+          </Button>
+          <Button
+            onClick={() => void callLauncher({ command: "iotabox-missing-binary", name: "缺失程序" })}
+          >
+            启动失败
+          </Button>
+          <Button onClick={() => void callLauncher()}>
+            无参数唤起
+          </Button>
+        </Flex>
       </Panel>
 
       <Panel title="操作">

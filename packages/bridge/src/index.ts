@@ -155,11 +155,15 @@ export function createBridge(): Bridge {
           args,
           opts: execOptions(opts),
         })
+        let exited: Promise<number> | undefined
         return {
           pid,
           stdout: null,
           stderr: null,
-          exited: waitForExit(pid),
+          get exited() {
+            exited ??= waitForExit(pid)
+            return exited
+          },
           kill: async () => {
             await call("process_kill", { pid })
           },

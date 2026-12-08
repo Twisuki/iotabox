@@ -30,8 +30,27 @@ pub struct SpawnResult {
     pub pid: u32,
 }
 
+#[cfg(target_os = "windows")]
+fn shell_command(command: &str) -> Command {
+    let lower = command.to_ascii_lowercase();
+    let is_script = lower.ends_with(".cmd") || lower.ends_with(".bat");
+
+    if is_script {
+        let mut cmd = Command::new("cmd");
+        cmd.arg("/C").arg("call").arg(command);
+        return cmd;
+    }
+
+    Command::new(command)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn shell_command(command: &str) -> Command {
+    Command::new(command)
+}
+
 fn build(command: &str, args: Option<Vec<String>>, opts: Option<&ExecOptionsInput>) -> Command {
-    let mut cmd = Command::new(command);
+    let mut cmd = shell_command(command);
     cmd.args(args.unwrap_or_default());
     cmd.kill_on_drop(true);
 

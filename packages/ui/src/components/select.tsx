@@ -8,6 +8,7 @@ export interface SelectOption {
 }
 
 export interface SelectProps {
+  id?: string
   value?: string
   options: readonly SelectOption[]
   onChange?: (value: string) => void
@@ -16,11 +17,12 @@ export interface SelectProps {
   className?: string
 }
 
-export function Select({ value, options, onChange, placeholder, disabled, className }: Readonly<SelectProps>): ReactNode {
+export function Select({ id, value, options, onChange, placeholder, disabled, className }: Readonly<SelectProps>): ReactNode {
   const current = value ?? ""
 
   return (
     <select
+      id={id}
       className={cx(styles.select, className)}
       value={current}
       disabled={disabled}
