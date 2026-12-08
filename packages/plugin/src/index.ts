@@ -44,7 +44,6 @@ export function parseManifest(input: unknown): PluginManifest {
     multiInstance: raw.multiInstance !== false,
     capabilities: (capabilities as PluginManifest["capabilities"]) ?? [],
     autostart: raw.autostart === true,
-    group: asString(raw, "group", false),
     icon: asString(raw, "icon", false),
   }
 }

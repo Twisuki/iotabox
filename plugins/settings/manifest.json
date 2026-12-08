@@ -11,6 +11,5 @@
     "host:manage",
     "notify"
   ],
-  "group": "系统",
   "icon": "settings"
 }

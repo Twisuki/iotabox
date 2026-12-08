@@ -49,7 +49,6 @@ export interface PluginManifest {
   multiInstance?: boolean
   capabilities?: DeclaredCapability[]
   autostart?: boolean
-  group?: string
   icon?: string
 }
 
