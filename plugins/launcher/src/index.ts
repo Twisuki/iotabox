@@ -35,8 +35,14 @@ async function launch(ctx: Context, request: LaunchRequest): Promise<void> {
 
 async function handle(ctx: Context): Promise<AbortResult> {
   const payload = ctx.self.args
-  if (payload === undefined || payload === null)
+  if (payload === undefined || payload === null) {
+    await ctx.toast({
+      level: "info",
+      title: "启动插件需要启动请求",
+      body: "由其他插件带 { command, args?, cwd?, env?, name? } 唤起",
+    })
     return { abort: true }
+  }
 
   const request = parseRequest(payload)
   if (request === null) {
