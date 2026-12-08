@@ -1,16 +1,338 @@
+import type { Context, HostInfo, HostPathKind, HostSettings, HostSettingsPatch, PluginInfo } from "@iotabox/types"
+import type { SelectOption } from "@iotabox/ui"
 import type { ReactNode } from "react"
-import { Empty, Flex, Heading, Panel } from "@iotabox/ui"
+import { Box, Button, Checkbox, Empty, Flex, Heading, List, ListItem, Panel, Select, Spinner, Text } from "@iotabox/ui"
+import { useCallback, useEffect, useState } from "react"
 
-export default function Settings(): ReactNode {
+const PAGES = [
+  { id: "general", label: "通用" },
+  { id: "plugins", label: "插件" },
+  { id: "about", label: "关于" },
+] as const
+
+type Page = (typeof PAGES)[number]["id"]
+
+const THEME_OPTIONS: readonly SelectOption[] = [
+  { value: "system", label: "跟随系统" },
+  { value: "light", label: "浅色" },
+  { value: "dark", label: "深色" },
+]
+
+const LOG_LEVEL_OPTIONS: readonly SelectOption[] = [
+  { value: "debug", label: "debug" },
+  { value: "info", label: "info" },
+  { value: "warn", label: "warn" },
+  { value: "error", label: "error" },
+]
+
+function messageOf(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : String(error)
+}
+
+async function notifyError(ctx: Context, title: string, error: unknown): Promise<void> {
+  await ctx.notify({
+    level: "error",
+    title,
+    body: messageOf(error),
+  })
+}
+
+function SettingRow({ title, description, children }: Readonly<{ title: string, description?: string, children: ReactNode }>): ReactNode {
+  return (
+    <Flex align="center" justify="between" gap={4}>
+      <Flex direction="column" gap={1}>
+        <Text strong>{title}</Text>
+        {description === undefined
+          ? null
+          : <Text size="sm" tone="muted">{description}</Text>}
+      </Flex>
+      <Box width={200}>{children}</Box>
+    </Flex>
+  )
+}
+
+function GeneralPage({ settings, plugins, onPatch, onToggleAutostart }: Readonly<{
+  settings: HostSettings
+  plugins: PluginInfo[]
+  onPatch: (patch: HostSettingsPatch) => void
+  onToggleAutostart: (id: string, checked: boolean) => void
+}>): ReactNode {
+  const autostartPlugins = plugins.filter(plugin => plugin.ui && plugin.enabled)
+
+  return (
+    <Flex direction="column" gap={4}>
+      <Panel title="外观">
+        <Flex direction="column" gap={4}>
+          <SettingRow title="主题" description="跟随系统时按系统深浅色切换">
+            <Select
+              value={settings.theme.source}
+              options={THEME_OPTIONS}
+              onChange={source => onPatch({
+                theme: { source: source as HostSettings["theme"]["source"] },
+              })}
+            />
+          </SettingRow>
+
+          <SettingRow title="收起标签栏" description="与顶栏按钮共用同一状态">
+            <Flex justify="end">
+              <Checkbox
+                checked={settings.layout.sidebarCollapsed}
+                onChange={collapsed => onPatch({
+                  layout: { sidebarCollapsed: collapsed },
+                })}
+              />
+            </Flex>
+          </SettingRow>
+        </Flex>
+      </Panel>
+
+      <Panel title="日志">
+        <SettingRow title="日志级别" description="低于该级别的日志不再写入文件">
+          <Select
+            value={settings.log.level}
+            options={LOG_LEVEL_OPTIONS}
+            onChange={level => onPatch({
+              log: { level: level as HostSettings["log"]["level"] },
+            })}
+          />
+        </SettingRow>
+      </Panel>
+
+      <Panel title="启动">
+        {autostartPlugins.length === 0
+          ? <Empty title="没有可自启动的插件" />
+          : (
+              <Flex direction="column" gap={2}>
+                {autostartPlugins.map(plugin => (
+                  <Checkbox
+                    key={plugin.id}
+                    checked={settings.startup.autostart.includes(plugin.id)}
+                    label={plugin.name}
+                    onChange={checked => onToggleAutostart(plugin.id, checked)}
+                  />
+                ))}
+                <Text size="sm" tone="muted">自启动在下次启动工具箱时生效</Text>
+              </Flex>
+            )}
+      </Panel>
+    </Flex>
+  )
+}
+
+function PluginsPage({ plugins, onToggle, onOpenPath }: Readonly<{
+  plugins: PluginInfo[]
+  onToggle: (id: string, enabled: boolean) => void
+  onOpenPath: (kind: HostPathKind) => void
+}>): ReactNode {
+  return (
+    <Panel
+      title="插件"
+      actions={<Button size="sm" onClick={() => onOpenPath("plugins")}>打开插件目录</Button>}
+    >
+      <List dividers>
+        {plugins.map(plugin => (
+          <ListItem
+            key={plugin.id}
+            title={plugin.name}
+            description={`${plugin.id} · ${plugin.version} · ${plugin.source}`}
+            actions={(
+              <Checkbox
+                checked={plugin.enabled}
+                disabled={plugin.id === "settings"}
+                onChange={enabled => onToggle(plugin.id, enabled)}
+              />
+            )}
+          />
+        ))}
+      </List>
+    </Panel>
+  )
+}
+
+function AboutPage({ info, onOpenPath, onQuit }: Readonly<{
+  info: HostInfo
+  onOpenPath: (kind: HostPathKind) => void
+  onQuit: () => void
+}>): ReactNode {
+  const rows: Array<{ key: HostPathKind, title: string, path: string }> = [
+    { key: "data", title: "数据目录", path: info.paths.data },
+    { key: "logs", title: "日志目录", path: info.paths.logs },
+    { key: "plugins", title: "插件目录", path: info.paths.plugins },
+  ]
+
+  return (
+    <Flex direction="column" gap={4}>
+      <Panel title="关于">
+        <List dividers>
+          <ListItem title="版本" description={info.version} />
+          <ListItem title="标识" description={info.identifier} />
+          {rows.map(row => (
+            <ListItem
+              key={row.key}
+              title={row.title}
+              description={row.path}
+              actions={<Button size="sm" onClick={() => onOpenPath(row.key)}>打开</Button>}
+            />
+          ))}
+        </List>
+      </Panel>
+
+      <Panel title="操作">
+        <Flex justify="end">
+          <Button variant="danger" onClick={onQuit}>退出工具箱</Button>
+        </Flex>
+      </Panel>
+    </Flex>
+  )
+}
+
+export default function Settings({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
+  const [page, setPage] = useState<Page>("general")
+  const [settings, setSettings] = useState<HostSettings | null>(null)
+  const [plugins, setPlugins] = useState<PluginInfo[] | null>(null)
+  const [info, setInfo] = useState<HostInfo | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      const [nextSettings, nextPlugins, nextInfo] = await Promise.all([
+        ctx.host.settings(),
+        ctx.host.plugins(),
+        ctx.host.info(),
+      ])
+      setSettings(nextSettings)
+      setPlugins(nextPlugins)
+      setInfo(nextInfo)
+      setError(null)
+    }
+    catch (caught) {
+      setError(messageOf(caught))
+      await notifyError(ctx, "加载设置失败", caught)
+    }
+  }, [ctx])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const patch = (next: HostSettingsPatch): void => {
+    void ctx.host.patchSettings(next)
+      .then(updated => setSettings(updated))
+      .catch((caught: unknown) => notifyError(ctx, "保存设置失败", caught))
+  }
+
+  const toggleAutostart = (id: string, checked: boolean): void => {
+    if (settings === null)
+      return
+
+    const autostart = checked
+      ? [...settings.startup.autostart, id]
+      : settings.startup.autostart.filter(item => item !== id)
+
+    patch({
+      startup: { autostart },
+    })
+  }
+
+  const togglePlugin = (id: string, enabled: boolean): void => {
+    void ctx.host.setEnabled(id, enabled)
+      .then(() => load())
+      .catch((caught: unknown) => notifyError(ctx, "切换插件状态失败", caught))
+  }
+
+  const openPath = (kind: HostPathKind): void => {
+    void ctx.host.openPath(kind).catch((caught: unknown) => notifyError(ctx, "打开目录失败", caught))
+  }
+
+  const quit = (): void => {
+    void ctx.alert({
+      level: "warn",
+      title: "退出工具箱",
+      body: "所有实例与窗口都会关闭",
+      confirmText: "退出",
+      danger: true,
+    }).then((confirmed) => {
+      if (confirmed)
+        void ctx.host.quit()
+    })
+  }
+
+  if (settings === null || plugins === null || info === null) {
+    return (
+      <Flex direction="column" gap={4}>
+        <Heading level={1}>设置</Heading>
+        {error === null
+          ? (
+              <Flex align="center" justify="center" gap={2}>
+                <Spinner />
+                <Text tone="muted">加载中</Text>
+              </Flex>
+            )
+          : (
+              <Flex direction="column" gap={3}>
+                <Empty title="加载设置失败" description={error} />
+                <Flex justify="center">
+                  <Button onClick={() => void load()}>重试</Button>
+                </Flex>
+              </Flex>
+            )}
+      </Flex>
+    )
+  }
+
   return (
     <Flex direction="column" gap={4}>
       <Heading level={1}>设置</Heading>
-      <Panel title="常规">
-        <Empty
-          title="设置项尚未接入"
-          description="后续在这里配置主题, 布局与插件"
-        />
-      </Panel>
+
+      <Flex gap={4} align="start" wrap>
+        <Box width={160}>
+          <Panel padding={2}>
+            <List>
+              {PAGES.map(item => (
+                <ListItem
+                  key={item.id}
+                  title={item.label}
+                  selected={item.id === page}
+                  onClick={() => setPage(item.id)}
+                />
+              ))}
+            </List>
+          </Panel>
+        </Box>
+
+        <Box grow>
+          {page === "general"
+            ? (
+                <GeneralPage
+                  settings={settings}
+                  plugins={plugins}
+                  onPatch={patch}
+                  onToggleAutostart={toggleAutostart}
+                />
+              )
+            : null}
+          {page === "plugins"
+            ? (
+                <PluginsPage
+                  plugins={plugins}
+                  onToggle={togglePlugin}
+                  onOpenPath={openPath}
+                />
+              )
+            : null}
+          {page === "about"
+            ? (
+                <AboutPage
+                  info={info}
+                  onOpenPath={openPath}
+                  onQuit={quit}
+                />
+              )
+            : null}
+        </Box>
+      </Flex>
     </Flex>
   )
 }

@@ -20,7 +20,7 @@ pub struct AppState {
 pub fn default_settings() -> Value {
     json!({
         "theme": { "source": "system" },
-        "layout": { "sidebarCollapsed": false, "dockCollapsed": false, "sidebarWidth": 180 },
+        "layout": { "sidebarCollapsed": false },
         "startup": { "autostart": ["home"] },
         "plugins": { "disabled": [] },
         "log": { "level": "info" }

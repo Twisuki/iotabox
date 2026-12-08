@@ -1,6 +1,6 @@
 import type { Bridge } from "@iotabox/bridge"
 import type { Host } from "@iotabox/core"
-import type { AlertOptions, Context, DeclaredCapability, EndpointApi, FsApi, FsBase, HostApi, InstancesApi, LogApi, NotifyHandle, NotifyOptions, PathsApi, ProcessApi, RegistryApi, SelfApi, StoreNamespace, TabApi, ToastHandle, ToastOptions, UiApi } from "@iotabox/types"
+import type { AlertOptions, Context, DeclaredCapability, EndpointApi, FsApi, FsBase, HostApi, HostSettings, InstancesApi, LogApi, NotifyHandle, NotifyOptions, PathsApi, ProcessApi, RegistryApi, SelfApi, StoreNamespace, TabApi, ToastHandle, ToastOptions, UiApi } from "@iotabox/types"
 import {
 
   BUILTIN_ONLY_CAPABILITIES,
@@ -31,10 +31,20 @@ export interface NotificationBinding {
   alert: (opts: AlertOptions) => Promise<boolean>
 }
 
+export interface SettingsBinding {
+  changed: (settings: HostSettings) => void
+}
+
+export interface HostManageBinding {
+  setEnabled: (pluginId: string, enabled: boolean) => Promise<void>
+}
+
 export interface ContextBindings {
   tab: TabBinding
   store: StoreBinding
   notifications: NotificationBinding
+  settings: SettingsBinding
+  host: HostManageBinding
   abort: (reason?: string) => void
 }
 
@@ -198,12 +208,32 @@ export function createContext(options: ContextOptions): Context {
         enabled: entry.enabled,
         loaded: true,
       }))),
-    setEnabled: () => notReady("host.setEnabled"),
+    info: () => require("host:manage", "host.info")
+      .then(() => options.bridge.host.paths().then(paths => ({
+        version: paths.version,
+        identifier: paths.identifier,
+        paths: {
+          data: paths.data,
+          plugins: paths.plugins,
+          logs: paths.logs,
+          temp: paths.temp,
+        },
+      }))),
+    setEnabled: (id, enabled) => require("host:manage", "host.setEnabled")
+      .then(() => bindings.host.setEnabled(id, enabled)),
     rescan: () => notReady("host.rescan"),
-    openPath: kind => notReady(`host.openPath(${kind})`),
-    settings: () => options.bridge.host.settings(),
-    patchSettings: patch => options.bridge.host.patchSettings(patch).then(() => undefined),
-    quit: () => options.bridge.host.quit(),
+    openPath: kind => require("host:manage", "host.openPath")
+      .then(() => options.bridge.host.paths()
+        .then(paths => options.bridge.host.openPath(paths[kind]))),
+    settings: () => require("host:manage", "host.settings")
+      .then(() => options.bridge.host.settings()),
+    patchSettings: patch => require("host:manage", "host.patchSettings")
+      .then(() => options.bridge.host.patchSettings(patch).then((settings) => {
+        bindings.settings.changed(settings)
+        return settings
+      })),
+    quit: () => require("host:manage", "host.quit")
+      .then(() => options.bridge.host.quit()),
   }
 
   const tab: TabApi = {

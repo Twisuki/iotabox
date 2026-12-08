@@ -1,6 +1,6 @@
 import type { ContextBindings, StoreBinding } from "@iotabox/context"
 import type { RegistryEntry } from "@iotabox/core"
-import type { AlertOptions, Context, NotificationLevel, NotifyHandle, NotifyOptions, PluginModule, ToastHandle, ToastOptions } from "@iotabox/types"
+import type { AlertOptions, Context, HostSettings, NotificationLevel, NotifyHandle, NotifyOptions, PluginModule, ToastHandle, ToastOptions } from "@iotabox/types"
 import { createBridge } from "@iotabox/bridge"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
@@ -12,6 +12,7 @@ import {
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { builtinPlugins } from "./builtin"
+import { applySettings, loadSettings } from "./settings"
 
 const bridge = createBridge()
 
@@ -150,6 +151,8 @@ const notifications = {
 
 function createBindings(instanceId: string, controller: AbortController): ContextBindings {
   return {
+    settings: { changed: applySettings },
+    host: { setEnabled: setPluginEnabled },
     tab: {
       setTitle: (title) => {
         useWorkbenchStore.getState().updateTab(instanceId, { title })
@@ -264,11 +267,45 @@ async function loadStore(): Promise<void> {
 export async function initRuntime(): Promise<void> {
   try {
     const paths = await bridge.host.paths()
-    Object.assign(hostPaths, paths)
+    Object.assign(hostPaths, {
+      data: paths.data,
+      plugins: paths.plugins,
+      logs: paths.logs,
+      temp: paths.temp,
+    })
     await loadStore()
   }
   catch (error) {
     log.warn("runtime init failed, running with in-memory store", error)
+  }
+
+  let settings: HostSettings | null = null
+  try {
+    settings = await loadSettings()
+  }
+  catch (error) {
+    log.warn("load settings failed", error)
+  }
+
+  if (settings !== null) {
+    for (const id of settings.plugins.disabled) {
+      try {
+        host.setPluginEnabled(id, false)
+      }
+      catch (error) {
+        log.warn("skip unknown disabled plugin", id, error)
+      }
+    }
+
+    for (const id of settings.startup.autostart) {
+      const entry = host.getPlugin(id)
+      if (entry === undefined || !entry.enabled || entry.manifest.ui !== true)
+        continue
+
+      await host.start(id).catch((error: unknown) => {
+        log.warn("autostart failed", id, error)
+      })
+    }
   }
 
   try {
@@ -277,6 +314,41 @@ export async function initRuntime(): Promise<void> {
   catch (error) {
     log.warn("apply window chrome failed", error)
   }
+}
+
+async function setPluginEnabled(pluginId: string, enabled: boolean): Promise<void> {
+  if (pluginId === "settings" && !enabled)
+    throw new ContextError("EPERM", "settings plugin cannot be disabled")
+
+  const entry = host.getPlugin(pluginId)
+  if (entry === undefined)
+    throw new ContextError("ENOENT", `plugin ${pluginId} is not registered`)
+
+  if (!enabled) {
+    for (const info of host.listInstances({ pluginId }))
+      await host.stop(info.instanceId, true).catch(() => undefined)
+  }
+
+  const current = await bridge.host.settings()
+  const disabled = new Set(current.plugins.disabled)
+  if (enabled)
+    disabled.delete(pluginId)
+  else
+    disabled.add(pluginId)
+
+  const autostart = enabled
+    ? current.startup.autostart
+    : current.startup.autostart.filter(id => id !== pluginId)
+
+  const settings = await bridge.host.patchSettings({
+    plugins: {
+      disabled: [...disabled],
+    },
+    startup: { autostart },
+  })
+
+  host.setPluginEnabled(pluginId, enabled)
+  applySettings(settings)
 }
 
 export function listPlugins(): RegistryEntry[] {

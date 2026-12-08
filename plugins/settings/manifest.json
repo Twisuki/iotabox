@@ -7,12 +7,9 @@
   "ui": true,
   "multiInstance": false,
   "capabilities": [
+    "alert",
     "host:manage",
-    "registry:all",
-    "store:global:read",
-    "store:global:write",
-    "tab:control",
-    "ui:window"
+    "notify"
   ],
   "group": "系统",
   "icon": "settings"

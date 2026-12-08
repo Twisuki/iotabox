@@ -74,6 +74,13 @@ export class Host {
     return this.plugins.get(pluginId)
   }
 
+  setPluginEnabled(pluginId: string, enabled: boolean): void {
+    const entry = this.plugins.get(pluginId)
+    if (entry === undefined)
+      throw new ContextError("ENOENT", `plugin ${pluginId} is not registered`)
+    entry.enabled = enabled
+  }
+
   listInstances(filter?: { pluginId?: string, state?: InstanceState, hasTab?: boolean }): InstanceInfo[] {
     return [
       ...this.live.values(),

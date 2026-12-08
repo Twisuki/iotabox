@@ -47,7 +47,7 @@ interface WorkbenchStore {
   notifications: NotificationView[]
   toasts: ToastView[]
   alerts: AlertView[]
-  toggleSidebar: () => void
+  setSidebarCollapsed: (collapsed: boolean) => void
   addTab: (tab: TabView) => void
   updateTab: (id: string, patch: Partial<Omit<TabView, "id" | "pluginId">>) => void
   removeTab: (id: string) => void
@@ -71,7 +71,7 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
   toasts: [],
   alerts: [],
 
-  toggleSidebar: () => set(state => ({ sidebarCollapsed: !state.sidebarCollapsed })),
+  setSidebarCollapsed: collapsed => set({ sidebarCollapsed: collapsed }),
 
   addTab: tab => set((state) => {
     if (state.tabs.some(item => item.id === tab.id))

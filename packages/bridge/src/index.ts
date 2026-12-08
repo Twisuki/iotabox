@@ -1,4 +1,4 @@
-import type { ContextErrorCode, ExecOptions, ExecResult, FileEntry, HostSettings, LogLevel, SpawnHandle } from "@iotabox/types"
+import type { ContextErrorCode, ExecOptions, ExecResult, FileEntry, HostSettings, HostSettingsPatch, LogLevel, SpawnHandle } from "@iotabox/types"
 import {
   ContextError,
 
@@ -49,11 +49,13 @@ export interface HostPaths {
   plugins: string
   logs: string
   temp: string
+  version: string
+  identifier: string
 }
 
 export interface BridgeHost {
   settings: () => Promise<HostSettings>
-  patchSettings: (patch: Partial<HostSettings>) => Promise<HostSettings>
+  patchSettings: (patch: HostSettingsPatch) => Promise<HostSettings>
   paths: () => Promise<HostPaths>
   openPath: (path: string) => Promise<void>
   quit: () => Promise<void>

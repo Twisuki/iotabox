@@ -12,15 +12,35 @@ pub struct PathsPayload {
     pub plugins: String,
     pub logs: String,
     pub temp: String,
+    pub version: String,
+    pub identifier: String,
+}
+
+fn merge_json(target: &mut Value, patch: &Value) {
+    match (target, patch) {
+        (Value::Object(target), Value::Object(patch)) => {
+            for (key, value) in patch {
+                match target.get_mut(key) {
+                    Some(existing) => merge_json(existing, value),
+                    None => {
+                        target.insert(key.clone(), value.clone());
+                    }
+                }
+            }
+        }
+        (target, patch) => *target = patch.clone(),
+    }
 }
 
 #[tauri::command]
-pub fn host_paths(state: State<'_, AppState>) -> PathsPayload {
+pub fn host_paths(app: AppHandle, state: State<'_, AppState>) -> PathsPayload {
     PathsPayload {
         data: state.data.to_string_lossy().to_string(),
         plugins: state.plugins.to_string_lossy().to_string(),
         logs: state.logs.to_string_lossy().to_string(),
         temp: state.temp.to_string_lossy().to_string(),
+        version: app.package_info().version.to_string(),
+        identifier: app.config().identifier.clone(),
     }
 }
 
@@ -33,12 +53,7 @@ pub fn host_settings(state: State<'_, AppState>) -> Value {
 pub fn host_patch_settings(state: State<'_, AppState>, patch: Value) -> Result<Value, AppError> {
     let mut guard = state.settings.lock().unwrap();
     let mut next = guard.clone();
-
-    if let (Some(target), Some(incoming)) = (next.as_object_mut(), patch.as_object()) {
-        for (key, value) in incoming {
-            target.insert(key.clone(), value.clone());
-        }
-    }
+    merge_json(&mut next, &patch);
 
     *guard = next.clone();
     drop(guard);

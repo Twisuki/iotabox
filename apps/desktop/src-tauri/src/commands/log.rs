@@ -41,6 +41,26 @@ fn rotate_if_needed(path: &Path) {
     let _ = std::fs::rename(path, backup);
 }
 
+fn level_rank(level: &str) -> u8 {
+    match level {
+        "debug" => 10,
+        "info" => 20,
+        "warn" => 30,
+        "error" => 40,
+        _ => 20,
+    }
+}
+
+fn configured_rank(state: &AppState) -> u8 {
+    let guard = state.settings.lock().unwrap();
+    guard
+        .get("log")
+        .and_then(|value| value.get("level"))
+        .and_then(|value| value.as_str())
+        .map(level_rank)
+        .unwrap_or(20)
+}
+
 #[tauri::command]
 pub async fn log_write(
     state: State<'_, AppState>,
@@ -49,6 +69,10 @@ pub async fn log_write(
     message: String,
     meta: Option<Value>,
 ) -> Result<(), AppError> {
+    if level_rank(&level) < configured_rank(&state) {
+        return Ok(());
+    }
+
     let name = if scope == "host" {
         "host.log".to_string()
     } else {

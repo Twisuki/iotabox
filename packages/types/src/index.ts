@@ -296,21 +296,36 @@ export interface SelfApi {
 
 export interface HostSettings {
   theme: { source: ThemeSource }
-  layout: { sidebarCollapsed: boolean, dockCollapsed: boolean, sidebarWidth: number }
+  layout: { sidebarCollapsed: boolean }
   startup: { autostart: string[] }
   plugins: { disabled: string[] }
   log: { level: LogLevel }
 }
 
+export interface HostSettingsPatch {
+  theme?: Partial<HostSettings["theme"]>
+  layout?: Partial<HostSettings["layout"]>
+  startup?: Partial<HostSettings["startup"]>
+  plugins?: Partial<HostSettings["plugins"]>
+  log?: Partial<HostSettings["log"]>
+}
+
 export type HostPathKind = "plugins" | "data" | "logs"
+
+export interface HostInfo {
+  version: string
+  identifier: string
+  paths: { data: string, plugins: string, logs: string, temp: string }
+}
 
 export interface HostApi {
   plugins: () => Promise<PluginInfo[]>
+  info: () => Promise<HostInfo>
   setEnabled: (id: string, enabled: boolean) => Promise<void>
   rescan: () => Promise<void>
   openPath: (kind: HostPathKind) => Promise<void>
   settings: () => Promise<HostSettings>
-  patchSettings: (patch: Partial<HostSettings>) => Promise<void>
+  patchSettings: (patch: HostSettingsPatch) => Promise<HostSettings>
   quit: () => Promise<void>
 }
 
