@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
+import { Icon } from "@iotabox/icons"
 import { cx, Empty, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
-import { IconBell, IconChevronDown, IconX } from "@tabler/icons-react"
 import { useState } from "react"
 import { useWorkbench } from "@/hooks/workbench"
 import styles from "./notification-center.module.css"
@@ -25,7 +25,7 @@ export function NotificationCenter(): ReactNode {
       width={380}
       trigger={(
         <div className={styles.summary}>
-          <IconBell className={styles.bell} />
+          <Icon name="shell.notifications" className={styles.bell} />
           {latest === undefined
             ? null
             : <span className={cx(styles.dot, levelClass[latest.level])} />}
@@ -38,7 +38,7 @@ export function NotificationCenter(): ReactNode {
           >
             {latest?.title ?? "暂无通知"}
           </Text>
-          <IconChevronDown className={styles.chevron} />
+          <Icon name="nav.chevron-down" className={styles.chevron} />
         </div>
       )}
     >
@@ -54,7 +54,7 @@ export function NotificationCenter(): ReactNode {
                   description={item.body}
                   actions={(
                     <IconButton label="删除通知" size="sm" onClick={() => dismiss(item.id)}>
-                      <IconX />
+                      <Icon name="action.close" />
                     </IconButton>
                   )}
                 />

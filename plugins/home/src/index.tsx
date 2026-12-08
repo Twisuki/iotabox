@@ -1,11 +1,10 @@
 import type { Context, PluginInfo } from "@iotabox/types"
 import type { ReactNode } from "react"
 import type { HomeConfig, HomeGroup, HomeGroupView } from "./config"
+import { Icon } from "@iotabox/icons"
 import { Badge, Box, Button, cx, Divider, Empty, Flex, Heading, IconButton, Input, List, ListItem, Popover, Spinner, Text } from "@iotabox/ui"
-import { IconChevronDown, IconChevronUp, IconDots, IconPlus } from "@tabler/icons-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { assignPlugin, CONFIG_STORE_KEY, createGroup, deleteGroup, moveGroup, normalizeConfig, renameGroup, resolveView, setDefaultGroup } from "./config"
-import { pluginIcon } from "./icons"
 import styles from "./index.module.css"
 
 function messageOf(error: unknown): string {
@@ -34,7 +33,7 @@ function PluginCard({ plugin, groups, currentGroup, onLaunch, onAssign }: Readon
   return (
     <div className={styles.card}>
       <button className={styles.cardMain} type="button" onClick={onLaunch}>
-        <span className={styles.icon}>{pluginIcon(plugin.icon)}</span>
+        <span className={styles.icon}><Icon name={plugin.icon} /></span>
         <Text truncate>{plugin.name}</Text>
       </button>
 
@@ -46,7 +45,7 @@ function PluginCard({ plugin, groups, currentGroup, onLaunch, onAssign }: Readon
           width={180}
           trigger={(
             <IconButton label="更多">
-              <IconDots />
+              <Icon name="action.dots" />
             </IconButton>
           )}
         >
@@ -141,14 +140,14 @@ function GroupSection({ view, groups, locked, onLaunch, onAssign, onMove, onRena
                       disabled={locked || index <= 0}
                       onClick={() => onMove(groupId, -1)}
                     >
-                      <IconChevronUp />
+                      <Icon name="nav.chevron-up" />
                     </IconButton>
                     <IconButton
                       label="下移分组"
                       disabled={locked || index === groups.length - 1}
                       onClick={() => onMove(groupId, 1)}
                     >
-                      <IconChevronDown />
+                      <Icon name="nav.chevron-down" />
                     </IconButton>
                     <Popover
                       open={menuOpen}
@@ -157,7 +156,7 @@ function GroupSection({ view, groups, locked, onLaunch, onAssign, onMove, onRena
                       width={160}
                       trigger={(
                         <IconButton label="分组菜单">
-                          <IconDots />
+                          <Icon name="action.dots" />
                         </IconButton>
                       )}
                     >
@@ -362,7 +361,7 @@ export default function Home({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
       <Flex align="center" justify="between" gap={3}>
         <Heading level={1}>主页</Heading>
         <IconButton label="新建分组" onClick={createNewGroup}>
-          <IconPlus />
+          <Icon name="action.plus" />
         </IconButton>
       </Flex>
 

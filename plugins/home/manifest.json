@@ -14,5 +14,5 @@
     "store:plugin"
   ],
   "autostart": true,
-  "icon": "house"
+  "icon": "plugin.house"
 }

@@ -19,6 +19,7 @@ export function pluginConfig(options: PluginBuildOptions = {}) {
           "react/jsx-runtime",
           "@iotabox/types",
           "@iotabox/ui",
+          "@iotabox/icons",
         ],
       },
       outDir: "dist",

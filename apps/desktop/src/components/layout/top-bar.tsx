@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
+import { Icon } from "@iotabox/icons"
 import { cx, IconButton, Text } from "@iotabox/ui"
-import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "@tabler/icons-react"
 import logo from "@/assets/logo.png"
 import { useWorkbench } from "@/hooks/workbench"
 import { InstanceCenter } from "./instance-center"
@@ -24,8 +24,8 @@ export function TopBar({ className }: Readonly<{ className?: string }>): ReactNo
         onClick={toggleSidebar}
       >
         {sidebarCollapsed
-          ? <IconLayoutSidebarLeftExpand />
-          : <IconLayoutSidebarLeftCollapse />}
+          ? <Icon name="shell.sidebar-expand" />
+          : <Icon name="shell.sidebar-collapse" />}
       </IconButton>
 
       <div className={styles.center} data-tauri-drag-region="">

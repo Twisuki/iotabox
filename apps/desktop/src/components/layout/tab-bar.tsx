@@ -1,7 +1,6 @@
 import type { ReactNode } from "react"
+import { Icon } from "@iotabox/icons"
 import { cx, IconButton, Text } from "@iotabox/ui"
-import { IconPuzzle, IconX } from "@tabler/icons-react"
-import { pluginIcon } from "@/components/common/plugin-icon"
 import { useWorkbench } from "@/hooks/workbench"
 import styles from "./tab-bar.module.css"
 
@@ -9,7 +8,7 @@ function DefaultTab({ collapsed }: Readonly<{ collapsed: boolean }>): ReactNode 
   return (
     <div className={cx(styles.item, styles.active, styles.static)}>
       <div className={cx(styles.label, styles.labelStatic)} title="新标签页">
-        <IconPuzzle className={styles.icon} />
+        <Icon name="plugin.puzzle" className={styles.icon} />
         {collapsed
           ? null
           : <Text truncate>新标签页</Text>}
@@ -31,7 +30,7 @@ export function TabBar({ className }: Readonly<{ className?: string }>): ReactNo
               className={cx(styles.item, tab.id === activeTabId && styles.active)}
             >
               <button className={styles.label} type="button" title={tab.title} onClick={() => select(tab.id)}>
-                {pluginIcon(tab.icon, { className: styles.icon })}
+                <Icon name={tab.icon} className={styles.icon} />
                 {sidebarCollapsed
                   ? null
                   : (
@@ -52,7 +51,7 @@ export function TabBar({ className }: Readonly<{ className?: string }>): ReactNo
                       className={styles.close}
                       onClick={() => close(tab.id)}
                     >
-                      <IconX />
+                      <Icon name="action.close" />
                     </IconButton>
                   )}
             </div>

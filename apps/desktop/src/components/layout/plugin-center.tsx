@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
+import { Icon } from "@iotabox/icons"
 import { IconButton, List, ListItem, Popover } from "@iotabox/ui"
-import { IconLayoutList } from "@tabler/icons-react"
 import { useState } from "react"
-import { pluginIcon } from "@/components/common/plugin-icon"
 import { useWorkbench } from "@/hooks/workbench"
 
 export function PluginCenter(): ReactNode {
@@ -17,7 +16,7 @@ export function PluginCenter(): ReactNode {
       width={240}
       trigger={(
         <IconButton label="插件">
-          <IconLayoutList />
+          <Icon name="shell.plugins" />
         </IconButton>
       )}
     >
@@ -25,7 +24,7 @@ export function PluginCenter(): ReactNode {
         {plugins.map(plugin => (
           <ListItem
             key={plugin.manifest.id}
-            icon={pluginIcon(plugin.manifest.icon)}
+            icon={<Icon name={plugin.manifest.icon} />}
             title={plugin.manifest.name ?? plugin.manifest.id}
             onClick={() => {
               openPlugin(plugin.manifest.id)

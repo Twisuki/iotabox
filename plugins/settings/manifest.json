@@ -11,5 +11,5 @@
     "host:manage",
     "notify"
   ],
-  "icon": "settings"
+  "icon": "plugin.settings"
 }

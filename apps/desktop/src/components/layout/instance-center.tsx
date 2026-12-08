@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
+import { Icon } from "@iotabox/icons"
 import { cx, Empty, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
-import { IconChevronDown, IconStack2, IconX } from "@tabler/icons-react"
 import { useState } from "react"
 import { useWorkbench } from "@/hooks/workbench"
 import styles from "./instance-center.module.css"
@@ -30,7 +30,7 @@ export function InstanceCenter(): ReactNode {
       width={240}
       trigger={(
         <div className={styles.summary}>
-          <IconStack2 className={styles.bell} />
+          <Icon name="shell.instances" className={styles.bell} />
           {current === undefined
             ? null
             : <span className={cx(styles.state, stateClass[current.state])} />}
@@ -45,7 +45,7 @@ export function InstanceCenter(): ReactNode {
               ? "暂无"
               : nameOf(current.pluginId)}
           </Text>
-          <IconChevronDown className={styles.chevron} />
+          <Icon name="nav.chevron-down" className={styles.chevron} />
         </div>
       )}
     >
@@ -60,7 +60,7 @@ export function InstanceCenter(): ReactNode {
                   title={nameOf(item.pluginId)}
                   actions={(
                     <IconButton label="关闭实例" size="sm" onClick={() => close(item.instanceId)}>
-                      <IconX />
+                      <Icon name="action.close" />
                     </IconButton>
                   )}
                 />

@@ -1,7 +1,7 @@
 import type { Context } from "@iotabox/types"
 import type { ReactNode } from "react"
+import { Icon } from "@iotabox/icons"
 import { cx, Empty, Flex } from "@iotabox/ui"
-import { IconPuzzle } from "@tabler/icons-react"
 import { TabBar } from "@/components/layout/tab-bar"
 import { TopBar } from "@/components/layout/top-bar"
 import { AlertDialog } from "@/components/modal/alert-dialog"
@@ -32,7 +32,7 @@ export function App(): ReactNode {
           ? (
               <Flex direction="column" justify="center" align="center" className={styles.placeholder}>
                 <Empty
-                  icon={<IconPuzzle />}
+                  icon={<Icon name="plugin.puzzle" />}
                   title="新标签页"
                   description="从顶栏的插件列表打开一个插件"
                 />

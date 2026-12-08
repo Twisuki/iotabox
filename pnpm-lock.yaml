@@ -258,6 +258,9 @@ importers:
       '@iotabox/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@iotabox/icons':
+        specifier: workspace:*
+        version: link:../../packages/icons
       '@iotabox/plugin':
         specifier: workspace:*
         version: link:../../packages/plugin
@@ -279,9 +282,6 @@ importers:
       '@iotabox/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@tabler/icons-react':
-        specifier: ^3.55.0
-        version: 3.55.0(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -365,6 +365,25 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  packages/icons:
+    dependencies:
+      '@tabler/icons-react':
+        specifier: ^3.55.0
+        version: 3.55.0(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      tsdown:
+        specifier: ^0.23.8
+        version: 0.23.8(@volar/typescript@2.4.32(typescript@6.0.3))(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
   packages/plugin:
     dependencies:
       '@iotabox/types':
@@ -439,15 +458,15 @@ importers:
 
   plugins/home:
     dependencies:
+      '@iotabox/icons':
+        specifier: workspace:*
+        version: link:../../packages/icons
       '@iotabox/types':
         specifier: workspace:*
         version: link:../../packages/types
       '@iotabox/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@tabler/icons-react':
-        specifier: ^3.55.0
-        version: 3.55.0(react@19.3.1)
     devDependencies:
       '@types/react':
         specifier: ^19.3.3
