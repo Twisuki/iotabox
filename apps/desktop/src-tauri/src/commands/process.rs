@@ -8,6 +8,7 @@ use tokio::process::Command;
 
 use crate::error::AppError;
 use crate::state::AppState;
+use crate::system::{open_with_default, resolve_program};
 
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -130,30 +131,10 @@ pub async fn process_kill(state: State<'_, AppState>, pid: u32) -> Result<(), Ap
 
 #[tauri::command]
 pub async fn process_which(command: String) -> Result<Option<String>, AppError> {
-    let output = std::process::Command::new("where")
-        .arg(&command)
-        .output()
-        .map_err(AppError::from_io)?;
-
-    if !output.status.success() {
-        return Ok(None);
-    }
-
-    let line = String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .next()
-        .unwrap_or("")
-        .trim()
-        .to_string();
-
-    Ok(if line.is_empty() { None } else { Some(line) })
+    Ok(resolve_program(&command).map(|path| path.to_string_lossy().to_string()))
 }
 
 #[tauri::command]
 pub async fn process_open(target: String) -> Result<(), AppError> {
-    std::process::Command::new("cmd")
-        .args(["/C", "start", "", &target])
-        .spawn()
-        .map(|_| ())
-        .map_err(AppError::from_io)
+    open_with_default(&target)
 }

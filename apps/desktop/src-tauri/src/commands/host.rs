@@ -4,6 +4,7 @@ use tauri::{AppHandle, State};
 
 use crate::error::AppError;
 use crate::state::AppState;
+use crate::system::open_with_default;
 
 #[derive(Serialize)]
 pub struct PathsPayload {
@@ -48,11 +49,7 @@ pub fn host_patch_settings(state: State<'_, AppState>, patch: Value) -> Result<V
 
 #[tauri::command]
 pub fn host_open_path(path: String) -> Result<(), AppError> {
-    std::process::Command::new("explorer")
-        .arg(&path)
-        .spawn()
-        .map(|_| ())
-        .map_err(AppError::from_io)
+    open_with_default(&path)
 }
 
 #[tauri::command]
