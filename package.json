@@ -18,6 +18,8 @@
     "fix": "eslint . --fix",
     "check": "turbo run check",
     "build": "turbo run build",
+    "changeset": "changeset",
+    "release": "pnpm build && changeset publish",
     "dev": "pnpm --filter @iotabox/desktop dev",
     "dev:web": "pnpm --filter @iotabox/desktop dev:web",
     "dev:plugins": "pnpm --filter \"./plugins/*\" dev",
@@ -25,6 +27,7 @@
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
+    "@changesets/cli": "^3.1.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint-react/eslint-plugin": "^5.30.8",
