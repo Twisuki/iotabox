@@ -163,8 +163,11 @@ export function createPluginManager(options: PluginManagerOptions): PluginManage
 
   const fingerprintOf = async (dir: string, manifest: PluginManifest): Promise<string> => {
     const entry = manifest.entry ?? DEFAULT_ENTRY
-    const stat = await bridge.fs.stat(joinPath(dir, entry))
-    return `${manifest.version}:${stat.mtime}:${stat.size}`
+    const [entryStat, manifestStat] = await Promise.all([
+      bridge.fs.stat(joinPath(dir, entry)),
+      bridge.fs.stat(joinPath(dir, MANIFEST_FILE)),
+    ])
+    return `${manifest.version}:${entryStat.mtime}:${entryStat.size}:${manifestStat.mtime}:${manifestStat.size}`
   }
 
   const artifactOf = (record: PluginInstallRecord): string => record.mode === "copied"
@@ -215,11 +218,10 @@ export function createPluginManager(options: PluginManagerOptions): PluginManage
     const enabled = !disabled.has(record.id)
     const previous = host.getPlugin(record.id)
 
-    const audit = auditManifest(manifest, "external")
     const status: PluginStatus = {
       mode: record.mode,
       source: record.source,
-      warnings: audit.warnings,
+      warnings: auditManifest(manifest, "external").warnings,
     }
 
     if (record.mode === "copied") {
@@ -282,6 +284,7 @@ export function createPluginManager(options: PluginManagerOptions): PluginManage
           warnings: [],
           error: messageOf(error),
         })
+        await stopInstances(record.id)
         host.unregister(record.id)
       }
     }
