@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
 import { cx, IconButton, Text } from "@iotabox/ui"
 import logo from "@/assets/logo.png"
+import { usePluginImport } from "@/hooks/plugins"
 import { useWorkbench } from "@/hooks/workbench"
 import { InstanceCenter } from "./instance-center"
 import { NotificationCenter } from "./notification-center"
@@ -11,6 +12,7 @@ import { WindowControls } from "./window-controls"
 
 export function TopBar({ className }: Readonly<{ className?: string }>): ReactNode {
   const { sidebarCollapsed, toggleSidebar } = useWorkbench()
+  const { start: startImport } = usePluginImport()
 
   return (
     <header className={cx(styles.bar, className)} data-tauri-drag-region="">
@@ -34,6 +36,9 @@ export function TopBar({ className }: Readonly<{ className?: string }>): ReactNo
 
       <div className={styles.right}>
         <InstanceCenter />
+        <IconButton label="导入插件" onClick={() => void startImport()}>
+          <Icon name="action.plus" />
+        </IconButton>
         <PluginCenter />
         <WindowControls />
       </div>

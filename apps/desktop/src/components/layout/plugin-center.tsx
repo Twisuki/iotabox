@@ -1,11 +1,26 @@
+import type { PluginInfo } from "@iotabox/types"
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { IconButton, List, ListItem, Popover } from "@iotabox/ui"
+import { Flex, IconButton, List, ListItem, Popover } from "@iotabox/ui"
 import { useState } from "react"
+import { usePluginAdmin } from "@/hooks/plugins"
 import { useWorkbench } from "@/hooks/workbench"
+
+function statusOf(plugin: PluginInfo): string | undefined {
+  if (plugin.error !== undefined)
+    return plugin.error
+  if (plugin.sourceError !== undefined)
+    return plugin.sourceError
+  if (!plugin.enabled)
+    return "已禁用"
+  if (plugin.updateAvailable === true)
+    return "可更新"
+  return undefined
+}
 
 export function PluginCenter(): ReactNode {
   const { plugins, open: openPlugin } = useWorkbench()
+  const { update, remove } = usePluginAdmin()
   const [open, setOpen] = useState(false)
 
   return (
@@ -13,7 +28,7 @@ export function PluginCenter(): ReactNode {
       open={open}
       onOpenChange={setOpen}
       align="end"
-      width={240}
+      width={260}
       trigger={(
         <IconButton label="插件">
           <Icon name="shell.plugins" />
@@ -26,14 +41,28 @@ export function PluginCenter(): ReactNode {
             key={plugin.id}
             icon={<Icon name={plugin.icon} />}
             title={plugin.name}
-            description={plugin.loaded
-              ? undefined
-              : (plugin.error ?? plugin.sourceError ?? "不可用")}
+            description={statusOf(plugin)}
             onClick={plugin.loaded && plugin.enabled
               ? () => {
                   openPlugin(plugin.id)
                   setOpen(false)
                 }
+              : undefined}
+            actions={plugin.source === "external"
+              ? (
+                  <Flex gap={1}>
+                    {plugin.updateAvailable === true
+                      ? (
+                          <IconButton label="更新" size="sm" onClick={() => void update(plugin)}>
+                            <Icon name="action.download" />
+                          </IconButton>
+                        )
+                      : null}
+                    <IconButton label="移除" size="sm" variant="danger" onClick={() => void remove(plugin)}>
+                      <Icon name="action.trash" />
+                    </IconButton>
+                  </Flex>
+                )
               : undefined}
           />
         ))}

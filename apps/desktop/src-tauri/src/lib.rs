@@ -47,6 +47,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::dialog::dialog_pick_folder,
             commands::fs::fs_read_text,
             commands::fs::fs_write_text,
             commands::fs::fs_read_bytes,

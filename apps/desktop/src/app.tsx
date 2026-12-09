@@ -5,6 +5,7 @@ import { cx, Empty, Flex } from "@iotabox/ui"
 import { TabBar } from "@/components/layout/tab-bar"
 import { TopBar } from "@/components/layout/top-bar"
 import { AlertDialog } from "@/components/modal/alert-dialog"
+import { ImportPluginDialog } from "@/components/modal/import-plugin"
 import { ToastHost } from "@/components/notice/toast-host"
 import { useWorkbench } from "@/hooks/workbench"
 import { getInstance } from "@/runtime/host"
@@ -43,6 +44,7 @@ export function App(): ReactNode {
 
       <ToastHost />
       <AlertDialog />
+      <ImportPluginDialog />
     </div>
   )
 }

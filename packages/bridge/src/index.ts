@@ -31,6 +31,10 @@ export interface BridgeStore {
   remove: (file: string) => Promise<void>
 }
 
+export interface BridgeDialog {
+  pickFolder: (title?: string) => Promise<string | null>
+}
+
 export interface BridgeLog {
   write: (level: LogLevel, scope: string, message: string, meta?: unknown) => void
 }
@@ -64,6 +68,7 @@ export interface BridgeHost {
 
 export interface Bridge {
   fs: BridgeFs
+  dialog: BridgeDialog
   process: BridgeProcess
   store: BridgeStore
   log: BridgeLog
@@ -145,6 +150,9 @@ export function createBridge(): Bridge {
       remove: (path, opts) => call("fs_remove", { path, opts }),
       rename: (path, next) => call("fs_rename", { path, next }),
       copy: (path, next) => call("fs_copy", { path, next }),
+    },
+    dialog: {
+      pickFolder: title => call("dialog_pick_folder", { title }),
     },
     process: {
       exec: (command, args, opts) => call("process_exec", {

@@ -1,9 +1,11 @@
 import type { ContextBindings, StoreBinding } from "@iotabox/context"
 import type { RegistryEntry } from "@iotabox/core"
-import type { AlertOptions, Context, HostSettings, NotificationLevel, NotifyHandle, NotifyOptions, PluginModule, ToastHandle, ToastOptions } from "@iotabox/types"
+import type { AlertOptions, Context, HostSettings, NotificationLevel, NotifyHandle, NotifyOptions, PluginInfo, PluginManifest, PluginModule, ToastHandle, ToastOptions } from "@iotabox/types"
+import type { PluginInstallMode } from "./plugins"
 import { createBridge } from "@iotabox/bridge"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
+import { auditManifest, checkHostApi, parseManifest } from "@iotabox/plugin"
 import {
 
   ContextError,
@@ -392,10 +394,63 @@ async function setPluginEnabled(pluginId: string, enabled: boolean): Promise<voi
   await pluginManager?.rescan()
 }
 
-async function rescanPlugins(): Promise<void> {
+function requireManager(): ReturnType<typeof createPluginManager> {
   if (pluginManager === null)
     throw new ContextError("EUNAVAILABLE", "plugin manager is not ready")
-  await pluginManager.rescan()
+  return pluginManager
+}
+
+export async function rescanPlugins(): Promise<void> {
+  await requireManager().rescan()
+}
+
+export function pickPluginFolder(): Promise<string | null> {
+  return bridge.dialog.pickFolder("选择插件目录")
+}
+
+export async function inspectPlugin(dir: string): Promise<PluginManifest> {
+  const raw = await bridge.fs.readText(`${dir}/manifest.json`)
+  const manifest = parseManifest(JSON.parse(raw))
+  const audit = auditManifest(manifest, "external")
+  if (audit.errors.length > 0)
+    throw new ContextError("EINVAL", audit.errors.join("; "))
+  checkHostApi(manifest, hostVersion)
+  return manifest
+}
+
+export function installPlugin(source: string, mode: PluginInstallMode): Promise<PluginInfo[]> {
+  return requireManager().install({ source, mode })
+}
+
+export function updatePlugin(pluginId: string): Promise<PluginInfo[]> {
+  return requireManager().update(pluginId)
+}
+
+export function removePlugin(pluginId: string): Promise<PluginInfo[]> {
+  return requireManager().remove(pluginId)
+}
+
+export function toastHost(level: NotificationLevel, title: string, body?: string): void {
+  notifications.toast({ level, title, body })
+}
+
+export function notifHost(level: NotificationLevel, title: string, body?: string): void {
+  pushNotification(level, title, body)
+}
+
+export function confirmHost(input: { title: string, body?: string, confirmText?: string, cancelText?: string, danger?: boolean }): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    const id = nextId("alert")
+    pendingAlerts.set(id, resolve)
+    useWorkbenchStore.getState().pushAlert({
+      id,
+      title: input.title,
+      body: input.body,
+      confirmText: input.confirmText ?? "确定",
+      cancelText: input.cancelText ?? "取消",
+      danger: input.danger === true,
+    })
+  })
 }
 
 export function getInstance(instanceId: string): { ctx: Context, component?: PluginModule["default"] } | undefined {
