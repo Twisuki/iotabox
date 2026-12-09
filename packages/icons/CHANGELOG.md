@@ -1,5 +1,11 @@
 # @iotabox/icons
 
+## 0.1.1
+
+### Patch Changes
+
+- 9de3174: 发布流程改用 GitHub Actions 与 npm trusted publishing.
+
 ## 0.1.0
 
 ### Minor Changes
