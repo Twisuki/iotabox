@@ -1,7 +1,7 @@
 {
   "name": "@iotabox/types",
   "type": "module",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "iotabox 插件清单, context 接口与 capability 的类型定义",
   "author": {
     "name": "Twisuki",

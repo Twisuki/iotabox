@@ -1,7 +1,7 @@
 {
   "name": "@iotabox/icons",
   "type": "module",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "iotabox 图标子集, 基于 tabler icons 的字符串映射",
   "author": {
     "name": "Twisuki",
