@@ -9,6 +9,10 @@ export interface RegistryEntry {
   manifest: PluginManifest
   source: PluginSource
   enabled: boolean
+  // 外部插件的产物目录
+  baseUrl?: string
+  // 产物指纹, 用于判断是否需要重新载入
+  fingerprint?: string
 }
 
 export interface InstanceRecord {

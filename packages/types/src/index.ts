@@ -59,6 +59,8 @@ export interface PluginInfo extends PluginManifest {
   enabled: boolean
   loaded: boolean
   error?: string
+  sourceError?: string
+  updateAvailable?: boolean
 }
 
 export const CONTEXT_ERROR_CODES = [

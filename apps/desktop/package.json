@@ -27,6 +27,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@iotabox/plugin-build": "workspace:*",
     "@tauri-apps/cli": "^2.13.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

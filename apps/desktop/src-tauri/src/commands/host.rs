@@ -8,6 +8,7 @@ use crate::system::open_with_default;
 
 #[derive(Serialize)]
 pub struct PathsPayload {
+    pub root: String,
     pub data: String,
     pub plugins: String,
     pub logs: String,
@@ -35,6 +36,7 @@ fn merge_json(target: &mut Value, patch: &Value) {
 #[tauri::command]
 pub fn host_paths(app: AppHandle, state: State<'_, AppState>) -> PathsPayload {
     PathsPayload {
+        root: state.root.to_string_lossy().to_string(),
         data: state.data.to_string_lossy().to_string(),
         plugins: state.plugins.to_string_lossy().to_string(),
         logs: state.logs.to_string_lossy().to_string(),

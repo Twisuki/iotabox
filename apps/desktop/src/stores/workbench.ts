@@ -1,4 +1,4 @@
-import type { InstanceState, NotificationLevel } from "@iotabox/types"
+import type { InstanceState, NotificationLevel, PluginInfo } from "@iotabox/types"
 import { create } from "zustand"
 
 export interface TabView {
@@ -44,6 +44,7 @@ interface WorkbenchStore {
   activeTabId: string | null
   sidebarCollapsed: boolean
   instances: InstanceView[]
+  plugins: PluginInfo[]
   notifications: NotificationView[]
   toasts: ToastView[]
   alerts: AlertView[]
@@ -54,6 +55,7 @@ interface WorkbenchStore {
   selectTab: (id: string) => void
   upsertInstance: (view: InstanceView) => void
   removeInstance: (instanceId: string) => void
+  setPlugins: (plugins: PluginInfo[]) => void
   pushNotification: (view: NotificationView) => void
   dismissNotification: (id: string) => void
   pushToast: (view: ToastView) => void
@@ -67,6 +69,7 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
   activeTabId: null,
   sidebarCollapsed: false,
   instances: [],
+  plugins: [],
   notifications: [],
   toasts: [],
   alerts: [],
@@ -114,6 +117,8 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
   removeInstance: instanceId => set(state => ({
     instances: state.instances.filter(item => item.instanceId !== instanceId),
   })),
+
+  setPlugins: plugins => set({ plugins }),
 
   pushNotification: view => set(state => ({
     notifications: [view, ...state.notifications].slice(0, 50),

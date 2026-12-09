@@ -18,8 +18,8 @@ export function InstanceCenter(): ReactNode {
   const current = instances.find(item => item.instanceId === activeTabId)
 
   const nameOf = (pluginId: string): string => {
-    const entry = plugins.find(plugin => plugin.manifest.id === pluginId)
-    return entry?.manifest.name ?? pluginId
+    const entry = plugins.find(plugin => plugin.id === pluginId)
+    return entry?.name ?? pluginId
   }
 
   return (

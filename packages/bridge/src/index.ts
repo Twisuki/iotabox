@@ -45,6 +45,7 @@ export interface BridgeWindow {
 }
 
 export interface HostPaths {
+  root: string
   data: string
   plugins: string
   logs: string

@@ -1,5 +1,5 @@
 import { useCallback } from "react"
-import { closeTab, listPlugins, openPlugin } from "@/runtime/host"
+import { closeTab, openPlugin } from "@/runtime/host"
 import { toggleSidebar as toggleSidebarSetting } from "@/runtime/settings"
 import { useWorkbenchStore } from "@/stores/workbench"
 
@@ -7,6 +7,7 @@ export function useWorkbench() {
   const tabs = useWorkbenchStore(state => state.tabs)
   const activeTabId = useWorkbenchStore(state => state.activeTabId)
   const instances = useWorkbenchStore(state => state.instances)
+  const plugins = useWorkbenchStore(state => state.plugins)
   const notifications = useWorkbenchStore(state => state.notifications)
   const toasts = useWorkbenchStore(state => state.toasts)
   const alerts = useWorkbenchStore(state => state.alerts)
@@ -34,7 +35,7 @@ export function useWorkbench() {
     alerts,
     sidebarCollapsed,
     toggleSidebar,
-    plugins: listPlugins(),
+    plugins,
     open,
     close,
     select,

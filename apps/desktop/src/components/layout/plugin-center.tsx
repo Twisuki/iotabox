@@ -23,13 +23,18 @@ export function PluginCenter(): ReactNode {
       <List>
         {plugins.map(plugin => (
           <ListItem
-            key={plugin.manifest.id}
-            icon={<Icon name={plugin.manifest.icon} />}
-            title={plugin.manifest.name ?? plugin.manifest.id}
-            onClick={() => {
-              openPlugin(plugin.manifest.id)
-              setOpen(false)
-            }}
+            key={plugin.id}
+            icon={<Icon name={plugin.icon} />}
+            title={plugin.name}
+            description={plugin.loaded
+              ? undefined
+              : (plugin.error ?? plugin.sourceError ?? "不可用")}
+            onClick={plugin.loaded && plugin.enabled
+              ? () => {
+                  openPlugin(plugin.id)
+                  setOpen(false)
+                }
+              : undefined}
           />
         ))}
       </List>

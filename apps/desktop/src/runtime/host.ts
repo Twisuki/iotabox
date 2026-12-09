@@ -12,11 +12,14 @@ import {
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { builtinPlugins } from "./builtin"
+import { createPluginLoader } from "./loader"
+import { createPluginManager } from "./plugins"
 import { applySettings, loadSettings } from "./settings"
 
 const bridge = createBridge()
 
 const hostPaths = {
+  root: "",
   data: "",
   plugins: "",
   logs: "",
@@ -31,6 +34,8 @@ const persistTimers = new Map<string, ReturnType<typeof setTimeout>>()
 const PERSIST_DELAY_MS = 300
 
 let sequence = 0
+let hostVersion = "0.0.0"
+let pluginManager: ReturnType<typeof createPluginManager> | null = null
 
 function nextId(prefix: string): string {
   sequence += 1
@@ -152,7 +157,10 @@ const notifications = {
 function createBindings(instanceId: string, controller: AbortController): ContextBindings {
   return {
     settings: { changed: applySettings },
-    host: { setEnabled: setPluginEnabled },
+    host: {
+      setEnabled: setPluginEnabled,
+      rescan: rescanPlugins,
+    },
     tab: {
       setTitle: (title) => {
         useWorkbenchStore.getState().updateTab(instanceId, { title })
@@ -181,8 +189,21 @@ function createBindings(instanceId: string, controller: AbortController): Contex
   }
 }
 
+const loader = createPluginLoader({ bridge })
+
 const host = new Host({
   async createModule(entry: RegistryEntry): Promise<PluginModule> {
+    if (entry.source === "external") {
+      if (entry.baseUrl === undefined)
+        throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no artifact`)
+      return loader.load({
+        pluginId: entry.manifest.id,
+        manifest: entry.manifest,
+        baseUrl: entry.baseUrl,
+        fingerprint: entry.fingerprint ?? "",
+      })
+    }
+
     const plugin = builtinPlugins.find(item => item.manifest.id === entry.manifest.id)
     if (plugin === undefined)
       throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no module`)
@@ -267,7 +288,9 @@ async function loadStore(): Promise<void> {
 export async function initRuntime(): Promise<void> {
   try {
     const paths = await bridge.host.paths()
+    hostVersion = paths.version
     Object.assign(hostPaths, {
+      root: paths.root,
       data: paths.data,
       plugins: paths.plugins,
       logs: paths.logs,
@@ -279,6 +302,19 @@ export async function initRuntime(): Promise<void> {
     log.warn("runtime init failed, running with in-memory store", error)
   }
 
+  const manager = createPluginManager({
+    host,
+    bridge,
+    rootPath: hostPaths.root,
+    pluginsPath: hostPaths.plugins,
+    hostVersion,
+    release: loader.release,
+    onChange: (plugins) => {
+      useWorkbenchStore.getState().setPlugins(plugins)
+    },
+  })
+  pluginManager = manager
+
   let settings: HostSettings | null = null
   try {
     settings = await loadSettings()
@@ -286,6 +322,10 @@ export async function initRuntime(): Promise<void> {
   catch (error) {
     log.warn("load settings failed", error)
   }
+
+  await manager.load().catch((error: unknown) => {
+    log.warn("load external plugins failed", error)
+  })
 
   if (settings !== null) {
     for (const id of settings.plugins.disabled) {
@@ -349,10 +389,13 @@ async function setPluginEnabled(pluginId: string, enabled: boolean): Promise<voi
 
   host.setPluginEnabled(pluginId, enabled)
   applySettings(settings)
+  await pluginManager?.rescan()
 }
 
-export function listPlugins(): RegistryEntry[] {
-  return host.listPlugins()
+async function rescanPlugins(): Promise<void> {
+  if (pluginManager === null)
+    throw new ContextError("EUNAVAILABLE", "plugin manager is not ready")
+  await pluginManager.rescan()
 }
 
 export function getInstance(instanceId: string): { ctx: Context, component?: PluginModule["default"] } | undefined {

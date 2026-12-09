@@ -37,6 +37,7 @@ export interface SettingsBinding {
 
 export interface HostManageBinding {
   setEnabled: (pluginId: string, enabled: boolean) => Promise<void>
+  rescan: () => Promise<void>
 }
 
 export interface ContextBindings {
@@ -227,7 +228,7 @@ export function createContext(options: ContextOptions): Context {
       }))),
     setEnabled: (id, enabled) => require("host:manage", "host.setEnabled")
       .then(() => bindings.host.setEnabled(id, enabled)),
-    rescan: () => notReady("host.rescan"),
+    rescan: () => require("host:manage", "host.rescan").then(() => bindings.host.rescan()),
     openPath: kind => require("host:manage", "host.openPath")
       .then(() => options.bridge.host.paths()
         .then(paths => options.bridge.host.openPath(paths[kind]))),
