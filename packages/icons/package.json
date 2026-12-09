@@ -2,6 +2,28 @@
   "name": "@iotabox/icons",
   "type": "module",
   "version": "0.0.0",
+  "description": "iotabox 图标子集, 基于 tabler icons 的字符串映射",
+  "author": {
+    "name": "Twisuki",
+    "url": "https://github.com/Twisuki"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/Twisuki/iotabox/tree/main/packages/icons#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Twisuki/iotabox.git",
+    "directory": "packages/icons"
+  },
+  "bugs": {
+    "url": "https://github.com/Twisuki/iotabox/issues"
+  },
+  "keywords": [
+    "iotabox",
+    "icons",
+    "tabler",
+    "react"
+  ],
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./src/index.tsx",
@@ -24,12 +46,15 @@
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsdown",
     "check": "tsc --noEmit"
   },
   "peerDependencies": {
-    "react": "^19.3.1"
+    "react": "^19.0.0"
   },
   "dependencies": {
     "@tabler/icons-react": "^3.55.0"

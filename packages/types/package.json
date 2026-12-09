@@ -2,6 +2,29 @@
   "name": "@iotabox/types",
   "type": "module",
   "version": "0.0.0",
+  "description": "iotabox 插件清单, context 接口与 capability 的类型定义",
+  "author": {
+    "name": "Twisuki",
+    "url": "https://github.com/Twisuki"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/Twisuki/iotabox/tree/main/packages/types#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Twisuki/iotabox.git",
+    "directory": "packages/types"
+  },
+  "bugs": {
+    "url": "https://github.com/Twisuki/iotabox/issues"
+  },
+  "keywords": [
+    "iotabox",
+    "toolbox",
+    "plugin",
+    "context",
+    "types"
+  ],
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -24,6 +47,9 @@
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsdown",
     "check": "tsc --noEmit"

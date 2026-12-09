@@ -2,6 +2,28 @@
   "name": "@iotabox/ui",
   "type": "module",
   "version": "0.0.0",
+  "description": "iotabox 组件库, 纯 CSS 变量与 CSS Modules",
+  "author": {
+    "name": "Twisuki",
+    "url": "https://github.com/Twisuki"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/Twisuki/iotabox/tree/main/packages/ui#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Twisuki/iotabox.git",
+    "directory": "packages/ui"
+  },
+  "bugs": {
+    "url": "https://github.com/Twisuki/iotabox/issues"
+  },
+  "keywords": [
+    "iotabox",
+    "ui",
+    "react",
+    "components",
+    "design-system"
+  ],
   "sideEffects": [
     "**/*.css"
   ],
@@ -28,13 +50,16 @@
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "vite build",
     "check": "tsc --noEmit"
   },
   "peerDependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "dependencies": {
     "@iotabox/types": "workspace:*"

@@ -2,16 +2,30 @@
   "name": "iotabox",
   "type": "module",
   "private": true,
-  "engines": {
-    "node": ">=24",
-    "pnpm": ">=11"
-  },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
       "version": "11.24.0",
       "onFail": "error"
     }
+  },
+  "description": "iotabox, 插件化的个人工具箱",
+  "author": {
+    "name": "Twisuki",
+    "url": "https://github.com/Twisuki"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/Twisuki/iotabox#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Twisuki/iotabox.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Twisuki/iotabox/issues"
+  },
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=11"
   },
   "scripts": {
     "lint": "eslint .",
