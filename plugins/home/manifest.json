@@ -2,7 +2,7 @@
   "id": "home",
   "name": "主页",
   "version": "0.0.0",
-  "hostApi": "^0.0.0",
+  "hostApi": "^0.1.0",
   "entry": "index.js",
   "ui": true,
   "multiInstance": false,

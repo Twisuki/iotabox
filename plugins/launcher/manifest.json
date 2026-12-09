@@ -2,7 +2,7 @@
   "id": "launcher",
   "name": "启动",
   "version": "0.0.0",
-  "hostApi": "^0.0.0",
+  "hostApi": "^0.1.0",
   "entry": "index.js",
   "ui": false,
   "capabilities": [

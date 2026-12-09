@@ -1,3 +1,3 @@
-import { pluginConfig } from "../../config/vite.plugin"
+import { pluginConfig } from "@iotabox/plugin-build"
 
 export default pluginConfig({ entry: "src/index.ts" })
