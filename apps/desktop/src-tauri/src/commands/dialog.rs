@@ -21,50 +21,45 @@ pub fn dialog_pick_folder(title: Option<String>) -> Result<Option<String>, AppEr
 
 #[cfg(target_os = "windows")]
 fn windows_pick_folder(title: String) -> Result<Option<String>, AppError> {
-    use std::os::windows::ffi::OsStrExt;
-
-    use windows::core::{PCWSTR, PWSTR};
-    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::core::{HRESULT, HSTRING};
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_APARTMENTTHREADED,
+    };
     use windows::Win32::UI::Shell::{
-        SHBrowseForFolderW, SHGetPathFromIDListW, BIF_NEWDIALOGSTYLE, BIF_RETURNONLYFSDIRS,
-        BROWSEINFOW,
+        FileOpenDialog, IFileOpenDialog, IShellItem, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS,
+        SIGDN_FILESYSPATH,
     };
 
-    let title: Vec<u16> = std::ffi::OsStr::new(&title)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
-    let mut display = [0u16; 260];
-
-    let info = BROWSEINFOW {
-        hwndOwner: Default::default(),
-        pidlRoot: std::ptr::null_mut(),
-        pszDisplayName: PWSTR(display.as_mut_ptr()),
-        lpszTitle: PCWSTR(title.as_ptr()),
-        ulFlags: BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE,
-        lpfn: None,
-        lParam: Default::default(),
-        iImage: 0,
-    };
+    const ERROR_CANCELLED: u32 = 1223;
 
     unsafe {
-        let pidl = SHBrowseForFolderW(&info);
-        if pidl.is_null() {
-            return Ok(None);
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+
+        let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL)
+            .map_err(|err| AppError::Unavailable(err.message()))?;
+        dialog
+            .SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM)
+            .map_err(|err| AppError::Unavailable(err.message()))?;
+        dialog
+            .SetTitle(&HSTRING::from(title))
+            .map_err(|err| AppError::Unavailable(err.message()))?;
+
+        if let Err(err) = dialog.Show(None) {
+            return if err.code() == HRESULT::from_win32(ERROR_CANCELLED) {
+                Ok(None)
+            } else {
+                Err(AppError::Unavailable(err.message()))
+            };
         }
 
-        let mut path = [0u16; 260];
-        let resolved = SHGetPathFromIDListW(pidl, &mut path);
-        CoTaskMemFree(Some(pidl as *const core::ffi::c_void));
-
-        if !resolved.as_bool() {
-            return Ok(None);
-        }
-
-        let len = path
-            .iter()
-            .position(|item| *item == 0)
-            .unwrap_or(path.len());
-        Ok(Some(String::from_utf16_lossy(&path[..len])))
+        let item: IShellItem = dialog
+            .GetResult()
+            .map_err(|err| AppError::Unavailable(err.message()))?;
+        let path = item
+            .GetDisplayName(SIGDN_FILESYSPATH)
+            .map_err(|err| AppError::Unavailable(err.message()))?;
+        let result = path.to_string().unwrap_or_default();
+        CoTaskMemFree(Some(path.as_ptr() as *const core::ffi::c_void));
+        Ok(Some(result))
     }
 }
