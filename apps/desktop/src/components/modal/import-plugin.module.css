@@ -1,0 +1,17 @@
+.compactItem > div,
+.compactItem > button {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.capDot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--iotabox-color-text-muted);
+}
+
+.capDotDanger {
+  background: var(--iotabox-color-danger);
+}

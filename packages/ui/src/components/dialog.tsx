@@ -12,11 +12,12 @@ export interface DialogProps {
   footer?: ReactNode
   width?: number
   onClose?: () => void
+  overlayClose?: boolean
   className?: string
   children?: ReactNode
 }
 
-export function Dialog({ open, title, description, footer, width = 360, onClose, className, children }: Readonly<DialogProps>): ReactNode {
+export function Dialog({ open, title, description, footer, width = 360, onClose, overlayClose = true, className, children }: Readonly<DialogProps>): ReactNode {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -47,7 +48,7 @@ export function Dialog({ open, title, description, footer, width = 360, onClose,
     <div
       className={styles.overlay}
       onPointerDown={(event) => {
-        if (event.target === event.currentTarget)
+        if (overlayClose && event.target === event.currentTarget)
           onClose?.()
       }}
     >

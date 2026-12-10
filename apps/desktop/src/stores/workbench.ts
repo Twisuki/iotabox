@@ -39,10 +39,17 @@ export interface AlertView {
   danger: boolean
 }
 
-export interface ImportRequest {
+export interface ImportPickRequest {
+  phase: "picking"
+}
+
+export interface ImportConfirmRequest {
+  phase: "confirm"
   dir: string
   manifest: PluginManifest
 }
+
+export type ImportRequest = ImportPickRequest | ImportConfirmRequest
 
 interface WorkbenchStore {
   tabs: TabView[]

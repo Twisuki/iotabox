@@ -15,14 +15,18 @@ export function usePluginImport() {
   const setRequest = useWorkbenchStore(state => state.setImportRequest)
   const [busy, setBusy] = useState(false)
 
-  const start = useCallback(async (): Promise<void> => {
+  const start = useCallback((): void => {
+    setRequest({ phase: "picking" })
+  }, [setRequest])
+
+  const pick = useCallback(async (): Promise<void> => {
     const dir = await pickPluginFolder()
     if (dir === null)
       return
 
     try {
       const manifest = await inspectPlugin(dir)
-      setRequest({ dir, manifest })
+      setRequest({ phase: "confirm", dir, manifest })
     }
     catch (error) {
       notifHost("error", "无法导入插件", messageOf(error))
@@ -34,7 +38,7 @@ export function usePluginImport() {
   }, [setRequest])
 
   const confirm = useCallback(async (mode: PluginInstallMode): Promise<void> => {
-    if (request === null)
+    if (request === null || request.phase !== "confirm")
       return
 
     setBusy(true)
@@ -55,6 +59,7 @@ export function usePluginImport() {
     request,
     busy,
     start,
+    pick,
     cancel,
     confirm,
   }
