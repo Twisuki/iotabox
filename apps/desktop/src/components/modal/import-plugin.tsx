@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
+import { capabilityLabel } from "@iotabox/types"
 import { Button, Checkbox, cx, Dialog, Flex, IconButton, List, ListItem, Scroll, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { usePluginImport } from "@/hooks/plugins"
@@ -86,7 +87,7 @@ export function ImportPluginDialog(): ReactNode {
                         key={item}
                         className={styles.compactItem}
                         icon={<span className={cx(styles.capDot, DANGEROUS.has(item) && styles.capDotDanger)} />}
-                        title={item}
+                        title={`${item}(${capabilityLabel(item)})`}
                         description={DANGEROUS.has(item)
                           ? "高风险能力"
                           : undefined}
