@@ -1,10 +1,11 @@
 import type { PluginInfo } from "@iotabox/types"
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { Flex, IconButton, List, ListItem, Popover } from "@iotabox/ui"
+import { Flex, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { usePluginAdmin } from "@/hooks/plugins"
 import { useWorkbench } from "@/hooks/workbench"
+import styles from "./plugin-center.module.css"
 
 function statusOf(plugin: PluginInfo): string | undefined {
   if (plugin.error !== undefined)
@@ -23,6 +24,40 @@ export function PluginCenter(): ReactNode {
   const { update, remove } = usePluginAdmin()
   const [open, setOpen] = useState(false)
 
+  const builtins = plugins.filter(plugin => plugin.source === "builtin")
+  const externals = plugins.filter(plugin => plugin.source === "external")
+
+  const renderItem = (plugin: PluginInfo): ReactNode => (
+    <ListItem
+      key={plugin.id}
+      icon={<Icon name={plugin.icon} />}
+      title={plugin.name}
+      description={statusOf(plugin)}
+      onClick={plugin.loaded && plugin.enabled
+        ? () => {
+            openPlugin(plugin.id)
+            setOpen(false)
+          }
+        : undefined}
+      actions={plugin.source === "external"
+        ? (
+            <Flex gap={1}>
+              {plugin.updateAvailable === true
+                ? (
+                    <IconButton label="更新" size="sm" onClick={() => void update(plugin)}>
+                      <Icon name="action.download" />
+                    </IconButton>
+                  )
+                : null}
+              <IconButton label="移除" size="sm" variant="danger" onClick={() => void remove(plugin)}>
+                <Icon name="action.trash" />
+              </IconButton>
+            </Flex>
+          )
+        : undefined}
+    />
+  )
+
   return (
     <Popover
       open={open}
@@ -35,38 +70,21 @@ export function PluginCenter(): ReactNode {
         </IconButton>
       )}
     >
-      <List>
-        {plugins.map(plugin => (
-          <ListItem
-            key={plugin.id}
-            icon={<Icon name={plugin.icon} />}
-            title={plugin.name}
-            description={statusOf(plugin)}
-            onClick={plugin.loaded && plugin.enabled
-              ? () => {
-                  openPlugin(plugin.id)
-                  setOpen(false)
-                }
-              : undefined}
-            actions={plugin.source === "external"
-              ? (
-                  <Flex gap={1}>
-                    {plugin.updateAvailable === true
-                      ? (
-                          <IconButton label="更新" size="sm" onClick={() => void update(plugin)}>
-                            <Icon name="action.download" />
-                          </IconButton>
-                        )
-                      : null}
-                    <IconButton label="移除" size="sm" variant="danger" onClick={() => void remove(plugin)}>
-                      <Icon name="action.trash" />
-                    </IconButton>
-                  </Flex>
-                )
-              : undefined}
-          />
-        ))}
-      </List>
+      <Flex direction="column" gap={3}>
+        <Flex direction="column" gap={1}>
+          <Text size="sm" tone="muted" className={styles.groupLabel}>内置</Text>
+          <List>{builtins.map(renderItem)}</List>
+        </Flex>
+
+        {externals.length === 0
+          ? null
+          : (
+              <Flex direction="column" gap={1}>
+                <Text size="sm" tone="muted" className={styles.groupLabel}>外部</Text>
+                <List>{externals.map(renderItem)}</List>
+              </Flex>
+            )}
+      </Flex>
     </Popover>
   )
 }

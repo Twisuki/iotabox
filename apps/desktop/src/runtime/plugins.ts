@@ -177,8 +177,6 @@ export function createPluginManager(options: PluginManagerOptions): PluginManage
   const list = (): PluginInfo[] => {
     const infos: PluginInfo[] = []
     for (const entry of host.listPlugins()) {
-      if (entry.source !== "external")
-        continue
       const status = statuses.get(entry.manifest.id)
       infos.push({
         ...entry.manifest,
