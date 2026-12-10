@@ -1,12 +1,29 @@
 import type { InstanceState, NotificationLevel, PluginInfo, PluginManifest } from "@iotabox/types"
 import { create } from "zustand"
 
-export interface TabView {
+export interface TabBase {
   id: string
-  pluginId: string
   title: string
   badge: string | null
   icon: string | null
+}
+
+export interface PluginTabView extends TabBase {
+  kind: "plugin"
+  pluginId: string
+}
+
+export interface PageTabView extends TabBase {
+  kind: "page"
+  pageId: string
+}
+
+export type TabView = PluginTabView | PageTabView
+
+export interface TabPatch {
+  title?: string
+  badge?: string | null
+  icon?: string | null
 }
 
 export interface InstanceView {
@@ -63,7 +80,7 @@ interface WorkbenchStore {
   alerts: AlertView[]
   setSidebarCollapsed: (collapsed: boolean) => void
   addTab: (tab: TabView) => void
-  updateTab: (id: string, patch: Partial<Omit<TabView, "id" | "pluginId">>) => void
+  updateTab: (id: string, patch: TabPatch) => void
   removeTab: (id: string) => void
   selectTab: (id: string) => void
   upsertInstance: (view: InstanceView) => void

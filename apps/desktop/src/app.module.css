@@ -29,7 +29,3 @@
   overflow: auto;
   padding: var(--iotabox-space-5);
 }
-
-.placeholder {
-  height: 100%;
-}

@@ -19,7 +19,6 @@
     "@iotabox/plugin-debug": "workspace:*",
     "@iotabox/plugin-home": "workspace:*",
     "@iotabox/plugin-launcher": "workspace:*",
-    "@iotabox/plugin-settings": "workspace:*",
     "@iotabox/types": "workspace:*",
     "@iotabox/ui": "workspace:*",
     "react": "^19.3.1",

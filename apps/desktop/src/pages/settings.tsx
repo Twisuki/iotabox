@@ -1,6 +1,7 @@
-import type { Context, HostInfo, HostPathKind, HostSettings, HostSettingsPatch, PluginInfo } from "@iotabox/types"
+import type { HostInfo, HostPathKind, HostSettings, HostSettingsPatch, PluginInfo } from "@iotabox/types"
 import type { SelectOption } from "@iotabox/ui"
 import type { ReactNode } from "react"
+import type { PageContext } from "@/runtime/page-context"
 import { Box, Button, Checkbox, Empty, Flex, Heading, List, ListItem, Panel, Select, Spinner, Text } from "@iotabox/ui"
 import { useCallback, useEffect, useState } from "react"
 
@@ -31,8 +32,8 @@ function messageOf(error: unknown): string {
     : String(error)
 }
 
-async function notifyError(ctx: Context, title: string, error: unknown): Promise<void> {
-  await ctx.notify({
+async function notifyError(page: PageContext, title: string, error: unknown): Promise<void> {
+  await page.notify({
     level: "error",
     title,
     body: messageOf(error),
@@ -140,7 +141,6 @@ function PluginsPage({ plugins, onToggle, onOpenPath }: Readonly<{
             actions={(
               <Checkbox
                 checked={plugin.enabled}
-                disabled={plugin.id === "settings"}
                 onChange={enabled => onToggle(plugin.id, enabled)}
               />
             )}
@@ -188,8 +188,8 @@ function AboutPage({ info, onOpenPath, onQuit }: Readonly<{
   )
 }
 
-export default function Settings({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
-  const [page, setPage] = useState<Page>("general")
+export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNode {
+  const [section, setSection] = useState<Page>("general")
   const [settings, setSettings] = useState<HostSettings | null>(null)
   const [plugins, setPlugins] = useState<PluginInfo[] | null>(null)
   const [info, setInfo] = useState<HostInfo | null>(null)
@@ -198,9 +198,9 @@ export default function Settings({ ctx }: Readonly<{ ctx: Context }>): ReactNode
   const load = useCallback(async (): Promise<void> => {
     try {
       const [nextSettings, nextPlugins, nextInfo] = await Promise.all([
-        ctx.host.settings(),
-        ctx.host.plugins(),
-        ctx.host.info(),
+        page.host.settings(),
+        page.host.plugins(),
+        page.host.info(),
       ])
       setSettings(nextSettings)
       setPlugins(nextPlugins)
@@ -209,18 +209,18 @@ export default function Settings({ ctx }: Readonly<{ ctx: Context }>): ReactNode
     }
     catch (caught) {
       setError(messageOf(caught))
-      await notifyError(ctx, "加载设置失败", caught)
+      await notifyError(page, "加载设置失败", caught)
     }
-  }, [ctx])
+  }, [page])
 
   useEffect(() => {
     void load()
   }, [load])
 
   const patch = (next: HostSettingsPatch): void => {
-    void ctx.host.patchSettings(next)
+    void page.host.patchSettings(next)
       .then(updated => setSettings(updated))
-      .catch((caught: unknown) => notifyError(ctx, "保存设置失败", caught))
+      .catch((caught: unknown) => notifyError(page, "保存设置失败", caught))
   }
 
   const toggleAutostart = (id: string, checked: boolean): void => {
@@ -237,17 +237,17 @@ export default function Settings({ ctx }: Readonly<{ ctx: Context }>): ReactNode
   }
 
   const togglePlugin = (id: string, enabled: boolean): void => {
-    void ctx.host.setEnabled(id, enabled)
+    void page.host.setPluginEnabled(id, enabled)
       .then(() => load())
-      .catch((caught: unknown) => notifyError(ctx, "切换插件状态失败", caught))
+      .catch((caught: unknown) => notifyError(page, "切换插件状态失败", caught))
   }
 
   const openPath = (kind: HostPathKind): void => {
-    void ctx.host.openPath(kind).catch((caught: unknown) => notifyError(ctx, "打开目录失败", caught))
+    void page.host.openPath(kind).catch((caught: unknown) => notifyError(page, "打开目录失败", caught))
   }
 
   const quit = (): void => {
-    void ctx.alert({
+    void page.alert({
       level: "warn",
       title: "退出工具箱",
       body: "所有实例与窗口都会关闭",
@@ -255,7 +255,7 @@ export default function Settings({ ctx }: Readonly<{ ctx: Context }>): ReactNode
       danger: true,
     }).then((confirmed) => {
       if (confirmed)
-        void ctx.host.quit()
+        void page.host.quit()
     })
   }
 
@@ -294,8 +294,8 @@ export default function Settings({ ctx }: Readonly<{ ctx: Context }>): ReactNode
                 <ListItem
                   key={item.id}
                   title={item.label}
-                  selected={item.id === page}
-                  onClick={() => setPage(item.id)}
+                  selected={item.id === section}
+                  onClick={() => setSection(item.id)}
                 />
               ))}
             </List>
@@ -303,7 +303,7 @@ export default function Settings({ ctx }: Readonly<{ ctx: Context }>): ReactNode
         </Box>
 
         <Box grow>
-          {page === "general"
+          {section === "general"
             ? (
                 <GeneralPage
                   settings={settings}
@@ -313,7 +313,7 @@ export default function Settings({ ctx }: Readonly<{ ctx: Context }>): ReactNode
                 />
               )
             : null}
-          {page === "plugins"
+          {section === "plugins"
             ? (
                 <PluginsPage
                   plugins={plugins}
@@ -322,7 +322,7 @@ export default function Settings({ ctx }: Readonly<{ ctx: Context }>): ReactNode
                 />
               )
             : null}
-          {page === "about"
+          {section === "about"
             ? (
                 <AboutPage
                   info={info}

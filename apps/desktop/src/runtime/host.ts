@@ -1,6 +1,8 @@
 import type { ContextBindings, StoreBinding } from "@iotabox/context"
 import type { RegistryEntry } from "@iotabox/core"
 import type { AlertOptions, Context, HostSettings, NotificationLevel, NotifyHandle, NotifyOptions, PluginInfo, PluginManifest, PluginModule, ToastHandle, ToastOptions } from "@iotabox/types"
+import type { PageContext } from "./page-context"
+import type { BuiltinPage } from "./pages"
 import type { PluginInstallMode } from "./plugins"
 import { createBridge } from "@iotabox/bridge"
 import { createContext as createInstanceContext } from "@iotabox/context"
@@ -15,8 +17,9 @@ import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { builtinPlugins } from "./builtin"
 import { createPluginLoader } from "./loader"
+import { pageOf } from "./pages"
 import { createPluginManager } from "./plugins"
-import { applySettings, loadSettings } from "./settings"
+import { applySettings, loadSettings, updateSettings } from "./settings"
 
 const bridge = createBridge()
 
@@ -249,6 +252,7 @@ host.subscribe((event) => {
     if (info.hasTab) {
       const entry = host.getPlugin(info.pluginId)
       state.addTab({
+        kind: "plugin",
         id: info.instanceId,
         pluginId: info.pluginId,
         title: entry?.manifest.name ?? info.pluginId,
@@ -273,6 +277,43 @@ host.subscribe((event) => {
   state.removeTab(info.instanceId)
   guards.delete(info.instanceId)
 })
+
+const pageContext: PageContext = {
+  notify: opts => notifHost(opts.level ?? "info", opts.title, opts.body),
+  alert: opts => confirmHost({
+    title: opts.title,
+    body: opts.body,
+    confirmText: opts.confirmText,
+    cancelText: opts.cancelText,
+    danger: opts.danger,
+  }),
+  host: {
+    settings: loadSettings,
+    patchSettings: updateSettings,
+    plugins: async () => host.listPlugins().map(entry => ({
+      ...entry.manifest,
+      source: entry.source,
+      enabled: entry.enabled,
+      loaded: true,
+    })),
+    setPluginEnabled,
+    info: async () => {
+      const paths = await bridge.host.paths()
+      return {
+        version: paths.version,
+        identifier: paths.identifier,
+        paths: {
+          data: paths.data,
+          plugins: paths.plugins,
+          logs: paths.logs,
+          temp: paths.temp,
+        },
+      }
+    },
+    openPath: kind => bridge.host.openPath(kind),
+    quit: () => bridge.host.quit(),
+  },
+}
 
 async function loadStore(): Promise<void> {
   const entries = await bridge.fs.list(hostPaths.data).catch(() => [])
@@ -359,9 +400,6 @@ export async function initRuntime(): Promise<void> {
 }
 
 async function setPluginEnabled(pluginId: string, enabled: boolean): Promise<void> {
-  if (pluginId === "settings" && !enabled)
-    throw new ContextError("EPERM", "settings plugin cannot be disabled")
-
   const entry = host.getPlugin(pluginId)
   if (entry === undefined)
     throw new ContextError("ENOENT", `plugin ${pluginId} is not registered`)
@@ -483,20 +521,60 @@ export async function openPlugin(pluginId: string): Promise<void> {
   }
 }
 
-export async function closeTab(instanceId: string): Promise<void> {
-  const guard = guards.get(instanceId)
+export function openPage(pageId: string): void {
+  const page = pageOf(pageId)
+  if (page === undefined)
+    return
+
+  const state = useWorkbenchStore.getState()
+  if (page.singleton === true) {
+    const existing = state.tabs.find(tab => tab.kind === "page" && tab.pageId === pageId)
+    if (existing !== undefined) {
+      state.selectTab(existing.id)
+      return
+    }
+  }
+
+  const id = page.singleton === true
+    ? pageId
+    : nextId(pageId)
+  state.addTab({
+    kind: "page",
+    id,
+    pageId,
+    title: page.title,
+    badge: null,
+    icon: page.icon,
+  })
+}
+
+export function getPageView(pageId: string): { page: PageContext, component: BuiltinPage["component"] } | undefined {
+  const page = pageOf(pageId)
+  if (page === undefined)
+    return undefined
+  return { page: pageContext, component: page.component }
+}
+
+export async function closeTab(tabId: string): Promise<void> {
+  const tab = useWorkbenchStore.getState().tabs.find(item => item.id === tabId)
+  if (tab?.kind === "page") {
+    useWorkbenchStore.getState().removeTab(tabId)
+    return
+  }
+
+  const guard = guards.get(tabId)
   if (guard !== undefined) {
     const allowed = await Promise.resolve(guard()).catch(() => false)
     if (!allowed)
       return
   }
 
-  guards.delete(instanceId)
+  guards.delete(tabId)
   try {
-    await host.stop(instanceId)
+    await host.stop(tabId)
   }
   catch {
-    useWorkbenchStore.getState().removeTab(instanceId)
-    useWorkbenchStore.getState().removeInstance(instanceId)
+    useWorkbenchStore.getState().removeTab(tabId)
+    useWorkbenchStore.getState().removeInstance(tabId)
   }
 }

@@ -1,27 +1,54 @@
 import type { Context } from "@iotabox/types"
 import type { ReactNode } from "react"
-import { Icon } from "@iotabox/icons"
-import { cx, Empty, Flex } from "@iotabox/ui"
+import type { TabView } from "@/stores/workbench"
+import { cx } from "@iotabox/ui"
 import { TabBar } from "@/components/layout/tab-bar"
 import { TopBar } from "@/components/layout/top-bar"
 import { AlertDialog } from "@/components/modal/alert-dialog"
 import { ImportPluginDialog } from "@/components/modal/import-plugin"
 import { ToastHost } from "@/components/notice/toast-host"
 import { useWorkbench } from "@/hooks/workbench"
-import { getInstance } from "@/runtime/host"
+import { getInstance, getPageView } from "@/runtime/host"
+import { builtinPages } from "@/runtime/pages"
 import styles from "./app.module.css"
 
-interface Renderable {
-  ctx: Context
-  component?: (props: { ctx: Context }) => ReactNode
+function renderContent(activeTabId: string | null, tabs: TabView[]): ReactNode {
+  const tab = activeTabId === null
+    ? undefined
+    : tabs.find(item => item.id === activeTabId)
+
+  if (tab === undefined) {
+    const fallback = builtinPages.find(page => page.fallback === true)
+    if (fallback === undefined)
+      return null
+
+    const view = getPageView(fallback.id)
+    if (view === undefined)
+      return null
+
+    const Component = view.component
+    return <Component page={view.page} />
+  }
+
+  if (tab.kind === "plugin") {
+    const instance = getInstance(tab.id)
+    const Component = instance?.component as ((props: { ctx: Context }) => ReactNode) | undefined
+    if (instance === undefined || Component === undefined)
+      return null
+
+    return <Component ctx={instance.ctx} />
+  }
+
+  const view = getPageView(tab.pageId)
+  if (view === undefined)
+    return null
+
+  const Component = view.component
+  return <Component page={view.page} />
 }
 
 export function App(): ReactNode {
-  const { activeTabId, sidebarCollapsed } = useWorkbench()
-  const current = activeTabId === null
-    ? undefined
-    : getInstance(activeTabId) as Renderable | undefined
-  const Active = current?.component
+  const { activeTabId, sidebarCollapsed, tabs } = useWorkbench()
 
   return (
     <div className={cx(styles.workbench, sidebarCollapsed && styles.collapsed)}>
@@ -29,17 +56,7 @@ export function App(): ReactNode {
       <TabBar className={styles.tabs} />
 
       <main className={styles.content}>
-        {Active === undefined || current === undefined
-          ? (
-              <Flex direction="column" justify="center" align="center" className={styles.placeholder}>
-                <Empty
-                  icon={<Icon name="plugin.puzzle" />}
-                  title="新标签页"
-                  description="从顶栏的插件列表打开一个插件"
-                />
-              </Flex>
-            )
-          : <Active ctx={current.ctx} />}
+        {renderContent(activeTabId, tabs)}
       </main>
 
       <ToastHost />

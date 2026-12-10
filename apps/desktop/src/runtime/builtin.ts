@@ -6,8 +6,6 @@ import * as home from "@iotabox/plugin-home"
 import homeManifest from "@iotabox/plugin-home/manifest.json"
 import * as launcher from "@iotabox/plugin-launcher"
 import launcherManifest from "@iotabox/plugin-launcher/manifest.json"
-import * as settings from "@iotabox/plugin-settings"
-import settingsManifest from "@iotabox/plugin-settings/manifest.json"
 
 export interface BuiltinPlugin {
   manifest: PluginManifest
@@ -33,5 +31,4 @@ export const builtinPlugins: BuiltinPlugin[] = [
   define(debugManifest, debug),
   define(homeManifest, home),
   define(launcherManifest, launcher),
-  define(settingsManifest, settings),
 ]
