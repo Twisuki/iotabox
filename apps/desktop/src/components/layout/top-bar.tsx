@@ -4,6 +4,7 @@ import { cx, IconButton, Text } from "@iotabox/ui"
 import logo from "@/assets/logo.png"
 import { usePluginImport } from "@/hooks/plugins"
 import { useWorkbench } from "@/hooks/workbench"
+import { openPage } from "@/runtime/host"
 import { InstanceCenter } from "./instance-center"
 import { NotificationCenter } from "./notification-center"
 import { PluginCenter } from "./plugin-center"
@@ -23,6 +24,7 @@ export function TopBar({ className }: Readonly<{ className?: string }>): ReactNo
 
       <IconButton
         label={sidebarCollapsed ? "展开标签栏" : "收起标签栏"}
+        className={styles.sidebarToggle}
         onClick={toggleSidebar}
       >
         {sidebarCollapsed
@@ -30,18 +32,24 @@ export function TopBar({ className }: Readonly<{ className?: string }>): ReactNo
           : <Icon name="shell.sidebar-collapse" />}
       </IconButton>
 
-      <div className={styles.center} data-tauri-drag-region="">
+      <div className={cx(styles.center, styles.section)} data-tauri-drag-region="">
         <NotificationCenter />
       </div>
 
       <div className={styles.right}>
         <InstanceCenter />
-        <IconButton label="导入插件" onClick={() => void startImport()}>
-          <Icon name="action.plus" />
-        </IconButton>
-        <PluginCenter />
-        <WindowControls />
+        <div className={styles.actions}>
+          <IconButton label="设置" onClick={() => openPage("settings")}>
+            <Icon name="plugin.settings" />
+          </IconButton>
+          <PluginCenter />
+          <IconButton label="导入插件" onClick={() => void startImport()}>
+            <Icon name="action.plus" />
+          </IconButton>
+        </div>
       </div>
+
+      <WindowControls className={styles.section} />
     </header>
   )
 }

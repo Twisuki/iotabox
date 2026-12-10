@@ -2,8 +2,8 @@
   display: flex;
   align-items: center;
   gap: var(--iotabox-space-2);
+  max-width: 260px;
   min-width: 0;
-  max-width: 340px;
   height: calc(var(--iotabox-icon-size) + var(--iotabox-space-2));
   padding: 0 var(--iotabox-space-2);
   border-radius: var(--iotabox-radius-md);

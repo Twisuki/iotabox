@@ -4,11 +4,11 @@ import { cx } from "@iotabox/ui"
 import { useWindowControls } from "@/hooks/window-controls"
 import styles from "./window-controls.module.css"
 
-export function WindowControls(): ReactNode {
+export function WindowControls({ className }: Readonly<{ className?: string }>): ReactNode {
   const { maximized, minimize, toggleMaximize, close } = useWindowControls()
 
   return (
-    <div className={styles.controls}>
+    <div className={cx(styles.controls, className)}>
       <button className={styles.control} type="button" aria-label="最小化" onClick={minimize}>
         <Icon name="window.minimize" />
       </button>

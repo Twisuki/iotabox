@@ -1,7 +1,6 @@
 .bar {
   display: flex;
   align-items: center;
-  gap: var(--iotabox-space-3);
   height: 100%;
   padding-left: var(--iotabox-space-3);
   border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border);
@@ -16,6 +15,11 @@
   gap: var(--iotabox-space-2);
 }
 
+.sidebarToggle {
+  margin-right: var(--iotabox-space-1);
+  margin-left: var(--iotabox-space-1);
+}
+
 .logo {
   width: var(--iotabox-font-size-lg);
   height: var(--iotabox-font-size-lg);
@@ -28,6 +32,7 @@
   align-items: center;
   min-width: 0;
   height: 100%;
+  padding-left: var(--iotabox-space-1);
 }
 
 .right {
@@ -36,4 +41,18 @@
   align-items: center;
   gap: var(--iotabox-space-1);
   height: 100%;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  height: 100%;
+  padding-right: var(--iotabox-space-2);
+  padding-left: var(--iotabox-space-2);
+  border-left: var(--iotabox-border-width) solid var(--iotabox-color-border);
+}
+
+.section {
+  border-left: var(--iotabox-border-width) solid var(--iotabox-color-border);
 }

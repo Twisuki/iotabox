@@ -2,7 +2,6 @@
   display: flex;
   align-items: center;
   height: 100%;
-  margin-left: var(--iotabox-space-1);
 }
 
 .control {
