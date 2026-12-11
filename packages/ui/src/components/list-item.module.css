@@ -52,4 +52,16 @@
   align-items: center;
   gap: var(--iotabox-space-1);
   padding-right: var(--iotabox-space-2);
+  transition: opacity var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.reveal .actions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reveal:hover .actions,
+.reveal:focus-within .actions {
+  opacity: 1;
+  pointer-events: auto;
 }

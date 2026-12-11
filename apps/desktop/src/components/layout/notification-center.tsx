@@ -52,6 +52,7 @@ export function NotificationCenter(): ReactNode {
               {notifications.map(item => (
                 <ListItem
                   key={item.id}
+                  revealActions
                   icon={<span className={cx(styles.dot, colorClass[levelColor[item.level]])} />}
                   title={item.title}
                   description={item.body}

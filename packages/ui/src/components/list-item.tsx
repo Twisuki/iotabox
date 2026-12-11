@@ -8,12 +8,13 @@ export interface ListItemProps {
   title: ReactNode
   description?: ReactNode
   actions?: ReactNode
+  revealActions?: boolean
   selected?: boolean
   onClick?: () => void
   className?: string
 }
 
-export function ListItem({ icon, title, description, actions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
+export function ListItem({ icon, title, description, actions, revealActions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
   const content = (
     <>
       {icon === undefined
@@ -29,7 +30,7 @@ export function ListItem({ icon, title, description, actions, selected, onClick,
   )
 
   return (
-    <li className={cx(styles.item, selected === true && styles.selected, onClick !== undefined && styles.interactive, className)}>
+    <li className={cx(styles.item, selected === true && styles.selected, onClick !== undefined && styles.interactive, revealActions === true && styles.reveal, className)}>
       {onClick === undefined
         ? <div className={styles.main}>{content}</div>
         : (

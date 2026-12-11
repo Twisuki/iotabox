@@ -50,6 +50,7 @@ export function InstanceCenter(): ReactNode {
               {instances.map(item => (
                 <ListItem
                   key={item.instanceId}
+                  revealActions
                   icon={<span className={cx(styles.state, colorClass[instanceColor[item.state]])} />}
                   title={nameOf(item.pluginId)}
                   actions={(
