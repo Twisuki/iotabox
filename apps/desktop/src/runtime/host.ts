@@ -21,6 +21,7 @@ import { createPluginLoader } from "./loader"
 import { pageOf } from "./pages"
 import { createPluginManager } from "./plugins"
 import { applySettings, loadSettings, toggleSidebar, updateSettings } from "./settings"
+import { flushSnapshot, initSnapshot, installSnapshot, restoreSnapshot, scheduleSnapshot } from "./snapshot"
 import { createTask, releaseTasks } from "./tasks"
 import { toggleFullscreenWindow } from "./window"
 
@@ -359,7 +360,7 @@ const pageContext: PageContext = {
       }
     },
     openPath: kind => bridge.host.openPath(kind),
-    quit: () => bridge.host.quit(),
+    quit: () => quitHost(),
   },
 }
 
@@ -412,6 +413,7 @@ export async function initRuntime(): Promise<void> {
       logs: paths.logs,
       temp: paths.temp,
     })
+    initSnapshot(paths.root)
     await loadStore()
   }
   catch (error) {
@@ -452,8 +454,34 @@ export async function initRuntime(): Promise<void> {
         log.warn("skip unknown disabled plugin", id, error)
       }
     }
+  }
 
+  const restored = await restoreSnapshot({
+    hasPlugin: (pluginId) => {
+      const entry = host.getPlugin(pluginId)
+      return entry !== undefined && entry.enabled
+    },
+    startPlugin: async (pluginId, args) => {
+      await host.start(pluginId, args)
+    },
+    openPage,
+  }).catch((error: unknown) => {
+    log.warn("restore snapshot failed", error)
+    return new Set<string>()
+  })
+
+  installSnapshot({
+    getArgs: tabId => host.listInstances()
+      .find(item => item.instanceId === tabId)
+      ?.args,
+  })
+  scheduleSnapshot()
+
+  if (settings !== null) {
     for (const id of settings.startup.autostart) {
+      if (restored.has(id))
+        continue
+
       const entry = host.getPlugin(id)
       if (entry === undefined || !entry.enabled || entry.manifest.ui !== true)
         continue
@@ -589,6 +617,13 @@ export function reportInstanceError(instanceId: string, error: unknown): void {
     .catch((caught: unknown) => {
       log.warn("mark instance failed failed", instanceId, caught)
     })
+}
+
+export async function quitHost(): Promise<void> {
+  await flushSnapshot().catch((error: unknown) => {
+    log.warn("flush snapshot failed", error)
+  })
+  await bridge.host.quit()
 }
 
 export async function openPlugin(pluginId: string): Promise<void> {

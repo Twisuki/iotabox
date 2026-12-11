@@ -12,9 +12,13 @@ pub struct GeometryPayload {
 
 #[tauri::command]
 pub fn window_geometry(window: Window) -> Result<GeometryPayload, AppError> {
+    let scale = window
+        .scale_factor()
+        .map_err(|err| AppError::Unavailable(err.to_string()))?;
     let size = window
         .inner_size()
-        .map_err(|err| AppError::Unavailable(err.to_string()))?;
+        .map_err(|err| AppError::Unavailable(err.to_string()))?
+        .to_logical::<u32>(scale);
     let maximized = window
         .is_maximized()
         .map_err(|err| AppError::Unavailable(err.to_string()))?;
