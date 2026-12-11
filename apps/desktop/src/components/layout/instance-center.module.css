@@ -1,8 +1,10 @@
 .summary {
+  --summary-max-width: calc(var(--iotabox-space-unit) * 65);
+
   display: flex;
   align-items: center;
   gap: var(--iotabox-space-2);
-  max-width: 260px;
+  max-width: var(--summary-max-width);
   min-width: 0;
   height: calc(var(--iotabox-icon-size) + var(--iotabox-space-2));
   padding: 0 var(--iotabox-space-2);

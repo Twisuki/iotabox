@@ -1,4 +1,6 @@
 .controls {
+  --window-control-width: calc(var(--iotabox-space-unit) * 11);
+
   display: flex;
   align-items: center;
   height: 100%;
@@ -8,7 +10,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
+  width: var(--window-control-width);
   height: 100%;
   border: 0;
   background: transparent;

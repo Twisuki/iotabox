@@ -10,11 +10,14 @@
 }
 
 .toast {
+  --toast-min-width: calc(var(--iotabox-space-unit) * 60);
+  --toast-max-width: calc(var(--iotabox-space-unit) * 90);
+
   display: flex;
   align-items: flex-start;
   gap: var(--iotabox-space-2);
-  min-width: 240px;
-  max-width: 360px;
+  min-width: var(--toast-min-width);
+  max-width: var(--toast-max-width);
   padding: var(--iotabox-space-2) var(--iotabox-space-3);
   border: var(--iotabox-border-width) solid var(--iotabox-color-border);
   border-radius: var(--iotabox-radius-md);
@@ -51,14 +54,14 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(var(--iotabox-space-1) / 2);
   min-width: 0;
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(calc(var(--iotabox-space-unit) * 1.5));
   }
 
   to {
