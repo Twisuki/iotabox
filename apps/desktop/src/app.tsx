@@ -2,6 +2,7 @@ import type { Context } from "@iotabox/types"
 import type { ReactNode } from "react"
 import type { TabView } from "@/stores/workbench"
 import { cx } from "@iotabox/ui"
+import { useRef } from "react"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { TabBar } from "@/components/layout/tab-bar"
 import { TopBar } from "@/components/layout/top-bar"
@@ -14,34 +15,17 @@ import { closeTab, getInstance, getPageView, reportInstanceError } from "@/runti
 import { builtinPages } from "@/runtime/pages"
 import styles from "./app.module.css"
 
-function renderContent(activeTabId: string | null, tabs: TabView[]): ReactNode {
-  const tab = activeTabId === null
-    ? undefined
-    : tabs.find(item => item.id === activeTabId)
+function PluginView({ tabId }: Readonly<{ tabId: string }>): ReactNode {
+  const instance = getInstance(tabId)
+  const Component = instance?.component as ((props: { ctx: Context }) => ReactNode) | undefined
+  if (instance === undefined || Component === undefined)
+    return null
 
-  if (tab === undefined) {
-    const fallback = builtinPages.find(page => page.fallback === true)
-    if (fallback === undefined)
-      return null
+  return <Component ctx={instance.ctx} />
+}
 
-    const view = getPageView(fallback.id)
-    if (view === undefined)
-      return null
-
-    const Component = view.component
-    return <Component page={view.page} />
-  }
-
-  if (tab.kind === "plugin") {
-    const instance = getInstance(tab.id)
-    const Component = instance?.component as ((props: { ctx: Context }) => ReactNode) | undefined
-    if (instance === undefined || Component === undefined)
-      return null
-
-    return <Component ctx={instance.ctx} />
-  }
-
-  const view = getPageView(tab.pageId)
+function PageView({ pageId }: Readonly<{ pageId: string }>): ReactNode {
+  const view = getPageView(pageId)
   if (view === undefined)
     return null
 
@@ -49,22 +33,40 @@ function renderContent(activeTabId: string | null, tabs: TabView[]): ReactNode {
   return <Component page={view.page} />
 }
 
+function FallbackView(): ReactNode {
+  const fallback = builtinPages.find(page => page.fallback === true)
+  if (fallback === undefined)
+    return null
+
+  return <PageView pageId={fallback.id} />
+}
+
+function TabPane({ tab, active }: Readonly<{ tab: TabView, active: boolean }>): ReactNode {
+  return (
+    <div className={cx(styles.pane, active === false && styles.hidden)}>
+      <ErrorBoundary
+        onError={(error) => {
+          if (tab.kind === "plugin")
+            reportInstanceError(tab.id, error)
+        }}
+        onClose={() => {
+          void closeTab(tab.id)
+        }}
+      >
+        {tab.kind === "plugin"
+          ? <PluginView tabId={tab.id} />
+          : <PageView pageId={tab.pageId} />}
+      </ErrorBoundary>
+    </div>
+  )
+}
+
 export function App(): ReactNode {
   const { activeTabId, sidebarCollapsed, tabs } = useWorkbench()
-  const currentTab = activeTabId === null
-    ? undefined
-    : tabs.find(item => item.id === activeTabId)
+  const mountedRef = useRef<Set<string>>(new Set())
 
-  const reportError = (error: Error): void => {
-    if (currentTab?.kind === "plugin")
-      reportInstanceError(currentTab.id, error)
-  }
-
-  const closeCurrent = currentTab === undefined
-    ? undefined
-    : (): void => {
-        void closeTab(currentTab.id)
-      }
+  if (activeTabId !== null)
+    mountedRef.current.add(activeTabId)
 
   return (
     <div className={cx(styles.workbench, sidebarCollapsed && styles.collapsed)}>
@@ -72,13 +74,19 @@ export function App(): ReactNode {
       <TabBar className={styles.tabs} />
 
       <main className={styles.content}>
-        <ErrorBoundary
-          key={activeTabId ?? "empty"}
-          onError={reportError}
-          onClose={closeCurrent}
-        >
-          {renderContent(activeTabId, tabs)}
-        </ErrorBoundary>
+        {tabs.length === 0
+          ? (
+              <div className={styles.pane}>
+                <ErrorBoundary>
+                  <FallbackView />
+                </ErrorBoundary>
+              </div>
+            )
+          : tabs
+              .filter(tab => mountedRef.current.has(tab.id))
+              .map(tab => (
+                <TabPane key={tab.id} tab={tab} active={tab.id === activeTabId} />
+              ))}
       </main>
 
       <PeekHost />

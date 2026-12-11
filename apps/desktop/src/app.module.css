@@ -32,3 +32,11 @@
   overflow: auto;
   padding: var(--iotabox-space-5);
 }
+
+.pane {
+  display: contents;
+}
+
+.hidden {
+  display: none;
+}
