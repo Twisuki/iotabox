@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { TaskView } from "@/stores/workbench"
 import { Icon } from "@iotabox/icons"
-import { colorClass, cx, Empty, Flex, IconButton, List, ListItem, Popover, Progress, Text } from "@iotabox/ui"
+import { colorClass, cx, Empty, IconButton, List, ListItem, Popover, Progress, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { useWorkbench } from "@/hooks/workbench"
 import { closeTask, taskPhaseColor } from "@/runtime/tasks"
@@ -16,22 +16,27 @@ function primaryTask(tasks: TaskView[]): TaskView | undefined {
 
 function TaskRow({ task }: Readonly<{ task: TaskView }>): ReactNode {
   const progress = task.progress
+  const progressText = progress === null
+    ? undefined
+    : (progress.label ?? task.detail ?? undefined)
 
   return (
     <ListItem
       revealActions
       icon={<span className={cx(styles.state, colorClass[taskPhaseColor[task.phase]])} />}
       title={task.title}
-      description={task.detail ?? undefined}
+      description={progress === null
+        ? (task.detail ?? undefined)
+        : undefined}
       extra={progress === null
         ? undefined
         : (
-            <Flex align="center" gap={2}>
-              <Progress value={progress.value} />
-              {progress.label === undefined
+            <div className={styles.progress}>
+              {progressText === undefined
                 ? null
-                : <Text size="sm" tone="muted">{progress.label}</Text>}
-            </Flex>
+                : <Text size="sm" tone="muted" truncate className={styles.progressText}>{progressText}</Text>}
+              <Progress value={progress.value} />
+            </div>
           )}
       actions={(
         <IconButton
@@ -63,22 +68,25 @@ export function TaskCenter(): ReactNode {
         <div className={styles.summary}>
           <Icon name="shell.instances" className={styles.icon} />
           {current === undefined
-            ? null
-            : <span className={cx(styles.state, colorClass[taskPhaseColor[current.phase]])} />}
-          <Text
-            size="sm"
-            tone={current === undefined
-              ? "muted"
-              : "default"}
-            truncate
-          >
-            {current === undefined
-              ? "暂无任务"
-              : current.title}
-          </Text>
-          {running === 0
-            ? null
-            : <span className={styles.count}>{running}</span>}
+            ? (
+                <Text size="sm" tone="muted" truncate className={styles.title}>
+                  暂无任务
+                </Text>
+              )
+            : (
+                <div className={styles.main}>
+                  <div className={styles.titleRow}>
+                    <span className={cx(styles.state, colorClass[taskPhaseColor[current.phase]])} />
+                    <Text size="sm" truncate className={styles.title}>{current.title}</Text>
+                    {running === 0
+                      ? null
+                      : <span className={styles.count}>{running}</span>}
+                  </div>
+                  {current.progress === null
+                    ? null
+                    : <Progress value={current.progress.value} />}
+                </div>
+              )}
           <Icon name="nav.chevron-down" className={styles.chevron} />
         </div>
       )}

@@ -1,5 +1,5 @@
 .summary {
-  --summary-max-width: calc(var(--iotabox-space-unit) * 65);
+  --summary-max-width: calc(var(--iotabox-space-unit) * 80);
 
   display: flex;
   align-items: center;
@@ -18,6 +18,37 @@
 .icon {
   flex-shrink: 0;
   color: var(--iotabox-color-text-muted);
+}
+
+.main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--iotabox-space-1);
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  min-width: 0;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-1);
+  min-width: 0;
+}
+
+.progress .progressText {
+  font-size: var(--iotabox-font-size-xs);
 }
 
 .state {
