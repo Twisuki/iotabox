@@ -1,8 +1,11 @@
 mod commands;
 mod error;
+mod hotkey;
 mod state;
 mod system;
 
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::Manager;
 
 use crate::state::AppState;
@@ -28,6 +31,25 @@ pub(crate) fn clear_window_border(window: &tauri::WebviewWindow) {
     }
 }
 
+fn fallback_icon() -> tauri::image::Image<'static> {
+    let size = 16u32;
+    let mut rgba = Vec::with_capacity((size * size * 4) as usize);
+
+    for y in 0..size {
+        for x in 0..size {
+            let inside = x >= 2 && x < size - 2 && y >= 2 && y < size - 2;
+            let pixel: [u8; 4] = if inside {
+                [76, 141, 255, 255]
+            } else {
+                [0, 0, 0, 0]
+            };
+            rgba.extend_from_slice(&pixel);
+        }
+    }
+
+    tauri::image::Image::new_owned(rgba, size, size)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -43,6 +65,54 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 clear_window_border(&window);
             }
+
+            hotkey::spawn(app.handle().clone());
+
+            if let Some(window) = app.get_webview_window("main") {
+                let handle = window.clone();
+                window.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = handle.hide();
+                    }
+                });
+            }
+
+            let handle = app.handle();
+            let show = MenuItem::with_id(handle, "show", "显示窗口", true, None::<&str>)?;
+            let quit = MenuItem::with_id(handle, "quit", "退出", true, None::<&str>)?;
+            let menu = Menu::with_items(handle, &[&show, &quit])?;
+
+            let mut tray = TrayIconBuilder::with_id("main")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => hotkey::show_main_window(app),
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        hotkey::toggle_main_window(tray.app_handle());
+                    }
+                });
+
+            let icon = match handle.default_window_icon() {
+                Some(icon) => tauri::image::Image::new_owned(
+                    icon.rgba().to_vec(),
+                    icon.width(),
+                    icon.height(),
+                ),
+                None => fallback_icon(),
+            };
+            tray = tray.icon(icon);
+
+            app.manage(tray.build(handle)?);
 
             Ok(())
         })
@@ -78,6 +148,7 @@ pub fn run() {
             commands::host::host_settings,
             commands::host::host_patch_settings,
             commands::host::host_open_path,
+            commands::host::host_set_hotkey,
             commands::host::host_quit,
         ])
         .run(tauri::generate_context!())

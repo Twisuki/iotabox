@@ -377,8 +377,28 @@ export interface SelfApi {
   abort: (reason?: string) => Promise<void>
 }
 
+export interface KeyboardSettings {
+  /** 显示/隐藏窗口, 系统级, 窗口隐藏时仍生效 */
+  toggleWindow: string
+  closeTab: string
+  nextTab: string
+  prevTab: string
+  toggleSidebar: string
+  openSettings: string
+}
+
+export const DEFAULT_KEYBOARD: KeyboardSettings = {
+  toggleWindow: "Alt+I",
+  closeTab: "Ctrl+W",
+  nextTab: "Ctrl+Tab",
+  prevTab: "Ctrl+Shift+Tab",
+  toggleSidebar: "Ctrl+B",
+  openSettings: "Ctrl+,",
+}
+
 export interface HostSettings {
   theme: ThemeSettings
+  keyboard: KeyboardSettings
   layout: { sidebarCollapsed: boolean }
   startup: { autostart: string[] }
   plugins: { disabled: string[] }
@@ -387,6 +407,7 @@ export interface HostSettings {
 
 export interface HostSettingsPatch {
   theme?: Partial<HostSettings["theme"]>
+  keyboard?: Partial<KeyboardSettings>
   layout?: Partial<HostSettings["layout"]>
   startup?: Partial<HostSettings["startup"]>
   plugins?: Partial<HostSettings["plugins"]>

@@ -17,7 +17,7 @@ export function WindowControls({ className }: Readonly<{ className?: string }>):
           ? <Icon name="window.restore" />
           : <Icon name="window.maximize" />}
       </button>
-      <button className={cx(styles.control, styles.close)} type="button" aria-label="关闭" onClick={close}>
+      <button className={cx(styles.control, styles.close)} type="button" aria-label="隐藏到托盘" onClick={close}>
         <Icon name="window.close" />
       </button>
     </div>

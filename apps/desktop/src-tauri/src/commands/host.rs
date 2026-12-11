@@ -65,6 +65,11 @@ pub fn host_patch_settings(state: State<'_, AppState>, patch: Value) -> Result<V
 }
 
 #[tauri::command]
+pub fn host_set_hotkey(accelerator: String) -> Result<(), AppError> {
+    crate::hotkey::set_hotkey(&accelerator).map_err(AppError::Invalid)
+}
+
+#[tauri::command]
 pub fn host_open_path(path: String) -> Result<(), AppError> {
     open_with_default(&path)
 }

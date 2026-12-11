@@ -92,3 +92,22 @@
 .previewCell {
   width: var(--iotabox-space-4);
 }
+
+.shortcut {
+  width: 100%;
+  height: var(--iotabox-control-height-md);
+  padding: 0 var(--iotabox-space-3);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+  background: var(--iotabox-color-bg);
+  color: var(--iotabox-color-text);
+  font-family: var(--iotabox-font-mono);
+  font-size: var(--iotabox-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.shortcutActive {
+  border-color: var(--iotabox-color-primary);
+  color: var(--iotabox-color-text-muted);
+}

@@ -1,15 +1,17 @@
-import type { HostInfo, HostPathKind, HostSettings, HostSettingsPatch, PluginInfo } from "@iotabox/types"
+import type { HostInfo, HostPathKind, HostSettings, HostSettingsPatch, KeyboardSettings, PluginInfo } from "@iotabox/types"
 import type { SelectOption } from "@iotabox/ui"
 import type { ReactNode } from "react"
 import type { PageContext } from "@/runtime/page-context"
 import { Icon } from "@iotabox/icons"
 import { Box, Button, Checkbox, cx, Divider, Empty, Flex, Heading, hueBaseColor, hueSlots, List, ListItem, Panel, Select, Spinner, Text } from "@iotabox/ui"
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { acceleratorOf, isSafeAccelerator, setShortcutRecording } from "@/runtime/keyboard"
 import { applyPrimary } from "@/runtime/theme"
 import styles from "./pages.module.css"
 
 const PAGES = [
   { id: "general", label: "通用" },
+  { id: "keyboard", label: "快捷键" },
   { id: "plugins", label: "插件" },
   { id: "about", label: "关于" },
 ] as const
@@ -29,6 +31,15 @@ const PRIMARY_PRESETS = [
   { label: "绿", hue: 150 },
   { label: "橙", hue: 75 },
   { label: "红", hue: 25 },
+] as const
+
+const SHORTCUT_ROWS = [
+  { key: "toggleWindow", title: "显示/隐藏窗口", description: "系统级, 窗口隐藏到托盘后仍生效" },
+  { key: "closeTab", title: "关闭标签", description: "关闭当前标签页" },
+  { key: "nextTab", title: "下一个标签", description: "" },
+  { key: "prevTab", title: "上一个标签", description: "" },
+  { key: "toggleSidebar", title: "收起/展开标签栏", description: "" },
+  { key: "openSettings", title: "打开设置", description: "" },
 ] as const
 
 const PREVIEW_SLOTS = [
@@ -73,6 +84,74 @@ function SettingRow({ title, description, children }: Readonly<{ title: string, 
       </Flex>
       <Box width={200}>{children}</Box>
     </Flex>
+  )
+}
+
+function ShortcutInput({ value, onChange }: Readonly<{ value: string, onChange: (next: string) => void }>): ReactNode {
+  const [recording, setRecording] = useState(false)
+
+  const stop = (): void => {
+    setRecording(false)
+    setShortcutRecording(false)
+  }
+
+  return (
+    <button
+      className={cx(styles.shortcut, recording && styles.shortcutActive)}
+      type="button"
+      onClick={() => {
+        setRecording(true)
+        setShortcutRecording(true)
+      }}
+      onBlur={stop}
+      onKeyDown={(event) => {
+        if (!recording)
+          return
+
+        event.preventDefault()
+        event.stopPropagation()
+
+        if (event.key === "Escape") {
+          stop()
+          return
+        }
+
+        const accelerator = acceleratorOf(event)
+        if (accelerator === null || !isSafeAccelerator(accelerator))
+          return
+
+        stop()
+        onChange(accelerator)
+      }}
+    >
+      {recording
+        ? "按下组合键"
+        : (value === ""
+            ? "未设置"
+            : value)}
+    </button>
+  )
+}
+
+function KeyboardPage({ settings, onChange }: Readonly<{
+  settings: HostSettings
+  onChange: (key: keyof KeyboardSettings, value: string) => void
+}>): ReactNode {
+  return (
+    <Panel title="快捷键">
+      <Flex direction="column" gap={4}>
+        {SHORTCUT_ROWS.map(row => (
+          <SettingRow key={row.key} title={row.title} description={row.description}>
+            <ShortcutInput
+              value={settings.keyboard[row.key]}
+              onChange={value => onChange(row.key, value)}
+            />
+          </SettingRow>
+        ))}
+        <Text size="sm" tone="muted">点击后按下组合键, Esc 取消; 至少包含一个修饰键, 或使用 F1 到 F24.</Text>
+        <Text size="sm" tone="muted">Ctrl+1 到 Ctrl+9 固定为跳转到第 n 个标签, 不在此处配置.</Text>
+      </Flex>
+    </Panel>
   )
 }
 
@@ -393,6 +472,34 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
     })
   }
 
+  const setShortcut = (key: keyof KeyboardSettings, value: string): void => {
+    if (settings === null)
+      return
+
+    if (/^Ctrl\+[1-9]$/i.test(value)) {
+      void page.notify({
+        level: "warn",
+        title: "快捷键冲突",
+        body: "Ctrl+1 到 Ctrl+9 已固定用于跳转标签",
+      })
+      return
+    }
+
+    const conflict = SHORTCUT_ROWS.find(row => row.key !== key && settings.keyboard[row.key] === value)
+    if (conflict !== undefined) {
+      void page.notify({
+        level: "warn",
+        title: "快捷键冲突",
+        body: `与「${conflict.title}」相同`,
+      })
+      return
+    }
+
+    patch({
+      keyboard: { [key]: value } as Partial<KeyboardSettings>,
+    })
+  }
+
   const togglePlugin = (id: string, enabled: boolean): void => {
     void page.host.setPluginEnabled(id, enabled)
       .then(() => load())
@@ -467,6 +574,14 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
                   plugins={plugins}
                   onPatch={patch}
                   onToggleAutostart={toggleAutostart}
+                />
+              )
+            : null}
+          {section === "keyboard"
+            ? (
+                <KeyboardPage
+                  settings={settings}
+                  onChange={setShortcut}
                 />
               )
             : null}

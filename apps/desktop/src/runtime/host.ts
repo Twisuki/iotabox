@@ -16,10 +16,11 @@ import {
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { builtinPlugins } from "./builtin"
+import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
 import { pageOf } from "./pages"
 import { createPluginManager } from "./plugins"
-import { applySettings, loadSettings, updateSettings } from "./settings"
+import { applySettings, loadSettings, toggleSidebar, updateSettings } from "./settings"
 import { createTask, releaseTasks } from "./tasks"
 
 const bridge = createBridge()
@@ -642,3 +643,21 @@ export async function closeTab(tabId: string): Promise<void> {
     useWorkbenchStore.getState().removeInstance(tabId)
   }
 }
+
+configureKeyboardActions({
+  closeTab: (tabId) => {
+    void closeTab(tabId)
+  },
+  toggleSidebar,
+  openSettings: () => openPage("settings"),
+})
+
+configureKeyboardErrorHandler((accelerator, error) => {
+  void notifications.notify({
+    level: "error",
+    title: "全局热键注册失败",
+    body: `${accelerator}: ${error instanceof Error
+      ? error.message
+      : String(error)}`,
+  })
+})

@@ -1,7 +1,9 @@
 import type { HostSettings, HostSettingsPatch } from "@iotabox/types"
 import { createBridge } from "@iotabox/bridge"
+import { DEFAULT_KEYBOARD } from "@iotabox/types"
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
+import { applyKeyboard } from "./keyboard"
 import { applyTheme, DEFAULT_PRIMARY } from "./theme"
 
 const bridge = createBridge()
@@ -12,6 +14,10 @@ function normalize(settings: HostSettings): HostSettings {
 
   return {
     ...settings,
+    keyboard: {
+      ...DEFAULT_KEYBOARD,
+      ...(settings.keyboard as Partial<HostSettings["keyboard"]> | undefined),
+    },
     theme: {
       source: theme?.source ?? "system",
       primary: {
@@ -28,6 +34,7 @@ function normalize(settings: HostSettings): HostSettings {
 
 export function applySettings(settings: HostSettings): void {
   applyTheme(settings.theme)
+  applyKeyboard(settings.keyboard)
   useWorkbenchStore.getState().setSidebarCollapsed(settings.layout.sidebarCollapsed)
 }
 

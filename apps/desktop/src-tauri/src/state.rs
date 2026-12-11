@@ -20,6 +20,14 @@ pub struct AppState {
 pub fn default_settings() -> Value {
     json!({
         "theme": { "source": "system", "primary": { "hue": 255 } },
+        "keyboard": {
+            "toggleWindow": "Alt+I",
+            "closeTab": "Ctrl+W",
+            "nextTab": "Ctrl+Tab",
+            "prevTab": "Ctrl+Shift+Tab",
+            "toggleSidebar": "Ctrl+B",
+            "openSettings": "Ctrl+,"
+        },
         "layout": { "sidebarCollapsed": false },
         "startup": { "autostart": ["home"] },
         "plugins": { "disabled": [] },

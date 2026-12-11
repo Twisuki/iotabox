@@ -63,6 +63,7 @@ export interface BridgeHost {
   patchSettings: (patch: HostSettingsPatch) => Promise<HostSettings>
   paths: () => Promise<HostPaths>
   openPath: (path: string) => Promise<void>
+  setHotkey: (accelerator: string) => Promise<void>
   quit: () => Promise<void>
 }
 
@@ -206,6 +207,7 @@ export function createBridge(): Bridge {
       patchSettings: patch => call("host_patch_settings", { patch }),
       paths: () => call("host_paths"),
       openPath: path => call("host_open_path", { path }),
+      setHotkey: accelerator => call("host_set_hotkey", { accelerator }),
       quit: () => call("host_quit"),
     },
   }
