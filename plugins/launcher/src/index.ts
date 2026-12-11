@@ -9,8 +9,33 @@ function messageOf(error: unknown): string {
     : String(error)
 }
 
-async function launch(ctx: Context, request: LaunchRequest): Promise<void> {
+async function prepare(ctx: Context): Promise<AbortResult | void> {
+  const payload = ctx.self.args
+  if (payload === undefined || payload === null) {
+    await ctx.toast({
+      level: "info",
+      title: "启动插件需要启动请求",
+      body: "由其他插件带 { command, args?, cwd?, env?, name? } 唤起",
+    })
+    return { abort: true }
+  }
+
+  if (parseRequest(payload) === null) {
+    await ctx.notify({
+      level: "error",
+      title: "启动请求无效",
+      body: "需要 { command, args?, cwd?, env?, name? }",
+    })
+    return { abort: true }
+  }
+}
+
+async function run(ctx: Context, request: LaunchRequest): Promise<void> {
   const label = request.name ?? request.command
+  const task = await ctx.task.create({
+    title: `启动 ${label}`,
+    detail: request.command,
+  })
 
   try {
     const resolved = await ctx.process.which(request.command)
@@ -22,9 +47,11 @@ async function launch(ctx: Context, request: LaunchRequest): Promise<void> {
       env: request.env,
     })
 
+    task.finish()
     await ctx.toast({ level: "success", title: `已启动 ${label}`, body: resolved })
   }
   catch (error) {
+    task.fail(messageOf(error))
     await ctx.notify({
       level: "error",
       title: `启动失败: ${label}`,
@@ -33,31 +60,18 @@ async function launch(ctx: Context, request: LaunchRequest): Promise<void> {
   }
 }
 
-async function handle(ctx: Context): Promise<AbortResult> {
-  const payload = ctx.self.args
-  if (payload === undefined || payload === null) {
-    await ctx.toast({
-      level: "info",
-      title: "启动插件需要启动请求",
-      body: "由其他插件带 { command, args?, cwd?, env?, name? } 唤起",
-    })
-    return { abort: true }
-  }
-
-  const request = parseRequest(payload)
+async function handle(ctx: Context): Promise<void> {
+  const request = parseRequest(ctx.self.args)
   if (request === null) {
-    await ctx.notify({
-      level: "error",
-      title: "启动请求无效",
-      body: "需要 { command, args?, cwd?, env?, name? }",
-    })
-    return { abort: true }
+    await ctx.self.stop()
+    return
   }
 
-  await launch(ctx, request)
-  return { abort: true }
+  await run(ctx, request)
+  await ctx.self.stop()
 }
 
 export const hooks: InstanceHooks = {
-  onInit: handle,
+  onInit: prepare,
+  onMount: handle,
 }

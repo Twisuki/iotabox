@@ -2,14 +2,15 @@
   "id": "launcher",
   "name": "启动",
   "version": "0.0.0",
-  "hostApi": "^0.2.0",
+  "hostApi": "^0.3.0",
   "entry": "index.js",
   "ui": false,
   "capabilities": [
+    "notify",
     "process:exec",
     "process:spawn",
-    "toast",
-    "notify"
+    "task:control",
+    "toast"
   ],
   "icon": "plugin.rocket"
 }
