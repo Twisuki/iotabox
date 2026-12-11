@@ -40,6 +40,9 @@ export interface KeyboardActions {
   closeTab: (tabId: string) => void
   toggleSidebar: () => void
   openSettings: () => void
+  reopenTab: () => void
+  reloadTab: (tabId: string) => void
+  toggleFullscreen: () => void
 }
 
 let settings: KeyboardSettings = DEFAULT_KEYBOARD
@@ -191,5 +194,25 @@ function onKeyDown(event: KeyboardEvent): void {
   if (matches(settings.openSettings, pressed)) {
     event.preventDefault()
     actions?.openSettings()
+    return
+  }
+
+  if (matches(settings.reopenTab, pressed)) {
+    event.preventDefault()
+    actions?.reopenTab()
+    return
+  }
+
+  if (matches(settings.reloadTab, pressed) || matches("Ctrl+R", pressed)) {
+    if (store.activeTabId !== null) {
+      event.preventDefault()
+      actions?.reloadTab(store.activeTabId)
+    }
+    return
+  }
+
+  if (matches(settings.toggleFullscreen, pressed) || matches("Ctrl+Shift+F", pressed)) {
+    event.preventDefault()
+    actions?.toggleFullscreen()
   }
 }

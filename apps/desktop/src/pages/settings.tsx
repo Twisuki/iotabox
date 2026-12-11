@@ -40,6 +40,9 @@ const SHORTCUT_ROWS = [
   { key: "prevTab", title: "上一个标签", description: "" },
   { key: "toggleSidebar", title: "收起/展开标签栏", description: "" },
   { key: "openSettings", title: "打开设置", description: "" },
+  { key: "reopenTab", title: "重新打开标签", description: "恢复最近关闭的标签" },
+  { key: "reloadTab", title: "重启当前标签", description: "Ctrl+R 固定为别名" },
+  { key: "toggleFullscreen", title: "切换全屏", description: "Ctrl+Shift+F 固定为别名" },
 ] as const
 
 const PREVIEW_SLOTS = [
@@ -149,7 +152,8 @@ function KeyboardPage({ settings, onChange }: Readonly<{
           </SettingRow>
         ))}
         <Text size="sm" tone="muted">点击后按下组合键, Esc 取消; 至少包含一个修饰键, 或使用 F1 到 F24.</Text>
-        <Text size="sm" tone="muted">Ctrl+1 到 Ctrl+9 固定为跳转到第 n 个标签, 不在此处配置.</Text>
+        <Text size="sm" tone="muted">Ctrl+1 到 Ctrl+9 固定为跳转到第 n 个标签; Ctrl+R 与 Ctrl+Shift+F 是不在此处配置的固定别名.</Text>
+        <Text size="sm" tone="muted">Esc 统一用于关闭浮层与对话框, 不参与配置.</Text>
       </Flex>
     </Panel>
   )
@@ -476,11 +480,11 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
     if (settings === null)
       return
 
-    if (/^Ctrl\+[1-9]$/i.test(value)) {
+    if (/^Ctrl\+[1-9]$/i.test(value) || value.toUpperCase() === "CTRL+R" || value.toUpperCase() === "CTRL+SHIFT+F") {
       void page.notify({
         level: "warn",
         title: "快捷键冲突",
-        body: "Ctrl+1 到 Ctrl+9 已固定用于跳转标签",
+        body: "该组合已被固定快捷键占用",
       })
       return
     }

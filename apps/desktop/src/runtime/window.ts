@@ -10,6 +10,10 @@ export function minimizeWindow(): Promise<void> {
   return bridge.window.minimize()
 }
 
+export function toggleFullscreenWindow(): Promise<void> {
+  return bridge.window.toggleFullscreen()
+}
+
 export function toggleMaximizeWindow(): Promise<void> {
   return bridge.window.toggleMaximize()
 }

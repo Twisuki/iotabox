@@ -22,6 +22,7 @@ import { pageOf } from "./pages"
 import { createPluginManager } from "./plugins"
 import { applySettings, loadSettings, toggleSidebar, updateSettings } from "./settings"
 import { createTask, releaseTasks } from "./tasks"
+import { toggleFullscreenWindow } from "./window"
 
 const bridge = createBridge()
 
@@ -35,6 +36,16 @@ const hostPaths = {
 const storeData = new Map<string, Map<string, unknown>>()
 const storeWatchers = new Map<string, Set<(value: unknown) => void>>()
 const guards = new Map<string, () => boolean | Promise<boolean>>()
+const closedTabs: ClosedTab[] = []
+
+interface ClosedTab {
+  kind: "plugin" | "page"
+  pluginId?: string
+  pageId?: string
+  args?: unknown
+}
+
+const CLOSED_TAB_LIMIT = 10
 const pendingAlerts = new Map<string, (value: boolean) => void>()
 const persistTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
@@ -45,6 +56,12 @@ let sequence = 0
 let hostVersion = "0.0.0"
 let globalErrorsWatched = false
 let pluginManager: ReturnType<typeof createPluginManager> | null = null
+
+function messageOf(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : String(error)
+}
 
 function nextId(prefix: string): string {
   sequence += 1
@@ -620,9 +637,60 @@ export function getPageView(pageId: string): { page: PageContext, component: Bui
   return { page: pageContext, component: page.component }
 }
 
+function rememberClosed(entry: ClosedTab): void {
+  closedTabs.push(entry)
+  if (closedTabs.length > CLOSED_TAB_LIMIT)
+    closedTabs.shift()
+}
+
+export async function reopenClosedTab(): Promise<void> {
+  const entry = closedTabs.pop()
+  if (entry === undefined)
+    return
+
+  if (entry.kind === "page") {
+    if (entry.pageId !== undefined)
+      openPage(entry.pageId)
+    return
+  }
+
+  if (entry.pluginId === undefined)
+    return
+
+  try {
+    await host.start(entry.pluginId, entry.args)
+  }
+  catch (error) {
+    pushNotification("error", "重新打开失败", messageOf(error))
+  }
+}
+
+export async function reloadTab(tabId: string): Promise<void> {
+  const tab = useWorkbenchStore.getState().tabs.find(item => item.id === tabId)
+  if (tab?.kind !== "plugin")
+    return
+
+  const pluginId = tab.pluginId
+  const args = host.listInstances({ pluginId })
+    .find(item => item.instanceId === tabId)
+    ?.args
+
+  await closeTab(tabId)
+  if (useWorkbenchStore.getState().tabs.some(item => item.id === tabId))
+    return
+
+  try {
+    await host.start(pluginId, args)
+  }
+  catch (error) {
+    pushNotification("error", "重启标签失败", messageOf(error))
+  }
+}
+
 export async function closeTab(tabId: string): Promise<void> {
   const tab = useWorkbenchStore.getState().tabs.find(item => item.id === tabId)
   if (tab?.kind === "page") {
+    rememberClosed({ kind: "page", pageId: tab.pageId })
     useWorkbenchStore.getState().removeTab(tabId)
     return
   }
@@ -632,6 +700,13 @@ export async function closeTab(tabId: string): Promise<void> {
     const allowed = await Promise.resolve(guard()).catch(() => false)
     if (!allowed)
       return
+  }
+
+  if (tab?.kind === "plugin") {
+    const args = host.listInstances({ pluginId: tab.pluginId })
+      .find(item => item.instanceId === tabId)
+      ?.args
+    rememberClosed({ kind: "plugin", pluginId: tab.pluginId, args })
   }
 
   guards.delete(tabId)
@@ -650,6 +725,15 @@ configureKeyboardActions({
   },
   toggleSidebar,
   openSettings: () => openPage("settings"),
+  reopenTab: () => {
+    void reopenClosedTab()
+  },
+  reloadTab: (tabId) => {
+    void reloadTab(tabId)
+  },
+  toggleFullscreen: () => {
+    void toggleFullscreenWindow()
+  },
 })
 
 configureKeyboardErrorHandler((accelerator, error) => {

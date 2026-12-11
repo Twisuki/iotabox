@@ -385,6 +385,9 @@ export interface KeyboardSettings {
   prevTab: string
   toggleSidebar: string
   openSettings: string
+  reopenTab: string
+  reloadTab: string
+  toggleFullscreen: string
 }
 
 export const DEFAULT_KEYBOARD: KeyboardSettings = {
@@ -394,6 +397,9 @@ export const DEFAULT_KEYBOARD: KeyboardSettings = {
   prevTab: "Ctrl+Shift+Tab",
   toggleSidebar: "Ctrl+B",
   openSettings: "Ctrl+,",
+  reopenTab: "Ctrl+Shift+T",
+  reloadTab: "F5",
+  toggleFullscreen: "F11",
 }
 
 export interface HostSettings {

@@ -26,7 +26,10 @@ pub fn default_settings() -> Value {
             "nextTab": "Ctrl+Tab",
             "prevTab": "Ctrl+Shift+Tab",
             "toggleSidebar": "Ctrl+B",
-            "openSettings": "Ctrl+,"
+            "openSettings": "Ctrl+,",
+            "reopenTab": "Ctrl+Shift+T",
+            "reloadTab": "F5",
+            "toggleFullscreen": "F11"
         },
         "layout": { "sidebarCollapsed": false },
         "startup": { "autostart": ["home"] },

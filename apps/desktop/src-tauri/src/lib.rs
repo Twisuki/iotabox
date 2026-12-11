@@ -142,6 +142,7 @@ pub fn run() {
             commands::window::window_set_size,
             commands::window::window_minimize,
             commands::window::window_toggle_maximize,
+            commands::window::window_toggle_fullscreen,
             commands::window::window_close,
             commands::window::window_apply_chrome,
             commands::host::host_paths,

@@ -56,6 +56,17 @@ pub fn window_toggle_maximize(window: Window) -> Result<(), AppError> {
 }
 
 #[tauri::command]
+pub fn window_toggle_fullscreen(window: Window) -> Result<(), AppError> {
+    let fullscreen = window
+        .is_fullscreen()
+        .map_err(|err| AppError::Unavailable(err.to_string()))?;
+
+    window
+        .set_fullscreen(!fullscreen)
+        .map_err(|err| AppError::Unavailable(err.to_string()))
+}
+
+#[tauri::command]
 pub fn window_close(window: Window) -> Result<(), AppError> {
     window
         .close()
