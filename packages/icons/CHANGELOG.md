@@ -1,5 +1,11 @@
 # @iotabox/icons
 
+## 0.1.2
+
+### Patch Changes
+
+- 02d290f: 颜色与间距 token 改为中性槽加色相槽, 组件 API 拆分 `variant` 与 `color`, 新增运行时主色生成
+
 ## 0.1.1
 
 ### Patch Changes

@@ -1,5 +1,19 @@
 # @iotabox/ui
 
+## 0.2.0
+
+### Minor Changes
+
+- 02d290f: 颜色与间距 token 改为中性槽加色相槽, 组件 API 拆分 `variant` 与 `color`, 新增运行时主色生成
+- 12e4812: 新增任务通道: `ctx.task` 创建可带进度的常驻任务, `self.stop` 支持实例自我终止, 组件库新增 `Progress`
+
+### Patch Changes
+
+- Updated dependencies [02d290f]
+- Updated dependencies [1dcd7a2]
+- Updated dependencies [12e4812]
+  - @iotabox/types@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes

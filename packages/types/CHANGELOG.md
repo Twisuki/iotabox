@@ -1,5 +1,13 @@
 # @iotabox/types
 
+## 0.2.0
+
+### Minor Changes
+
+- 02d290f: 颜色与间距 token 改为中性槽加色相槽, 组件 API 拆分 `variant` 与 `color`, 新增运行时主色生成
+- 1dcd7a2: 新增键盘快捷键设置 `settings.keyboard` 与默认值 `DEFAULT_KEYBOARD`, 包含重开标签, 重启标签与全屏
+- 12e4812: 新增任务通道: `ctx.task` 创建可带进度的常驻任务, `self.stop` 支持实例自我终止, 组件库新增 `Progress`
+
 ## 0.1.1
 
 ### Patch Changes
