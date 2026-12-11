@@ -80,3 +80,7 @@
   line-height: var(--iotabox-line-height-tight);
   text-align: center;
 }
+
+.iconButton.neutral {
+  --ui-hue-text: var(--iotabox-color-text-muted);
+}
