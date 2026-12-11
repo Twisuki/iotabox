@@ -93,10 +93,14 @@ fn parse_accelerator(input: &str) -> Result<Option<(u32, u32)>, String> {
         }
 
         match part.to_ascii_lowercase().as_str() {
-            "ctrl" | "control" => modifiers |= windows::Win32::UI::Input::KeyboardAndMouse::MOD_CONTROL.0,
+            "ctrl" | "control" => {
+                modifiers |= windows::Win32::UI::Input::KeyboardAndMouse::MOD_CONTROL.0
+            }
             "alt" => modifiers |= windows::Win32::UI::Input::KeyboardAndMouse::MOD_ALT.0,
             "shift" => modifiers |= windows::Win32::UI::Input::KeyboardAndMouse::MOD_SHIFT.0,
-            "win" | "super" | "meta" => modifiers |= windows::Win32::UI::Input::KeyboardAndMouse::MOD_WIN.0,
+            "win" | "super" | "meta" => {
+                modifiers |= windows::Win32::UI::Input::KeyboardAndMouse::MOD_WIN.0
+            }
             _ => {
                 if key.is_some() {
                     return Err(format!("加速键只能有一个主键: {input}"));
