@@ -40,7 +40,7 @@ export function Panel() {
 | 布局 | `Box` `Flex` `Grid` `Scroll` `Divider`                               |
 | 排版 | `Text` `Heading` `Badge`                                             |
 | 表单 | `Button` `IconButton` `Input` `TextArea` `Checkbox` `Select` `Field` |
-| 展示 | `Panel` `Empty` `Spinner` `List` `ListItem`                          |
+| 展示 | `Panel` `Empty` `Spinner` `Progress` `List` `ListItem`               |
 | 浮层 | `Dialog` `Popover`                                                   |
 
 ## 颜色
