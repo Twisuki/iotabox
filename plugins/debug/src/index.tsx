@@ -3,6 +3,75 @@ import type { ReactNode } from "react"
 import { Button, Field, Flex, Heading, Input, List, ListItem, Panel, Text, TextArea } from "@iotabox/ui"
 import { useEffect, useState } from "react"
 
+const TASK_TOTAL = 5000
+const TASK_STEP = 100
+
+function wait(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+async function runProgressTask(ctx: Context): Promise<void> {
+  let canceled = false
+
+  const task = await ctx.task.create({
+    title: "进度示例",
+    detail: "准备中",
+    onClose: () => {
+      canceled = true
+    },
+  })
+
+  for (let elapsed = 0; elapsed <= TASK_TOTAL; elapsed += TASK_STEP) {
+    if (canceled || ctx.self.signal.aborted) {
+      task.remove()
+      return
+    }
+
+    const ratio = elapsed / TASK_TOTAL
+    task.setDetail(`剩余 ${Math.ceil((TASK_TOTAL - elapsed) / 1000)} 秒`)
+    task.setProgress({ value: ratio, label: `${Math.round(ratio * 100)}%` })
+
+    if (elapsed === TASK_STEP * 20)
+      task.setTitle("进度示例 (已改标题)")
+
+    await wait(TASK_STEP)
+  }
+
+  task.finish()
+}
+
+async function runIndeterminateTask(ctx: Context): Promise<void> {
+  const task = await ctx.task.create({
+    title: "不确定进度",
+    detail: "等待响应",
+    progress: {},
+  })
+
+  await wait(3000)
+  task.setDetail("完成")
+  task.finish()
+}
+
+async function runFailedTask(ctx: Context): Promise<void> {
+  const task = await ctx.task.create({
+    title: "失败示例",
+    detail: "2 秒后失败",
+  })
+
+  await wait(2000)
+  task.fail("模拟失败: 资源不可用")
+}
+
+async function runResidentTask(ctx: Context): Promise<void> {
+  await ctx.task.create({
+    title: "常驻任务",
+    detail: "在任务列表里手动关闭",
+    onClose: async () => {
+      await ctx.toast({ level: "info", title: "常驻任务已取消" })
+    },
+  })
+}
+
 function parseEnv(text: string): Record<string, string> {
   const env: Record<string, string> = {}
 
@@ -116,6 +185,28 @@ export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
             description={<Text size="sm" tone="muted" mono>{peers}</Text>}
           />
         </List>
+      </Panel>
+
+      <Panel title="任务">
+        <Flex direction="column" gap={3}>
+          <Flex gap={2} wrap>
+            <Button color="primary" onClick={() => void runProgressTask(ctx)}>
+              进度任务
+            </Button>
+            <Button onClick={() => void runIndeterminateTask(ctx)}>
+              不确定进度
+            </Button>
+            <Button color="red" onClick={() => void runFailedTask(ctx)}>
+              失败任务
+            </Button>
+            <Button onClick={() => void runResidentTask(ctx)}>
+              常驻任务
+            </Button>
+          </Flex>
+          <Text size="sm" tone="muted">
+            进度任务 5 秒完成并改一次标题; 不确定进度 3 秒完成; 失败任务 2 秒后标红; 常驻任务只在任务列表里关闭
+          </Text>
+        </Flex>
       </Panel>
 
       <Panel title="启动插件">

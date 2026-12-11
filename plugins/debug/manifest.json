@@ -7,13 +7,14 @@
   "ui": true,
   "multiInstance": true,
   "capabilities": [
-    "instances:start",
     "alert",
+    "instances:start",
     "notify",
     "registry:self",
     "store:instance",
     "store:plugin",
     "tab:control",
+    "task:control",
     "toast"
   ],
   "icon": "plugin.bug"
