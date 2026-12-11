@@ -47,7 +47,7 @@
 }
 
 .card:hover {
-  border-color: var(--iotabox-color-accent);
+  border-color: var(--iotabox-color-primary);
   background: var(--iotabox-color-hover);
 }
 

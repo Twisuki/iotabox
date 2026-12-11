@@ -19,19 +19,19 @@
 }
 
 .buttonPrimary {
-  border-color: var(--iotabox-color-accent);
-  background: var(--iotabox-color-accent);
-  color: var(--iotabox-color-accent-text);
+  border-color: var(--iotabox-color-primary);
+  background: var(--iotabox-color-primary);
+  color: var(--iotabox-color-primary-on);
 }
 
 .buttonPrimary:hover:not(:disabled) {
-  border-color: var(--iotabox-color-accent-hover);
-  background: var(--iotabox-color-accent-hover);
+  border-color: var(--iotabox-color-primary-hover);
+  background: var(--iotabox-color-primary-hover);
 }
 
 .buttonPrimary:active:not(:disabled) {
-  border-color: var(--iotabox-color-accent-active);
-  background: var(--iotabox-color-accent-active);
+  border-color: var(--iotabox-color-primary-active);
+  background: var(--iotabox-color-primary-active);
 }
 
 .buttonSecondary {
@@ -49,14 +49,14 @@
 }
 
 .buttonDanger {
-  border-color: var(--iotabox-color-danger);
-  background: var(--iotabox-color-danger);
-  color: var(--iotabox-color-accent-text);
+  border-color: var(--iotabox-color-red);
+  background: var(--iotabox-color-red);
+  color: var(--iotabox-color-red-on);
 }
 
 .buttonDanger:hover:not(:disabled) {
-  border-color: var(--iotabox-color-danger-hover);
-  background: var(--iotabox-color-danger-hover);
+  border-color: var(--iotabox-color-red-hover);
+  background: var(--iotabox-color-red-hover);
 }
 
 .sizeSm {

@@ -32,17 +32,17 @@
 }
 
 .running {
-  background: var(--iotabox-color-success);
+  background: var(--iotabox-color-green);
 }
 
 .starting {
-  background: var(--iotabox-color-accent);
+  background: var(--iotabox-color-primary);
 }
 
 .stopping {
-  background: var(--iotabox-color-warn);
+  background: var(--iotabox-color-amber);
 }
 
 .failed {
-  background: var(--iotabox-color-danger);
+  background: var(--iotabox-color-red);
 }

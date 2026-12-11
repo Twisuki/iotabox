@@ -25,5 +25,5 @@
 .solid {
   border-color: var(--badge-tone);
   background: var(--badge-tone);
-  color: var(--iotabox-color-accent-text);
+  color: var(--badge-on);
 }

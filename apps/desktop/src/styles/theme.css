@@ -4,21 +4,72 @@
   --iotabox-color-bg: #0f1115;
   --iotabox-color-surface: #171a21;
   --iotabox-color-surface-raised: #1d222b;
-  --iotabox-color-border: #2a2f3a;
   --iotabox-color-hover: #232833;
+  --iotabox-color-overlay: rgb(0 0 0 / 30%);
+  --iotabox-color-border-subtle: #2a2f3a;
+  --iotabox-color-border: #2a2f3a;
+  --iotabox-color-border-strong: #3a4150;
   --iotabox-color-text: #e6e8ec;
   --iotabox-color-text-muted: #8b93a1;
-  --iotabox-color-accent: #4c8dff;
-  --iotabox-color-accent-hover: #6ba1ff;
-  --iotabox-color-accent-active: #3d7ae0;
-  --iotabox-color-accent-text: #ffffff;
-  --iotabox-color-accent-soft: color-mix(in srgb, #4c8dff 16%, transparent);
-  --iotabox-color-success: #3fb950;
-  --iotabox-color-warn: #d29922;
-  --iotabox-color-danger: #f85149;
-  --iotabox-color-danger-hover: #ff6b63;
-  --iotabox-color-overlay: rgb(0 0 0 / 30%);
-  --iotabox-color-focus: #4c8dff;
+  --iotabox-color-text-dimmed: #8b93a1;
+  --iotabox-color-inverse-bg: #e6e8ec;
+  --iotabox-color-inverse-text: #0f1115;
+
+  --iotabox-color-primary: #4c8dff;
+  --iotabox-color-primary-hover: #6ba1ff;
+  --iotabox-color-primary-active: #3d7ae0;
+  --iotabox-color-primary-on: #ffffff;
+  --iotabox-color-primary-soft: rgb(76 141 255 / 16%);
+  --iotabox-color-primary-border: rgb(76 141 255 / 35%);
+  --iotabox-color-primary-text: #4c8dff;
+
+  --iotabox-color-red: #f85149;
+  --iotabox-color-red-hover: #ff6b63;
+  --iotabox-color-red-active: #d93f38;
+  --iotabox-color-red-on: #ffffff;
+  --iotabox-color-red-soft: rgb(248 81 73 / 16%);
+  --iotabox-color-red-border: rgb(248 81 73 / 35%);
+  --iotabox-color-red-text: #f85149;
+
+  --iotabox-color-amber: #d29922;
+  --iotabox-color-amber-hover: #e0a72f;
+  --iotabox-color-amber-active: #b8861b;
+  --iotabox-color-amber-on: #1c2028;
+  --iotabox-color-amber-soft: rgb(210 153 34 / 16%);
+  --iotabox-color-amber-border: rgb(210 153 34 / 35%);
+  --iotabox-color-amber-text: #d29922;
+
+  --iotabox-color-green: #3fb950;
+  --iotabox-color-green-hover: #4fc962;
+  --iotabox-color-green-active: #35a344;
+  --iotabox-color-green-on: #ffffff;
+  --iotabox-color-green-soft: rgb(63 185 80 / 16%);
+  --iotabox-color-green-border: rgb(63 185 80 / 35%);
+  --iotabox-color-green-text: #3fb950;
+
+  --iotabox-color-teal: #2dd4bf;
+  --iotabox-color-teal-hover: #4fe0cd;
+  --iotabox-color-teal-active: #22b8a6;
+  --iotabox-color-teal-on: #0f1115;
+  --iotabox-color-teal-soft: rgb(45 212 191 / 16%);
+  --iotabox-color-teal-border: rgb(45 212 191 / 35%);
+  --iotabox-color-teal-text: #2dd4bf;
+
+  --iotabox-color-blue: #4c8dff;
+  --iotabox-color-blue-hover: #6ba1ff;
+  --iotabox-color-blue-active: #3d7ae0;
+  --iotabox-color-blue-on: #ffffff;
+  --iotabox-color-blue-soft: rgb(76 141 255 / 16%);
+  --iotabox-color-blue-border: rgb(76 141 255 / 35%);
+  --iotabox-color-blue-text: #4c8dff;
+
+  --iotabox-color-violet: #a78bfa;
+  --iotabox-color-violet-hover: #b8a3fb;
+  --iotabox-color-violet-active: #9171f0;
+  --iotabox-color-violet-on: #0f1115;
+  --iotabox-color-violet-soft: rgb(167 139 250 / 16%);
+  --iotabox-color-violet-border: rgb(167 139 250 / 35%);
+  --iotabox-color-violet-text: #a78bfa;
 
   --iotabox-shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
   --iotabox-shadow-md: 0 8px 24px rgb(0 0 0 / 35%);
@@ -82,12 +133,18 @@
   --iotabox-color-bg: #f6f7f9;
   --iotabox-color-surface: #ffffff;
   --iotabox-color-surface-raised: #ffffff;
-  --iotabox-color-border: #d8dce3;
   --iotabox-color-hover: #eef0f3;
+  --iotabox-color-overlay: rgb(0 0 0 / 18%);
+  --iotabox-color-border-subtle: #d8dce3;
+  --iotabox-color-border: #d8dce3;
+  --iotabox-color-border-strong: #c3c9d4;
   --iotabox-color-text: #1c2028;
   --iotabox-color-text-muted: #626b7a;
-  --iotabox-color-accent-soft: color-mix(in srgb, #4c8dff 12%, transparent);
-  --iotabox-color-overlay: rgb(0 0 0 / 18%);
+  --iotabox-color-text-dimmed: #626b7a;
+  --iotabox-color-inverse-bg: #1c2028;
+  --iotabox-color-inverse-text: #f6f7f9;
+
+  --iotabox-color-primary-soft: rgb(76 141 255 / 12%);
 
   --iotabox-shadow-sm: 0 1px 2px rgb(15 20 30 / 8%);
   --iotabox-shadow-md: 0 8px 24px rgb(15 20 30 / 12%);

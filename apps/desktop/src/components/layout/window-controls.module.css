@@ -22,6 +22,6 @@
 }
 
 .close:hover {
-  background: var(--iotabox-color-danger);
-  color: var(--iotabox-color-accent-text);
+  background: var(--iotabox-color-red);
+  color: var(--iotabox-color-red-on);
 }

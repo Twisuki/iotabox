@@ -16,7 +16,7 @@
 }
 
 .select:focus {
-  border-color: var(--iotabox-color-accent);
+  border-color: var(--iotabox-color-primary);
 }
 
 .select:disabled {

@@ -14,8 +14,17 @@ export const toneClass: Record<Tone, string | undefined> = {
 export const toneVariable: Record<Tone, string> = {
   default: "var(--iotabox-color-text)",
   muted: "var(--iotabox-color-text-muted)",
-  accent: "var(--iotabox-color-accent)",
-  success: "var(--iotabox-color-success)",
-  warn: "var(--iotabox-color-warn)",
-  danger: "var(--iotabox-color-danger)",
+  accent: "var(--iotabox-color-primary)",
+  success: "var(--iotabox-color-green)",
+  warn: "var(--iotabox-color-amber)",
+  danger: "var(--iotabox-color-red)",
+}
+
+export const toneOnVariable: Record<Tone, string> = {
+  default: "var(--iotabox-color-bg)",
+  muted: "var(--iotabox-color-bg)",
+  accent: "var(--iotabox-color-primary-on)",
+  success: "var(--iotabox-color-green-on)",
+  warn: "var(--iotabox-color-amber-on)",
+  danger: "var(--iotabox-color-red-on)",
 }

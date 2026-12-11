@@ -7,17 +7,17 @@
 }
 
 .toneAccent {
-  color: var(--iotabox-color-accent);
+  color: var(--iotabox-color-primary);
 }
 
 .toneSuccess {
-  color: var(--iotabox-color-success);
+  color: var(--iotabox-color-green);
 }
 
 .toneWarn {
-  color: var(--iotabox-color-warn);
+  color: var(--iotabox-color-amber);
 }
 
 .toneDanger {
-  color: var(--iotabox-color-danger);
+  color: var(--iotabox-color-red);
 }

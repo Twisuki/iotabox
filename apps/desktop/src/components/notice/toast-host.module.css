@@ -33,19 +33,19 @@
 }
 
 .info {
-  background: var(--iotabox-color-accent);
+  background: var(--iotabox-color-primary);
 }
 
 .success {
-  background: var(--iotabox-color-success);
+  background: var(--iotabox-color-green);
 }
 
 .warn {
-  background: var(--iotabox-color-warn);
+  background: var(--iotabox-color-amber);
 }
 
 .error {
-  background: var(--iotabox-color-danger);
+  background: var(--iotabox-color-red);
 }
 
 .body {

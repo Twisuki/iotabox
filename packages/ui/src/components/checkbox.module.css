@@ -13,7 +13,7 @@
   width: var(--iotabox-icon-size);
   height: var(--iotabox-icon-size);
   margin: 0;
-  accent-color: var(--iotabox-color-accent);
+  accent-color: var(--iotabox-color-primary);
   cursor: inherit;
 }
 

@@ -16,5 +16,5 @@
 }
 
 .required {
-  color: var(--iotabox-color-danger);
+  color: var(--iotabox-color-red);
 }

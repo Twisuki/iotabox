@@ -19,7 +19,7 @@
 }
 
 .input:focus {
-  border-color: var(--iotabox-color-accent);
+  border-color: var(--iotabox-color-primary);
 }
 
 .input:disabled {
@@ -28,7 +28,7 @@
 }
 
 .invalid {
-  border-color: var(--iotabox-color-danger);
+  border-color: var(--iotabox-color-red);
 }
 
 .mono {
