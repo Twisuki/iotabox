@@ -16,7 +16,66 @@
   outline-offset: var(--iotabox-focus-ring-offset);
 }
 
-.slider {
+.swatchCustom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--iotabox-control-height-md);
+  height: var(--iotabox-control-height-md);
+  padding: 0;
+  border: var(--iotabox-border-width) dashed var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-full);
+  background: transparent;
+  color: var(--iotabox-color-text-muted);
+  cursor: pointer;
+}
+
+.swatchCustomActive {
+  border-style: solid;
+  border-color: var(--iotabox-color-text);
+  color: var(--iotabox-color-text);
+}
+
+.hueAxis {
+  height: var(--iotabox-control-height-sm);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-full);
+}
+
+.hueSlider {
+  display: block;
   width: 100%;
-  accent-color: var(--iotabox-color-primary);
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.hueSlider::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+
+.hueSlider::-webkit-slider-thumb {
+  width: var(--iotabox-space-4);
+  height: var(--iotabox-space-4);
+  margin-top: calc((var(--iotabox-control-height-sm) - var(--iotabox-space-4)) / 2 - var(--iotabox-border-width));
+  appearance: none;
+  border: calc(var(--iotabox-border-width) * 2) solid var(--iotabox-color-surface);
+  border-radius: var(--iotabox-radius-full);
+  background: var(--iotabox-color-text);
+}
+
+.hueSlider::-moz-range-track {
+  height: 100%;
+  background: transparent;
+}
+
+.hueSlider::-moz-range-thumb {
+  width: var(--iotabox-space-4);
+  height: var(--iotabox-space-4);
+  border: calc(var(--iotabox-border-width) * 2) solid var(--iotabox-color-surface);
+  border-radius: var(--iotabox-radius-full);
+  background: var(--iotabox-color-text);
 }

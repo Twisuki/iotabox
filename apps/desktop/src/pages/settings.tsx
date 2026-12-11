@@ -2,8 +2,9 @@ import type { HostInfo, HostPathKind, HostSettings, HostSettingsPatch, PluginInf
 import type { SelectOption } from "@iotabox/ui"
 import type { ReactNode } from "react"
 import type { PageContext } from "@/runtime/page-context"
+import { Icon } from "@iotabox/icons"
 import { Box, Button, Checkbox, cx, Divider, Empty, Flex, Heading, hueBaseColor, List, ListItem, Panel, Select, Spinner, Text } from "@iotabox/ui"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { applyPrimary } from "@/runtime/theme"
 import styles from "./pages.module.css"
 
@@ -67,10 +68,21 @@ function SettingRow({ title, description, children }: Readonly<{ title: string, 
 
 function PrimaryPicker({ hue, onCommit }: Readonly<{ hue: number, onCommit: (hue: number) => void }>): ReactNode {
   const [draft, setDraft] = useState<number | null>(null)
+  const [custom, setCustom] = useState(() => !PRIMARY_PRESETS.some(preset => preset.hue === hue))
   const current = draft ?? hue
   const mode = document.documentElement.dataset.theme === "light"
     ? "light"
     : "dark"
+
+  const axis = useMemo(() => {
+    const stops = Array.from({ length: 13 }, (_, index) => hueBaseColor(index * 30, mode))
+    return `linear-gradient(to right, ${stops.join(", ")})`
+  }, [mode])
+
+  const preview = (next: number): void => {
+    setDraft(next)
+    applyPrimary({ hue: next })
+  }
 
   const commit = (): void => {
     if (draft === null || draft === hue) {
@@ -80,6 +92,13 @@ function PrimaryPicker({ hue, onCommit }: Readonly<{ hue: number, onCommit: (hue
 
     const next = draft
     setDraft(null)
+    onCommit(next)
+  }
+
+  const select = (next: number): void => {
+    setCustom(false)
+    setDraft(null)
+    applyPrimary({ hue: next })
     onCommit(next)
   }
 
@@ -96,39 +115,55 @@ function PrimaryPicker({ hue, onCommit }: Readonly<{ hue: number, onCommit: (hue
         </Text>
       </Flex>
 
-      <Flex gap={2} wrap>
+      <Flex gap={2} wrap align="center">
         {PRIMARY_PRESETS.map(preset => (
           <button
             key={preset.hue}
             type="button"
-            className={cx(styles.swatch, preset.hue === current && styles.swatchActive)}
+            className={cx(styles.swatch, !custom && preset.hue === current && styles.swatchActive)}
             style={{
               background: hueBaseColor(preset.hue, mode),
             }}
             title={preset.label}
             aria-label={preset.label}
-            onClick={() => onCommit(preset.hue)}
+            onClick={() => select(preset.hue)}
           />
         ))}
+        <button
+          type="button"
+          className={cx(styles.swatchCustom, custom && styles.swatchCustomActive)}
+          title="自定义"
+          aria-label="自定义"
+          aria-pressed={custom}
+          onClick={() => setCustom(true)}
+        >
+          <Icon name="action.pencil" />
+        </button>
       </Flex>
 
-      <input
-        className={styles.slider}
-        type="range"
-        min={0}
-        max={360}
-        step={1}
-        value={current}
-        aria-label="主色相"
-        onChange={(event) => {
-          const next = Number(event.target.value)
-          setDraft(next)
-          applyPrimary({ hue: next })
-        }}
-        onPointerUp={commit}
-        onKeyUp={commit}
-        onBlur={commit}
-      />
+      {custom
+        ? (
+            <Flex direction="column" gap={2}>
+              <div className={styles.hueAxis} style={{ background: axis }}>
+                <input
+                  className={styles.hueSlider}
+                  type="range"
+                  min={0}
+                  max={360}
+                  step={1}
+                  value={current}
+                  aria-label="主色相"
+                  aria-valuetext={`${current} 度`}
+                  onChange={event => preview(Number(event.target.value))}
+                  onPointerUp={commit}
+                  onKeyUp={commit}
+                  onBlur={commit}
+                />
+              </div>
+              <Text size="sm" tone="muted">拖动色轴选择色相, 明暗与饱和度由主题按对比度自动决定</Text>
+            </Flex>
+          )
+        : null}
     </Flex>
   )
 }
