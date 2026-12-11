@@ -277,10 +277,15 @@ export function createPalette(options: PaletteOptions): Palette {
   } as Palette
 }
 
-/** 只取某个色相在当前模式下的实心色, 用于设置页的色块预览 */
-export function hueBaseColor(hue: number, mode: ColorMode, chroma?: number): string {
+/** 单个色相在当前模式下的七个槽位, 用于设置页的色块与色阶预览 */
+export function hueSlots(hue: number, mode: ColorMode, chroma?: number): HueSlots {
   return createHueSlots(hue, mode, chroma ?? DEFAULT_CHROMA_CAP, [
     parseHex(DEFAULT_BACKGROUNDS[mode].bg),
     parseHex(DEFAULT_BACKGROUNDS[mode].surface),
-  ]).base
+  ])
+}
+
+/** 只取某个色相在当前模式下的实心色 */
+export function hueBaseColor(hue: number, mode: ColorMode, chroma?: number): string {
+  return hueSlots(hue, mode, chroma).base
 }

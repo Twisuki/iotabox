@@ -79,3 +79,16 @@
   border-radius: var(--iotabox-radius-full);
   background: var(--iotabox-color-text);
 }
+
+.preview {
+  display: inline-flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  height: var(--iotabox-control-height-sm);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+}
+
+.previewCell {
+  width: var(--iotabox-space-4);
+}

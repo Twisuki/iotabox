@@ -3,7 +3,7 @@ import type { SelectOption } from "@iotabox/ui"
 import type { ReactNode } from "react"
 import type { PageContext } from "@/runtime/page-context"
 import { Icon } from "@iotabox/icons"
-import { Box, Button, Checkbox, cx, Divider, Empty, Flex, Heading, hueBaseColor, List, ListItem, Panel, Select, Spinner, Text } from "@iotabox/ui"
+import { Box, Button, Checkbox, cx, Divider, Empty, Flex, Heading, hueBaseColor, hueSlots, List, ListItem, Panel, Select, Spinner, Text } from "@iotabox/ui"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { applyPrimary } from "@/runtime/theme"
 import styles from "./pages.module.css"
@@ -29,6 +29,16 @@ const PRIMARY_PRESETS = [
   { label: "绿", hue: 150 },
   { label: "橙", hue: 75 },
   { label: "红", hue: 25 },
+] as const
+
+const PREVIEW_SLOTS = [
+  { slot: "soft", label: "浅底" },
+  { slot: "border", label: "描边" },
+  { slot: "base", label: "实心" },
+  { slot: "hover", label: "悬停" },
+  { slot: "active", label: "按下" },
+  { slot: "text", label: "文字" },
+  { slot: "on", label: "前景" },
 ] as const
 
 const LOG_LEVEL_OPTIONS: readonly SelectOption[] = [
@@ -79,6 +89,16 @@ function PrimaryPicker({ hue, onCommit }: Readonly<{ hue: number, onCommit: (hue
     return `linear-gradient(to right, ${stops.join(", ")})`
   }, [mode])
 
+  const presets = useMemo(
+    () => PRIMARY_PRESETS.map(preset => ({
+      ...preset,
+      color: hueBaseColor(preset.hue, mode),
+    })),
+    [mode],
+  )
+
+  const slots = useMemo(() => hueSlots(current, mode), [current, mode])
+
   const preview = (next: number): void => {
     setDraft(next)
     applyPrimary({ hue: next })
@@ -115,53 +135,63 @@ function PrimaryPicker({ hue, onCommit }: Readonly<{ hue: number, onCommit: (hue
         </Text>
       </Flex>
 
-      <Flex gap={2} wrap align="center">
-        {PRIMARY_PRESETS.map(preset => (
+      <Flex align="center" justify="between" gap={3} wrap>
+        <Flex gap={2} wrap align="center">
+          {presets.map(preset => (
+            <button
+              key={preset.hue}
+              type="button"
+              className={cx(styles.swatch, !custom && preset.hue === current && styles.swatchActive)}
+              style={{
+                background: preset.color,
+              }}
+              title={preset.label}
+              aria-label={preset.label}
+              onClick={() => select(preset.hue)}
+            />
+          ))}
           <button
-            key={preset.hue}
             type="button"
-            className={cx(styles.swatch, !custom && preset.hue === current && styles.swatchActive)}
-            style={{
-              background: hueBaseColor(preset.hue, mode),
-            }}
-            title={preset.label}
-            aria-label={preset.label}
-            onClick={() => select(preset.hue)}
-          />
-        ))}
-        <button
-          type="button"
-          className={cx(styles.swatchCustom, custom && styles.swatchCustomActive)}
-          title="自定义"
-          aria-label="自定义"
-          aria-pressed={custom}
-          onClick={() => setCustom(true)}
-        >
-          <Icon name="action.pencil" />
-        </button>
+            className={cx(styles.swatchCustom, custom && styles.swatchCustomActive)}
+            title="自定义"
+            aria-label="自定义"
+            aria-pressed={custom}
+            onClick={() => setCustom(true)}
+          >
+            <Icon name="action.pencil" />
+          </button>
+        </Flex>
+
+        <div className={styles.preview} aria-hidden="true">
+          {PREVIEW_SLOTS.map(item => (
+            <span
+              key={item.slot}
+              className={styles.previewCell}
+              style={{ background: slots[item.slot] }}
+              title={item.label}
+            />
+          ))}
+        </div>
       </Flex>
 
       {custom
         ? (
-            <Flex direction="column" gap={2}>
-              <div className={styles.hueAxis} style={{ background: axis }}>
-                <input
-                  className={styles.hueSlider}
-                  type="range"
-                  min={0}
-                  max={360}
-                  step={1}
-                  value={current}
-                  aria-label="主色相"
-                  aria-valuetext={`${current} 度`}
-                  onChange={event => preview(Number(event.target.value))}
-                  onPointerUp={commit}
-                  onKeyUp={commit}
-                  onBlur={commit}
-                />
-              </div>
-              <Text size="sm" tone="muted">拖动色轴选择色相, 明暗与饱和度由主题按对比度自动决定</Text>
-            </Flex>
+            <div className={styles.hueAxis} style={{ background: axis }}>
+              <input
+                className={styles.hueSlider}
+                type="range"
+                min={0}
+                max={360}
+                step={1}
+                value={current}
+                aria-label="主色相"
+                aria-valuetext={`${current} 度`}
+                onChange={event => preview(Number(event.target.value))}
+                onPointerUp={commit}
+                onKeyUp={commit}
+                onBlur={commit}
+              />
+            </div>
           )
         : null}
     </Flex>
