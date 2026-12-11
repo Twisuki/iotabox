@@ -2,8 +2,10 @@ import type { HostInfo, HostPathKind, HostSettings, HostSettingsPatch, PluginInf
 import type { SelectOption } from "@iotabox/ui"
 import type { ReactNode } from "react"
 import type { PageContext } from "@/runtime/page-context"
-import { Box, Button, Checkbox, Empty, Flex, Heading, List, ListItem, Panel, Select, Spinner, Text } from "@iotabox/ui"
+import { Box, Button, Checkbox, cx, Divider, Empty, Flex, Heading, hueBaseColor, List, ListItem, Panel, Select, Spinner, Text } from "@iotabox/ui"
 import { useCallback, useEffect, useState } from "react"
+import { applyPrimary } from "@/runtime/theme"
+import styles from "./pages.module.css"
 
 const PAGES = [
   { id: "general", label: "通用" },
@@ -18,6 +20,15 @@ const THEME_OPTIONS: readonly SelectOption[] = [
   { value: "light", label: "浅色" },
   { value: "dark", label: "深色" },
 ]
+
+const PRIMARY_PRESETS = [
+  { label: "蓝", hue: 255 },
+  { label: "紫", hue: 300 },
+  { label: "青", hue: 180 },
+  { label: "绿", hue: 150 },
+  { label: "橙", hue: 75 },
+  { label: "红", hue: 25 },
+] as const
 
 const LOG_LEVEL_OPTIONS: readonly SelectOption[] = [
   { value: "debug", label: "debug" },
@@ -54,6 +65,74 @@ function SettingRow({ title, description, children }: Readonly<{ title: string, 
   )
 }
 
+function PrimaryPicker({ hue, onCommit }: Readonly<{ hue: number, onCommit: (hue: number) => void }>): ReactNode {
+  const [draft, setDraft] = useState<number | null>(null)
+  const current = draft ?? hue
+  const mode = document.documentElement.dataset.theme === "light"
+    ? "light"
+    : "dark"
+
+  const commit = (): void => {
+    if (draft === null || draft === hue) {
+      setDraft(null)
+      return
+    }
+
+    const next = draft
+    setDraft(null)
+    onCommit(next)
+  }
+
+  return (
+    <Flex direction="column" gap={3}>
+      <Flex align="center" justify="between" gap={4}>
+        <Flex direction="column" gap={1}>
+          <Text strong>主色</Text>
+          <Text size="sm" tone="muted">用于按钮, 选中态与焦点环, 其余界面保持中性色</Text>
+        </Flex>
+        <Text size="sm" mono tone="muted">
+          {current}
+          °
+        </Text>
+      </Flex>
+
+      <Flex gap={2} wrap>
+        {PRIMARY_PRESETS.map(preset => (
+          <button
+            key={preset.hue}
+            type="button"
+            className={cx(styles.swatch, preset.hue === current && styles.swatchActive)}
+            style={{
+              background: hueBaseColor(preset.hue, mode),
+            }}
+            title={preset.label}
+            aria-label={preset.label}
+            onClick={() => onCommit(preset.hue)}
+          />
+        ))}
+      </Flex>
+
+      <input
+        className={styles.slider}
+        type="range"
+        min={0}
+        max={360}
+        step={1}
+        value={current}
+        aria-label="主色相"
+        onChange={(event) => {
+          const next = Number(event.target.value)
+          setDraft(next)
+          applyPrimary({ hue: next })
+        }}
+        onPointerUp={commit}
+        onKeyUp={commit}
+        onBlur={commit}
+      />
+    </Flex>
+  )
+}
+
 function GeneralPage({ settings, plugins, onPatch, onToggleAutostart }: Readonly<{
   settings: HostSettings
   plugins: PluginInfo[]
@@ -75,6 +154,19 @@ function GeneralPage({ settings, plugins, onPatch, onToggleAutostart }: Readonly
               })}
             />
           </SettingRow>
+
+          <Divider />
+
+          <PrimaryPicker
+            hue={settings.theme.primary.hue}
+            onCommit={hue => onPatch({
+              theme: {
+                primary: { hue },
+              },
+            })}
+          />
+
+          <Divider />
 
           <SettingRow title="收起标签栏" description="与顶栏按钮共用同一状态">
             <Flex justify="end">

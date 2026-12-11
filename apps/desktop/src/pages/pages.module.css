@@ -1,3 +1,22 @@
 .placeholder {
   height: 100%;
 }
+
+.swatch {
+  width: var(--iotabox-control-height-md);
+  height: var(--iotabox-control-height-md);
+  padding: 0;
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-full);
+  cursor: pointer;
+}
+
+.swatchActive {
+  outline: var(--iotabox-focus-ring-width) solid var(--iotabox-color-text);
+  outline-offset: var(--iotabox-focus-ring-offset);
+}
+
+.slider {
+  width: 100%;
+  accent-color: var(--iotabox-color-primary);
+}

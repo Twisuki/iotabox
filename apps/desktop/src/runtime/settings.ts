@@ -2,23 +2,43 @@ import type { HostSettings, HostSettingsPatch } from "@iotabox/types"
 import { createBridge } from "@iotabox/bridge"
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
-import { applyThemeSource } from "./theme"
+import { applyTheme, DEFAULT_PRIMARY } from "./theme"
 
 const bridge = createBridge()
 
+function normalize(settings: HostSettings): HostSettings {
+  const theme = settings.theme as Partial<HostSettings["theme"]> | undefined
+  const primary = theme?.primary as Partial<HostSettings["theme"]["primary"]> | undefined
+
+  return {
+    ...settings,
+    theme: {
+      source: theme?.source ?? "system",
+      primary: {
+        hue: typeof primary?.hue === "number"
+          ? primary.hue
+          : DEFAULT_PRIMARY.hue,
+        chroma: typeof primary?.chroma === "number"
+          ? primary.chroma
+          : undefined,
+      },
+    },
+  }
+}
+
 export function applySettings(settings: HostSettings): void {
-  applyThemeSource(settings.theme.source)
+  applyTheme(settings.theme)
   useWorkbenchStore.getState().setSidebarCollapsed(settings.layout.sidebarCollapsed)
 }
 
 export async function loadSettings(): Promise<HostSettings> {
-  const settings = await bridge.host.settings()
+  const settings = normalize(await bridge.host.settings())
   applySettings(settings)
   return settings
 }
 
 export async function updateSettings(patch: HostSettingsPatch): Promise<HostSettings> {
-  const settings = await bridge.host.patchSettings(patch)
+  const settings = normalize(await bridge.host.patchSettings(patch))
   applySettings(settings)
   return settings
 }
