@@ -15,9 +15,29 @@
   background: var(--iotabox-color-hover);
 }
 
+.bellWrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
 .bell {
   flex-shrink: 0;
   color: var(--iotabox-color-text-muted);
+}
+
+.count {
+  position: absolute;
+  top: calc(var(--iotabox-space-1) * -1);
+  right: calc(var(--iotabox-space-2) * -1);
+  min-width: var(--iotabox-space-4);
+  padding: 0 var(--iotabox-space-1);
+  border-radius: var(--iotabox-radius-full);
+  background: var(--iotabox-color-primary);
+  color: var(--iotabox-color-primary-on);
+  font-size: var(--iotabox-font-size-xs);
+  line-height: var(--iotabox-line-height-tight);
+  text-align: center;
 }
 
 .dot {

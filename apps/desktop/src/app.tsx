@@ -6,6 +6,7 @@ import { TabBar } from "@/components/layout/tab-bar"
 import { TopBar } from "@/components/layout/top-bar"
 import { AlertDialog } from "@/components/modal/alert-dialog"
 import { ImportPluginDialog } from "@/components/modal/import-plugin"
+import { PeekHost } from "@/components/notice/peek-host"
 import { ToastHost } from "@/components/notice/toast-host"
 import { useWorkbench } from "@/hooks/workbench"
 import { getInstance, getPageView } from "@/runtime/host"
@@ -59,6 +60,7 @@ export function App(): ReactNode {
         {renderContent(activeTabId, tabs)}
       </main>
 
+      <PeekHost />
       <ToastHost />
       <AlertDialog />
       <ImportPluginDialog />

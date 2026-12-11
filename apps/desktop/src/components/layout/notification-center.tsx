@@ -1,25 +1,34 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
 import { colorClass, cx, Empty, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
-import { useState } from "react"
 import { useWorkbench } from "@/hooks/workbench"
 import { levelColor } from "@/runtime/status"
 import styles from "./notification-center.module.css"
 
 export function NotificationCenter(): ReactNode {
-  const { notifications, dismiss } = useWorkbench()
-  const [open, setOpen] = useState(false)
+  const { notifications, dismiss, notificationsOpen, setNotificationsOpen, unread } = useWorkbench()
   const latest = notifications.at(0)
 
   return (
     <Popover
-      open={open}
-      onOpenChange={setOpen}
+      open={notificationsOpen}
+      onOpenChange={setNotificationsOpen}
       align="start"
       width={380}
       trigger={(
         <div className={styles.summary}>
-          <Icon name="shell.notifications" className={styles.bell} />
+          <span className={styles.bellWrap}>
+            <Icon name="shell.notifications" className={styles.bell} />
+            {unread > 0
+              ? (
+                  <span className={styles.count}>
+                    {unread > 9
+                      ? "9+"
+                      : unread}
+                  </span>
+                )
+              : null}
+          </span>
           {latest === undefined
             ? null
             : <span className={cx(styles.dot, colorClass[levelColor[latest.level]])} />}

@@ -47,6 +47,13 @@ export interface ToastView {
   body?: string
 }
 
+export interface PeekView {
+  id: string
+  level: NotificationLevel
+  title: string
+  body?: string
+}
+
 export interface AlertView {
   id: string
   title: string
@@ -76,6 +83,9 @@ interface WorkbenchStore {
   plugins: PluginInfo[]
   importRequest: ImportRequest | null
   notifications: NotificationView[]
+  unread: number
+  notificationsOpen: boolean
+  peeks: PeekView[]
   toasts: ToastView[]
   alerts: AlertView[]
   setSidebarCollapsed: (collapsed: boolean) => void
@@ -89,6 +99,9 @@ interface WorkbenchStore {
   setImportRequest: (request: ImportRequest | null) => void
   pushNotification: (view: NotificationView) => void
   dismissNotification: (id: string) => void
+  setNotificationsOpen: (open: boolean) => void
+  pushPeek: (view: PeekView) => void
+  removePeek: (id: string) => void
   pushToast: (view: ToastView) => void
   removeToast: (id: string) => void
   pushAlert: (view: AlertView) => void
@@ -103,6 +116,9 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
   plugins: [],
   importRequest: null,
   notifications: [],
+  unread: 0,
+  notificationsOpen: false,
+  peeks: [],
   toasts: [],
   alerts: [],
 
@@ -156,10 +172,30 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
 
   pushNotification: view => set(state => ({
     notifications: [view, ...state.notifications].slice(0, 50),
+    unread: state.notificationsOpen
+      ? 0
+      : state.unread + 1,
   })),
 
   dismissNotification: id => set(state => ({
     notifications: state.notifications.filter(item => item.id !== id),
+    peeks: state.peeks.filter(item => item.id !== id),
+  })),
+
+  setNotificationsOpen: open => set(open
+    ? {
+        notificationsOpen: true,
+        unread: 0,
+        peeks: [],
+      }
+    : { notificationsOpen: false }),
+
+  pushPeek: view => set(state => ({
+    peeks: [...state.peeks, view].slice(-3),
+  })),
+
+  removePeek: id => set(state => ({
+    peeks: state.peeks.filter(item => item.id !== id),
   })),
 
   pushToast: view => set(state => ({

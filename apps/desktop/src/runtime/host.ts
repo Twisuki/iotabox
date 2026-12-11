@@ -37,6 +37,7 @@ const pendingAlerts = new Map<string, (value: boolean) => void>()
 const persistTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 const PERSIST_DELAY_MS = 300
+const PEEK_DURATION = 6000
 
 let sequence = 0
 let hostVersion = "0.0.0"
@@ -139,7 +140,21 @@ const notifications = {
     }
   },
   notify: (opts: NotifyOptions): NotifyHandle => {
-    const id = pushNotification(opts.level ?? "info", opts.title, opts.body)
+    const level = opts.level ?? "info"
+    const id = pushNotification(level, opts.title, opts.body)
+
+    if (opts.silent !== true && !useWorkbenchStore.getState().notificationsOpen) {
+      useWorkbenchStore.getState().pushPeek({
+        id,
+        level,
+        title: opts.title,
+        body: opts.body,
+      })
+      setTimeout(() => {
+        useWorkbenchStore.getState().removePeek(id)
+      }, PEEK_DURATION)
+    }
+
     return {
       id,
       dismiss: () => dismissNotification(id),

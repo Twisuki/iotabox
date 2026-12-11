@@ -9,6 +9,9 @@ export function useWorkbench() {
   const instances = useWorkbenchStore(state => state.instances)
   const plugins = useWorkbenchStore(state => state.plugins)
   const notifications = useWorkbenchStore(state => state.notifications)
+  const unread = useWorkbenchStore(state => state.unread)
+  const notificationsOpen = useWorkbenchStore(state => state.notificationsOpen)
+  const peeks = useWorkbenchStore(state => state.peeks)
   const toasts = useWorkbenchStore(state => state.toasts)
   const alerts = useWorkbenchStore(state => state.alerts)
   const sidebarCollapsed = useWorkbenchStore(state => state.sidebarCollapsed)
@@ -17,6 +20,8 @@ export function useWorkbench() {
   }, [])
   const select = useWorkbenchStore(state => state.selectTab)
   const dismiss = useWorkbenchStore(state => state.dismissNotification)
+  const setNotificationsOpen = useWorkbenchStore(state => state.setNotificationsOpen)
+  const removePeek = useWorkbenchStore(state => state.removePeek)
 
   const open = useCallback((pluginId: string) => {
     void openPlugin(pluginId)
@@ -31,6 +36,11 @@ export function useWorkbench() {
     activeTabId,
     instances,
     notifications,
+    unread,
+    notificationsOpen,
+    peeks,
+    setNotificationsOpen,
+    removePeek,
     toasts,
     alerts,
     sidebarCollapsed,
