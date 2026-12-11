@@ -42,6 +42,11 @@ export interface SnapshotHooks {
   getArgs: (tabId: string) => unknown
 }
 
+export interface RestoreResult {
+  plugins: Set<string>
+  activeTabId: string | null
+}
+
 let rootPath = ""
 let installed = false
 let suspended = false
@@ -104,11 +109,12 @@ export async function flushSnapshot(): Promise<void> {
   await chain
 }
 
-export async function restoreSnapshot(restore: RestoreHooks): Promise<Set<string>> {
-  const restored = new Set<string>()
+export async function restoreSnapshot(restore: RestoreHooks): Promise<RestoreResult> {
+  const plugins = new Set<string>()
+  const empty: RestoreResult = { plugins, activeTabId: null }
   const snapshot = await read()
   if (snapshot === null)
-    return restored
+    return empty
 
   suspended = true
   try {
@@ -126,20 +132,21 @@ export async function restoreSnapshot(restore: RestoreHooks): Promise<Set<string
 
       try {
         await restore.startPlugin(tab.pluginId, tab.args)
-        restored.add(tab.pluginId)
+        plugins.add(tab.pluginId)
       }
       catch (error) {
         log.warn("restore plugin failed", tab.pluginId, error)
       }
     }
 
-    selectActive(snapshot.activeIndex)
+    return {
+      plugins,
+      activeTabId: targetTabId(snapshot.activeIndex),
+    }
   }
   finally {
     suspended = false
   }
-
-  return restored
 }
 
 async function read(): Promise<Snapshot | null> {
@@ -241,14 +248,13 @@ async function restoreWindow(window: SnapshotWindow): Promise<void> {
   })
 }
 
-function selectActive(index: number): void {
+function targetTabId(index: number): string | null {
   const state = useWorkbenchStore.getState()
   if (state.tabs.length === 0)
-    return
+    return null
 
   const target = state.tabs[Math.min(Math.max(index, 0), state.tabs.length - 1)]
-  if (target !== undefined)
-    state.selectTab(target.id)
+  return target?.id ?? null
 }
 
 function isSnapshot(value: unknown): value is Snapshot {

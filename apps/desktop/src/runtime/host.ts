@@ -467,7 +467,10 @@ export async function initRuntime(): Promise<void> {
     openPage,
   }).catch((error: unknown) => {
     log.warn("restore snapshot failed", error)
-    return new Set<string>()
+    return {
+      plugins: new Set<string>(),
+      activeTabId: null,
+    }
   })
 
   installSnapshot({
@@ -479,7 +482,7 @@ export async function initRuntime(): Promise<void> {
 
   if (settings !== null) {
     for (const id of settings.startup.autostart) {
-      if (restored.has(id))
+      if (restored.plugins.has(id))
         continue
 
       const entry = host.getPlugin(id)
@@ -490,6 +493,12 @@ export async function initRuntime(): Promise<void> {
         log.warn("autostart failed", id, error)
       })
     }
+  }
+
+  if (restored.activeTabId !== null) {
+    const tab = useWorkbenchStore.getState().tabs.find(item => item.id === restored.activeTabId)
+    if (tab !== undefined)
+      useWorkbenchStore.getState().selectTab(tab.id)
   }
 
   try {
