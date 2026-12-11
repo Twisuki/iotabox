@@ -42,6 +42,7 @@ const PEEK_DURATION = 6000
 
 let sequence = 0
 let hostVersion = "0.0.0"
+let globalErrorsWatched = false
 let pluginManager: ReturnType<typeof createPluginManager> | null = null
 
 function nextId(prefix: string): string {
@@ -289,6 +290,15 @@ host.subscribe((event) => {
       state: info.state,
       hasTab: info.hasTab,
     })
+
+    if (info.state === "failed") {
+      const name = host.getPlugin(info.pluginId)?.manifest.name ?? info.pluginId
+      void notifications.notify({
+        level: "error",
+        title: `实例出错: ${name}`,
+        body: event.error,
+      })
+    }
     return
   }
 
@@ -348,7 +358,32 @@ async function loadStore(): Promise<void> {
   }
 }
 
+function watchGlobalErrors(): void {
+  if (globalErrorsWatched)
+    return
+
+  globalErrorsWatched = true
+
+  window.addEventListener("unhandledrejection", (event) => {
+    const reason: unknown = event.reason
+    log.error("unhandled rejection", reason)
+    void notifications.notify({
+      level: "error",
+      title: "未捕获异常",
+      body: reason instanceof Error
+        ? reason.message
+        : String(reason),
+    })
+  })
+
+  window.addEventListener("error", (event) => {
+    log.error("uncaught error", event.error ?? event.message)
+  })
+}
+
 export async function initRuntime(): Promise<void> {
+  watchGlobalErrors()
+
   try {
     const paths = await bridge.host.paths()
     hostVersion = paths.version
@@ -527,6 +562,15 @@ export function resolveAlert(id: string, confirmed: boolean): void {
   pendingAlerts.delete(id)
   useWorkbenchStore.getState().removeAlert(id)
   resolve(confirmed)
+}
+
+export function reportInstanceError(instanceId: string, error: unknown): void {
+  void host.markFailed(instanceId, error instanceof Error
+    ? error.message
+    : String(error))
+    .catch((caught: unknown) => {
+      log.warn("mark instance failed failed", instanceId, caught)
+    })
 }
 
 export async function openPlugin(pluginId: string): Promise<void> {

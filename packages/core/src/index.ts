@@ -25,6 +25,8 @@ export type HostEventType = "start" | "stop" | "update"
 export interface HostEvent {
   type: HostEventType
   info: InstanceInfo
+  /** 失败事件附带的错误信息 */
+  error?: string
 }
 
 export interface InstanceFactory {
@@ -40,6 +42,12 @@ interface LiveInstance {
 }
 
 const STOP_TIMEOUT = 5000
+
+function messageOf(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : String(error)
+}
 
 async function settle(task: Promise<unknown> | undefined, ms: number): Promise<void> {
   if (task === undefined)
@@ -130,7 +138,15 @@ export class Host {
         .find(item => item.record.info.pluginId === pluginId && item.record.info.state === "running")
       if (existing !== undefined) {
         existing.record.info.args = args
-        await existing.module.hooks?.onReactivate?.(existing.ctx, args)
+
+        try {
+          await existing.module.hooks?.onReactivate?.(existing.ctx, args)
+        }
+        catch (error) {
+          await this.fail(existing.record.info.instanceId, error)
+          return { instanceId: existing.record.info.instanceId, reused: true }
+        }
+
         this.emit("update", existing.record.info)
         return { instanceId: existing.record.info.instanceId, reused: true }
       }
@@ -160,17 +176,55 @@ export class Host {
     })
     this.live.set(instanceId, { record, module, ctx, controller })
 
-    const init = await module.hooks?.onInit?.(ctx)
-    if (typeof init === "object" && init !== null && "abort" in init) {
-      this.live.delete(instanceId)
-      controller.abort(new Error("aborted during init"))
-      return { instanceId, reused: false }
+    try {
+      const init = await module.hooks?.onInit?.(ctx)
+      if (typeof init === "object" && init !== null && "abort" in init) {
+        if (this.live.has(instanceId)) {
+          this.live.delete(instanceId)
+          controller.abort(new Error("aborted during init"))
+        }
+        return { instanceId, reused: false }
+      }
+
+      if (!this.live.has(instanceId))
+        return { instanceId, reused: false }
+
+      record.info.state = "running"
+      this.emit("start", record.info)
+      await module.hooks?.onMount?.(ctx)
+    }
+    catch (error) {
+      await this.fail(instanceId, error)
     }
 
-    record.info.state = "running"
-    this.emit("start", record.info)
-    await module.hooks?.onMount?.(ctx)
     return { instanceId, reused: false }
+  }
+
+  /** 标记实例失败, 不停止实例, 供渲染层错误兜底调用 */
+  async markFailed(instanceId: string, reason?: string): Promise<void> {
+    const live = this.live.get(instanceId)
+    if (live === undefined)
+      throw new ContextError("ENOENT", `instance ${instanceId} is not running`)
+
+    live.record.info.state = "failed"
+    this.emit("update", live.record.info, reason)
+  }
+
+  private async fail(instanceId: string, error: unknown): Promise<void> {
+    const live = this.live.get(instanceId)
+    if (live === undefined)
+      return
+
+    live.record.info.state = "failed"
+    this.emit("update", live.record.info, messageOf(error))
+
+    try {
+      await live.module.hooks?.onError?.(live.ctx, error)
+    }
+    catch {
+    }
+
+    await this.stop(instanceId).catch(() => undefined)
   }
 
   async stop(instanceId: string, force = false): Promise<void> {
@@ -182,8 +236,12 @@ export class Host {
     this.emit("update", live.record.info)
 
     if (!force) {
-      const task = live.module.hooks?.onStop?.(live.ctx)
-      await settle(Promise.resolve(task), STOP_TIMEOUT)
+      try {
+        const task = live.module.hooks?.onStop?.(live.ctx)
+        await settle(Promise.resolve(task), STOP_TIMEOUT)
+      }
+      catch {
+      }
     }
 
     live.controller.abort(new Error("instance stopped"))
@@ -197,12 +255,20 @@ export class Host {
       throw new ContextError("ENOENT", `instance ${instanceId} is not running`)
 
     live.record.info.args = args
-    await live.module.hooks?.onReactivate?.(live.ctx, args)
+
+    try {
+      await live.module.hooks?.onReactivate?.(live.ctx, args)
+    }
+    catch (error) {
+      await this.fail(instanceId, error)
+      return
+    }
+
     this.emit("update", live.record.info)
   }
 
-  private emit(type: HostEventType, info: InstanceInfo): void {
+  private emit(type: HostEventType, info: InstanceInfo, error?: string): void {
     for (const listener of this.listeners)
-      listener({ type, info })
+      listener({ type, info, error })
   }
 }
