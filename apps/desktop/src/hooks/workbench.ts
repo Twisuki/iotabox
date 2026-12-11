@@ -9,6 +9,7 @@ export function useWorkbench() {
   const instances = useWorkbenchStore(state => state.instances)
   const plugins = useWorkbenchStore(state => state.plugins)
   const notifications = useWorkbenchStore(state => state.notifications)
+  const tasks = useWorkbenchStore(state => state.tasks)
   const unread = useWorkbenchStore(state => state.unread)
   const notificationsOpen = useWorkbenchStore(state => state.notificationsOpen)
   const peeks = useWorkbenchStore(state => state.peeks)
@@ -36,6 +37,7 @@ export function useWorkbench() {
     activeTabId,
     instances,
     notifications,
+    tasks,
     unread,
     notificationsOpen,
     peeks,

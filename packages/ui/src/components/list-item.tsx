@@ -7,6 +7,7 @@ export interface ListItemProps {
   icon?: ReactNode
   title: ReactNode
   description?: ReactNode
+  extra?: ReactNode
   actions?: ReactNode
   revealActions?: boolean
   selected?: boolean
@@ -14,7 +15,7 @@ export interface ListItemProps {
   className?: string
 }
 
-export function ListItem({ icon, title, description, actions, revealActions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
+export function ListItem({ icon, title, description, extra, actions, revealActions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
   const content = (
     <>
       {icon === undefined
@@ -25,6 +26,9 @@ export function ListItem({ icon, title, description, actions, revealActions, sel
         {description === undefined
           ? null
           : <Text size="sm" tone="muted" truncate>{description}</Text>}
+        {extra === undefined
+          ? null
+          : extra}
       </span>
     </>
   )

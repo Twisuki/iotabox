@@ -1,0 +1,32 @@
+.progress {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  overflow: hidden;
+  height: var(--iotabox-space-1);
+  border-radius: var(--iotabox-radius-full);
+  background: var(--iotabox-color-hover);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--iotabox-radius-full);
+  background: var(--iotabox-color-primary);
+  transition: width var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.indeterminate {
+  width: 40%;
+  animation: progress-slide var(--iotabox-duration-slow) var(--iotabox-ease) infinite;
+}
+
+@keyframes progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}

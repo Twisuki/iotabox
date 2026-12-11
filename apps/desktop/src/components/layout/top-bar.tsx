@@ -5,9 +5,9 @@ import logo from "@/assets/logo.png"
 import { usePluginImport } from "@/hooks/plugins"
 import { useWorkbench } from "@/hooks/workbench"
 import { openPage } from "@/runtime/host"
-import { InstanceCenter } from "./instance-center"
 import { NotificationCenter } from "./notification-center"
 import { PluginCenter } from "./plugin-center"
+import { TaskCenter } from "./task-center"
 import styles from "./top-bar.module.css"
 import { WindowControls } from "./window-controls"
 
@@ -37,7 +37,7 @@ export function TopBar({ className }: Readonly<{ className?: string }>): ReactNo
       </div>
 
       <div className={styles.right}>
-        <InstanceCenter />
+        <TaskCenter />
         <div className={styles.actions}>
           <IconButton label="设置" onClick={() => openPage("settings")}>
             <Icon name="plugin.settings" />

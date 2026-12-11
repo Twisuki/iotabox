@@ -1,0 +1,95 @@
+import type { ReactNode } from "react"
+import type { TaskView } from "@/stores/workbench"
+import { Icon } from "@iotabox/icons"
+import { colorClass, cx, Empty, Flex, IconButton, List, ListItem, Popover, Progress, Text } from "@iotabox/ui"
+import { useState } from "react"
+import { useWorkbench } from "@/hooks/workbench"
+import { closeTask, taskPhaseColor } from "@/runtime/tasks"
+import styles from "./task-center.module.css"
+
+function primaryTask(tasks: TaskView[]): TaskView | undefined {
+  return tasks.find(task => task.phase === "failed")
+    ?? tasks.find(task => task.phase === "closing")
+    ?? tasks.find(task => task.phase === "live")
+    ?? tasks[0]
+}
+
+function TaskRow({ task }: Readonly<{ task: TaskView }>): ReactNode {
+  const progress = task.progress
+
+  return (
+    <ListItem
+      revealActions
+      icon={<span className={cx(styles.state, colorClass[taskPhaseColor[task.phase]])} />}
+      title={task.title}
+      description={task.detail ?? undefined}
+      extra={progress === null
+        ? undefined
+        : (
+            <Flex align="center" gap={2}>
+              <Progress value={progress.value} />
+              {progress.label === undefined
+                ? null
+                : <Text size="sm" tone="muted">{progress.label}</Text>}
+            </Flex>
+          )}
+      actions={(
+        <IconButton
+          label="关闭任务"
+          size="sm"
+          disabled={task.phase === "closing"}
+          onClick={() => closeTask(task.id)}
+        >
+          <Icon name="action.close" />
+        </IconButton>
+      )}
+    />
+  )
+}
+
+export function TaskCenter(): ReactNode {
+  const { tasks } = useWorkbench()
+  const [open, setOpen] = useState(false)
+  const current = primaryTask(tasks)
+  const running = tasks.filter(task => task.phase === "live" || task.phase === "closing").length
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      align="end"
+      width={360}
+      trigger={(
+        <div className={styles.summary}>
+          <Icon name="shell.instances" className={styles.icon} />
+          {current === undefined
+            ? null
+            : <span className={cx(styles.state, colorClass[taskPhaseColor[current.phase]])} />}
+          <Text
+            size="sm"
+            tone={current === undefined
+              ? "muted"
+              : "default"}
+            truncate
+          >
+            {current === undefined
+              ? "暂无任务"
+              : current.title}
+          </Text>
+          {running === 0
+            ? null
+            : <span className={styles.count}>{running}</span>}
+          <Icon name="nav.chevron-down" className={styles.chevron} />
+        </div>
+      )}
+    >
+      {tasks.length === 0
+        ? <Empty title="暂无任务" />
+        : (
+            <List gap={1}>
+              {tasks.map(task => <TaskRow key={task.id} task={task} />)}
+            </List>
+          )}
+    </Popover>
+  )
+}

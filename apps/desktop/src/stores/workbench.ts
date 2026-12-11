@@ -1,4 +1,4 @@
-import type { InstanceState, NotificationLevel, PluginInfo, PluginManifest } from "@iotabox/types"
+import type { InstanceState, NotificationLevel, PluginInfo, PluginManifest, TaskProgress } from "@iotabox/types"
 import { create } from "zustand"
 
 export interface TabBase {
@@ -38,6 +38,18 @@ export interface NotificationView {
   level: NotificationLevel
   title: string
   body?: string
+}
+
+export type TaskPhase = "live" | "closing" | "done" | "failed"
+
+export interface TaskView {
+  id: string
+  instanceId: string
+  title: string
+  detail: string | null
+  progress: TaskProgress | null
+  phase: TaskPhase
+  createdAt: number
 }
 
 export interface ToastView {
@@ -83,6 +95,7 @@ interface WorkbenchStore {
   plugins: PluginInfo[]
   importRequest: ImportRequest | null
   notifications: NotificationView[]
+  tasks: TaskView[]
   unread: number
   notificationsOpen: boolean
   peeks: PeekView[]
@@ -97,6 +110,9 @@ interface WorkbenchStore {
   removeInstance: (instanceId: string) => void
   setPlugins: (plugins: PluginInfo[]) => void
   setImportRequest: (request: ImportRequest | null) => void
+  upsertTask: (view: TaskView) => void
+  patchTask: (id: string, patch: Partial<Pick<TaskView, "detail" | "phase" | "progress" | "title">>) => void
+  removeTask: (id: string) => void
   pushNotification: (view: NotificationView) => void
   dismissNotification: (id: string) => void
   setNotificationsOpen: (open: boolean) => void
@@ -116,6 +132,7 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
   plugins: [],
   importRequest: null,
   notifications: [],
+  tasks: [],
   unread: 0,
   notificationsOpen: false,
   peeks: [],
@@ -169,6 +186,33 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
   setPlugins: plugins => set({ plugins }),
 
   setImportRequest: importRequest => set({ importRequest }),
+
+  upsertTask: view => set((state) => {
+    const exists = state.tasks.some(item => item.id === view.id)
+    return {
+      tasks: exists
+        ? state.tasks.map(item => (item.id === view.id
+            ? {
+                ...item,
+                ...view,
+              }
+            : item))
+        : [view, ...state.tasks],
+    }
+  }),
+
+  patchTask: (id, patch) => set(state => ({
+    tasks: state.tasks.map(item => (item.id === id
+      ? {
+          ...item,
+          ...patch,
+        }
+      : item)),
+  })),
+
+  removeTask: id => set(state => ({
+    tasks: state.tasks.filter(item => item.id !== id),
+  })),
 
   pushNotification: view => set(state => ({
     notifications: [view, ...state.notifications].slice(0, 50),

@@ -1,6 +1,6 @@
 import type { Bridge } from "@iotabox/bridge"
 import type { Host, RegistryEntry } from "@iotabox/core"
-import type { AlertOptions, Context, DeclaredCapability, EndpointApi, FsApi, FsBase, HostApi, HostSettings, InstancesApi, LogApi, NotifyHandle, NotifyOptions, PathsApi, PluginInfo, ProcessApi, RegistryApi, SelfApi, StoreNamespace, TabApi, ToastHandle, ToastOptions, UiApi } from "@iotabox/types"
+import type { AlertOptions, Context, DeclaredCapability, EndpointApi, FsApi, FsBase, HostApi, HostSettings, InstancesApi, LogApi, NotifyHandle, NotifyOptions, PathsApi, PluginInfo, ProcessApi, RegistryApi, SelfApi, StoreNamespace, TabApi, TaskApi, TaskHandle, TaskOptions, ToastHandle, ToastOptions, UiApi } from "@iotabox/types"
 import {
 
   BUILTIN_ONLY_CAPABILITIES,
@@ -25,6 +25,10 @@ export interface StoreBinding {
   watch: (scope: string, key: string, cb: (value: unknown) => void) => () => void
 }
 
+export interface TaskBinding {
+  create: (options: TaskOptions) => TaskHandle
+}
+
 export interface NotificationBinding {
   toast: (opts: ToastOptions) => ToastHandle
   notify: (opts: NotifyOptions) => NotifyHandle
@@ -42,6 +46,7 @@ export interface HostManageBinding {
 
 export interface ContextBindings {
   tab: TabBinding
+  task: TaskBinding
   store: StoreBinding
   notifications: NotificationBinding
   settings: SettingsBinding
@@ -116,6 +121,11 @@ export function createContext(options: ContextOptions): Context {
     pluginId,
     args,
     signal,
+    stop: () => host.stop(instanceId).catch((error: unknown) => {
+      if (error instanceof ContextError && error.code === "ENOENT")
+        return
+      throw error
+    }),
     abort: (reason) => {
       bindings.abort(reason)
       return Promise.resolve()
@@ -259,6 +269,11 @@ export function createContext(options: ContextOptions): Context {
     guard: fn => require("tab:control", "tab.guard").then(() => bindings.tab.guard(fn)),
   }
 
+  const task: TaskApi = {
+    create: options => require("task:control", "task.create")
+      .then(() => bindings.task.create(options)),
+  }
+
   const ui: UiApi = {
     setThemeSource: () => notReady("ui.setThemeSource"),
     resize: opts => require("ui:window", "ui.resize")
@@ -276,6 +291,7 @@ export function createContext(options: ContextOptions): Context {
     registry,
     host: hostApi,
     tab,
+    task,
     toast: (opts: ToastOptions) => require("toast", "toast").then(() => bindings.notifications.toast(opts)),
     notify: (opts: NotifyOptions) => require("notify", "notify").then(() => bindings.notifications.notify(opts)),
     alert: (opts: AlertOptions) => require("alert", "alert").then(() => bindings.notifications.alert(opts)),

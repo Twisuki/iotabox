@@ -14,6 +14,7 @@ export const CAPABILITIES = [
   "registry:self",
   "registry:all",
   "tab:control",
+  "task:control",
   "toast",
   "notify",
   "alert",
@@ -49,6 +50,7 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "registry:self": "查看自身实例",
   "registry:all": "查看全部插件",
   "tab:control": "控制标签页",
+  "task:control": "创建与更新任务",
   "toast": "弹出提示",
   "notify": "发送通知",
   "alert": "弹出确认框",
@@ -264,6 +266,35 @@ export interface ThemeSettings {
   primary: ThemePrimary
 }
 
+export interface TaskProgress {
+  /** 0 到 1, 省略表示不确定进度 */
+  value?: number
+  /** 进度旁的文字 */
+  label?: string
+}
+
+export interface TaskOptions {
+  title: string
+  detail?: string
+  progress?: TaskProgress
+  /** 用户点关闭时调用, 用于取消真实工作 */
+  onClose?: () => void | Promise<void>
+}
+
+export interface TaskHandle {
+  readonly id: string
+  setTitle: (title: string) => void
+  setDetail: (detail: string | null) => void
+  setProgress: (progress: TaskProgress | null) => void
+  finish: () => void
+  fail: (detail?: string) => void
+  remove: () => void
+}
+
+export interface TaskApi {
+  create: (options: TaskOptions) => Promise<TaskHandle>
+}
+
 export interface TabApi {
   setTitle: (title: string) => Promise<void>
   setBadge: (text: string | null) => Promise<void>
@@ -341,6 +372,8 @@ export interface SelfApi {
   readonly pluginId: string
   readonly args: unknown
   readonly signal: AbortSignal
+  /** 终止自身实例, 走 onStop */
+  stop: () => Promise<void>
   abort: (reason?: string) => Promise<void>
 }
 
@@ -390,6 +423,7 @@ export interface Context {
   readonly registry: RegistryApi
   readonly host: HostApi
   readonly tab: TabApi
+  readonly task: TaskApi
   readonly toast: (opts: ToastOptions) => Promise<ToastHandle>
   readonly notify: (opts: NotifyOptions) => Promise<NotifyHandle>
   readonly alert: (opts: AlertOptions) => Promise<boolean>

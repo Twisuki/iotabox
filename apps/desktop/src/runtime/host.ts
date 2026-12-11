@@ -20,6 +20,7 @@ import { createPluginLoader } from "./loader"
 import { pageOf } from "./pages"
 import { createPluginManager } from "./plugins"
 import { applySettings, loadSettings, updateSettings } from "./settings"
+import { createTask, releaseTasks } from "./tasks"
 
 const bridge = createBridge()
 
@@ -177,6 +178,9 @@ const notifications = {
 function createBindings(instanceId: string, controller: AbortController): ContextBindings {
   return {
     settings: { changed: applySettings },
+    task: {
+      create: options => createTask(instanceId, options),
+    },
     host: {
       setEnabled: setPluginEnabled,
       rescan: rescanPlugins,
@@ -291,6 +295,7 @@ host.subscribe((event) => {
   state.removeInstance(info.instanceId)
   state.removeTab(info.instanceId)
   guards.delete(info.instanceId)
+  releaseTasks(info.instanceId)
 })
 
 const pageContext: PageContext = {
