@@ -1,14 +1,8 @@
 import type { ReactNode } from "react"
-import { cx, Text } from "@iotabox/ui"
+import { colorClass, cx, Text } from "@iotabox/ui"
 import { useWorkbench } from "@/hooks/workbench"
+import { levelColor } from "@/runtime/status"
 import styles from "./toast-host.module.css"
-
-const levelClass: Record<string, string | undefined> = {
-  info: styles.info,
-  success: styles.success,
-  warn: styles.warn,
-  error: styles.error,
-}
 
 export function ToastHost(): ReactNode {
   const { toasts } = useWorkbench()
@@ -17,7 +11,7 @@ export function ToastHost(): ReactNode {
     <div className={styles.host}>
       {toasts.map(item => (
         <div key={item.id} className={styles.toast}>
-          <span className={cx(styles.dot, levelClass[item.level])} />
+          <span className={cx(styles.dot, colorClass[levelColor[item.level]])} />
           <span className={styles.body}>
             <Text>{item.title}</Text>
             {item.body === undefined

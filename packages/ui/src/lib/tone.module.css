@@ -6,18 +6,6 @@
   color: var(--iotabox-color-text-muted);
 }
 
-.toneAccent {
-  color: var(--iotabox-color-primary);
-}
-
-.toneSuccess {
-  color: var(--iotabox-color-green);
-}
-
-.toneWarn {
-  color: var(--iotabox-color-amber);
-}
-
-.toneDanger {
-  color: var(--iotabox-color-red);
+.toneDimmed {
+  color: var(--iotabox-color-text-dimmed);
 }

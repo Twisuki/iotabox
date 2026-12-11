@@ -5,7 +5,7 @@
   gap: var(--iotabox-space-2);
   border: var(--iotabox-border-width) solid transparent;
   border-radius: var(--iotabox-radius-md);
-  color: var(--iotabox-color-text);
+  color: var(--ui-hue-text);
   font-family: var(--iotabox-font-family);
   cursor: pointer;
   transition:
@@ -18,45 +18,47 @@
   opacity: var(--iotabox-opacity-disabled);
 }
 
-.buttonPrimary {
-  border-color: var(--iotabox-color-primary);
-  background: var(--iotabox-color-primary);
-  color: var(--iotabox-color-primary-on);
+.solid {
+  border-color: var(--ui-hue-edge);
+  background: var(--ui-hue);
+  color: var(--ui-hue-on);
 }
 
-.buttonPrimary:hover:not(:disabled) {
-  border-color: var(--iotabox-color-primary-hover);
-  background: var(--iotabox-color-primary-hover);
+.solid:hover:not(:disabled) {
+  background: var(--ui-hue-hover);
 }
 
-.buttonPrimary:active:not(:disabled) {
-  border-color: var(--iotabox-color-primary-active);
-  background: var(--iotabox-color-primary-active);
+.solid:active:not(:disabled) {
+  background: var(--ui-hue-active);
 }
 
-.buttonSecondary {
-  border-color: var(--iotabox-color-border);
-  background: var(--iotabox-color-surface);
+.soft {
+  background: var(--ui-hue-soft);
+  color: var(--ui-hue-text);
 }
 
-.buttonSecondary:hover:not(:disabled),
-.buttonGhost:hover:not(:disabled) {
-  background: var(--iotabox-color-hover);
+.soft:hover:not(:disabled) {
+  background: var(--ui-hue-border);
 }
 
-.buttonGhost {
+.soft:active:not(:disabled) {
+  background: var(--ui-hue-border);
+}
+
+.outline {
+  border-color: var(--ui-hue-border);
   background: transparent;
+  color: var(--ui-hue-text);
 }
 
-.buttonDanger {
-  border-color: var(--iotabox-color-red);
-  background: var(--iotabox-color-red);
-  color: var(--iotabox-color-red-on);
+.outline:hover:not(:disabled),
+.ghost:hover:not(:disabled) {
+  background: var(--ui-hue-soft);
 }
 
-.buttonDanger:hover:not(:disabled) {
-  border-color: var(--iotabox-color-red-hover);
-  background: var(--iotabox-color-red-hover);
+.ghost {
+  background: transparent;
+  color: var(--ui-hue-text);
 }
 
 .sizeSm {

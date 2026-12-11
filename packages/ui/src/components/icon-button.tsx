@@ -1,22 +1,25 @@
 import type { ReactNode } from "react"
+import type { ColorName } from "../lib/color"
+import { colorClass } from "../lib/color"
 import { cx } from "../lib/cx"
 import styles from "./icon-button.module.css"
 
 const variantClass = {
-  primary: styles.iconPrimary,
-  secondary: styles.iconSecondary,
-  ghost: styles.iconGhost,
-  danger: styles.iconDanger,
+  solid: styles.solid,
+  soft: styles.soft,
+  outline: styles.outline,
+  ghost: styles.ghost,
 }
 
 const sizeClass = {
-  sm: styles.iconSm,
-  md: styles.iconMd,
+  sm: styles.sizeSm,
+  md: styles.sizeMd,
 }
 
 export interface IconButtonProps {
   label: string
   variant?: keyof typeof variantClass
+  color?: ColorName
   size?: keyof typeof sizeClass
   active?: boolean
   disabled?: boolean
@@ -26,10 +29,17 @@ export interface IconButtonProps {
   children?: ReactNode
 }
 
-export function IconButton({ label, variant = "ghost", size = "md", active, disabled, badge, onClick, className, children }: Readonly<IconButtonProps>): ReactNode {
+export function IconButton({ label, variant = "ghost", color = "neutral", size = "md", active, disabled, badge, onClick, className, children }: Readonly<IconButtonProps>): ReactNode {
   return (
     <button
-      className={cx(styles.iconButton, variantClass[variant], sizeClass[size], active === true && styles.iconActive, className)}
+      className={cx(
+        styles.iconButton,
+        variantClass[variant],
+        colorClass[color],
+        sizeClass[size],
+        active === true && styles.active,
+        className,
+      )}
       type="button"
       aria-label={label}
       title={label}
@@ -39,7 +49,7 @@ export function IconButton({ label, variant = "ghost", size = "md", active, disa
       {children}
       {badge === undefined || badge <= 0
         ? null
-        : <span className={styles.iconBadge}>{badge}</span>}
+        : <span className={styles.badge}>{badge}</span>}
     </button>
   )
 }

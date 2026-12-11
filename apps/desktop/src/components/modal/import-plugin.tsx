@@ -44,7 +44,7 @@ export function ImportPluginDialog(): ReactNode {
         <>
           <Button onClick={cancel} disabled={busy}>取消</Button>
           <Button
-            variant="primary"
+            color="primary"
             disabled={!selected}
             loading={busy}
             onClick={() => {

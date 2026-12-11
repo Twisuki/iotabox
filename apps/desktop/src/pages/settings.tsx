@@ -338,7 +338,7 @@ function AboutPage({ info, onOpenPath, onQuit }: Readonly<{
 
       <Panel title="操作">
         <Flex justify="end">
-          <Button variant="danger" onClick={onQuit}>退出工具箱</Button>
+          <Button color="red" onClick={onQuit}>退出工具箱</Button>
         </Flex>
       </Panel>
     </Flex>

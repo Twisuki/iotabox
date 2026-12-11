@@ -1,0 +1,95 @@
+.primary {
+  --ui-hue: var(--iotabox-color-primary);
+  --ui-hue-hover: var(--iotabox-color-primary-hover);
+  --ui-hue-active: var(--iotabox-color-primary-active);
+  --ui-hue-on: var(--iotabox-color-primary-on);
+  --ui-hue-soft: var(--iotabox-color-primary-soft);
+  --ui-hue-border: var(--iotabox-color-primary-border);
+  --ui-hue-text: var(--iotabox-color-primary-text);
+  --ui-hue-strong: var(--iotabox-color-primary-text);
+  --ui-hue-edge: var(--iotabox-color-primary);
+}
+
+.red {
+  --ui-hue: var(--iotabox-color-red);
+  --ui-hue-hover: var(--iotabox-color-red-hover);
+  --ui-hue-active: var(--iotabox-color-red-active);
+  --ui-hue-on: var(--iotabox-color-red-on);
+  --ui-hue-soft: var(--iotabox-color-red-soft);
+  --ui-hue-border: var(--iotabox-color-red-border);
+  --ui-hue-text: var(--iotabox-color-red-text);
+  --ui-hue-strong: var(--iotabox-color-red-text);
+  --ui-hue-edge: var(--iotabox-color-red);
+}
+
+.amber {
+  --ui-hue: var(--iotabox-color-amber);
+  --ui-hue-hover: var(--iotabox-color-amber-hover);
+  --ui-hue-active: var(--iotabox-color-amber-active);
+  --ui-hue-on: var(--iotabox-color-amber-on);
+  --ui-hue-soft: var(--iotabox-color-amber-soft);
+  --ui-hue-border: var(--iotabox-color-amber-border);
+  --ui-hue-text: var(--iotabox-color-amber-text);
+  --ui-hue-strong: var(--iotabox-color-amber-text);
+  --ui-hue-edge: var(--iotabox-color-amber);
+}
+
+.green {
+  --ui-hue: var(--iotabox-color-green);
+  --ui-hue-hover: var(--iotabox-color-green-hover);
+  --ui-hue-active: var(--iotabox-color-green-active);
+  --ui-hue-on: var(--iotabox-color-green-on);
+  --ui-hue-soft: var(--iotabox-color-green-soft);
+  --ui-hue-border: var(--iotabox-color-green-border);
+  --ui-hue-text: var(--iotabox-color-green-text);
+  --ui-hue-strong: var(--iotabox-color-green-text);
+  --ui-hue-edge: var(--iotabox-color-green);
+}
+
+.teal {
+  --ui-hue: var(--iotabox-color-teal);
+  --ui-hue-hover: var(--iotabox-color-teal-hover);
+  --ui-hue-active: var(--iotabox-color-teal-active);
+  --ui-hue-on: var(--iotabox-color-teal-on);
+  --ui-hue-soft: var(--iotabox-color-teal-soft);
+  --ui-hue-border: var(--iotabox-color-teal-border);
+  --ui-hue-text: var(--iotabox-color-teal-text);
+  --ui-hue-strong: var(--iotabox-color-teal-text);
+  --ui-hue-edge: var(--iotabox-color-teal);
+}
+
+.blue {
+  --ui-hue: var(--iotabox-color-blue);
+  --ui-hue-hover: var(--iotabox-color-blue-hover);
+  --ui-hue-active: var(--iotabox-color-blue-active);
+  --ui-hue-on: var(--iotabox-color-blue-on);
+  --ui-hue-soft: var(--iotabox-color-blue-soft);
+  --ui-hue-border: var(--iotabox-color-blue-border);
+  --ui-hue-text: var(--iotabox-color-blue-text);
+  --ui-hue-strong: var(--iotabox-color-blue-text);
+  --ui-hue-edge: var(--iotabox-color-blue);
+}
+
+.violet {
+  --ui-hue: var(--iotabox-color-violet);
+  --ui-hue-hover: var(--iotabox-color-violet-hover);
+  --ui-hue-active: var(--iotabox-color-violet-active);
+  --ui-hue-on: var(--iotabox-color-violet-on);
+  --ui-hue-soft: var(--iotabox-color-violet-soft);
+  --ui-hue-border: var(--iotabox-color-violet-border);
+  --ui-hue-text: var(--iotabox-color-violet-text);
+  --ui-hue-strong: var(--iotabox-color-violet-text);
+  --ui-hue-edge: var(--iotabox-color-violet);
+}
+
+.neutral {
+  --ui-hue: var(--iotabox-color-surface);
+  --ui-hue-hover: var(--iotabox-color-hover);
+  --ui-hue-active: var(--iotabox-color-hover);
+  --ui-hue-on: var(--iotabox-color-text);
+  --ui-hue-soft: var(--iotabox-color-hover);
+  --ui-hue-border: var(--iotabox-color-border);
+  --ui-hue-text: var(--iotabox-color-text);
+  --ui-hue-strong: var(--iotabox-color-text);
+  --ui-hue-edge: var(--iotabox-color-border);
+}

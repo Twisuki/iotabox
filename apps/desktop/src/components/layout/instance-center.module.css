@@ -20,7 +20,7 @@
   width: var(--iotabox-status-dot-size);
   height: var(--iotabox-status-dot-size);
   border-radius: var(--iotabox-radius-full);
-  background: var(--iotabox-color-text-muted);
+  background: var(--ui-hue, var(--iotabox-color-text-muted));
 }
 
 .bell {
@@ -31,20 +31,4 @@
 .chevron {
   flex-shrink: 0;
   color: var(--iotabox-color-text-muted);
-}
-
-.running {
-  background: var(--iotabox-color-green);
-}
-
-.starting {
-  background: var(--iotabox-color-primary);
-}
-
-.stopping {
-  background: var(--iotabox-color-amber);
-}
-
-.failed {
-  background: var(--iotabox-color-red);
 }

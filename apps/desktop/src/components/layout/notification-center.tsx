@@ -1,16 +1,10 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { cx, Empty, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
+import { colorClass, cx, Empty, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { useWorkbench } from "@/hooks/workbench"
+import { levelColor } from "@/runtime/status"
 import styles from "./notification-center.module.css"
-
-const levelClass: Record<string, string | undefined> = {
-  info: styles.info,
-  success: styles.success,
-  warn: styles.warn,
-  error: styles.error,
-}
 
 export function NotificationCenter(): ReactNode {
   const { notifications, dismiss } = useWorkbench()
@@ -28,7 +22,7 @@ export function NotificationCenter(): ReactNode {
           <Icon name="shell.notifications" className={styles.bell} />
           {latest === undefined
             ? null
-            : <span className={cx(styles.dot, levelClass[latest.level])} />}
+            : <span className={cx(styles.dot, colorClass[levelColor[latest.level]])} />}
           <Text
             size="sm"
             tone={latest === undefined
@@ -49,7 +43,7 @@ export function NotificationCenter(): ReactNode {
               {notifications.map(item => (
                 <ListItem
                   key={item.id}
-                  icon={<span className={cx(styles.dot, levelClass[item.level])} />}
+                  icon={<span className={cx(styles.dot, colorClass[levelColor[item.level]])} />}
                   title={item.title}
                   description={item.body}
                   actions={(

@@ -126,7 +126,7 @@ function GroupSection({ view, groups, locked, onLaunch, onAssign, onMove, onRena
                   <Flex align="center" gap={2}>
                     <Heading level={2} truncate>{view.name}</Heading>
                     {view.default
-                      ? <Badge tone="muted">默认</Badge>
+                      ? <Badge color="neutral">默认</Badge>
                       : null}
                   </Flex>
                 )}
@@ -177,7 +177,7 @@ function GroupSection({ view, groups, locked, onLaunch, onAssign, onMove, onRena
                           ? null
                           : (
                               <ListItem
-                                title={<Text tone="danger">删除分组</Text>}
+                                title={<Text color="red">删除分组</Text>}
                                 onClick={() => {
                                   setMenuOpen(false)
                                   if (group !== null)

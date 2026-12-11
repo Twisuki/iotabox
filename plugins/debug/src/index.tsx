@@ -171,7 +171,7 @@ export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
 
           <Flex justify="end" gap={2}>
             <Button onClick={() => void invokeLauncher()}>无参数唤起</Button>
-            <Button variant="primary" onClick={() => void invokeLauncher(buildPayload())}>
+            <Button color="primary" onClick={() => void invokeLauncher(buildPayload())}>
               唤起 launcher
             </Button>
           </Flex>
@@ -180,7 +180,7 @@ export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
 
       <Panel title="操作">
         <Flex gap={2} wrap>
-          <Button variant="primary" onClick={bump}>
+          <Button color="primary" onClick={bump}>
             计数 +1 (
             {count}
             )
@@ -191,7 +191,7 @@ export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
           <Button onClick={() => void ctx.notify({ level: "warn", title: "这是一条通知", body: "会留在顶栏的通知列表里" })}>
             Notify
           </Button>
-          <Button variant="danger" onClick={() => void ctx.alert({ title: "确认操作", body: "这是窗口级模态", danger: true })}>
+          <Button color="red" onClick={() => void ctx.alert({ title: "确认操作", body: "这是窗口级模态", danger: true })}>
             Alert
           </Button>
         </Flex>

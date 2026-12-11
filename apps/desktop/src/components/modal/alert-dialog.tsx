@@ -20,7 +20,7 @@ export function AlertDialog(): ReactNode {
         <>
           <Button onClick={() => resolveAlert(alert.id, false)}>{alert.cancelText}</Button>
           <Button
-            variant={alert.danger ? "danger" : "primary"}
+            color={alert.danger ? "red" : "primary"}
             onClick={() => resolveAlert(alert.id, true)}
           >
             {alert.confirmText}

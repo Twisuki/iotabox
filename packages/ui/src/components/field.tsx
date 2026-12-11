@@ -17,9 +17,6 @@ export function Field({ label, hint, error, required, htmlFor, className, childr
   const message = error === undefined
     ? hint
     : error
-  const tone = error === undefined
-    ? "muted"
-    : "danger"
 
   return (
     <div className={cx(styles.field, className)}>
@@ -36,7 +33,17 @@ export function Field({ label, hint, error, required, htmlFor, className, childr
       {children}
       {message === undefined
         ? null
-        : <Text size="sm" tone={tone}>{message}</Text>}
+        : (
+            <Text
+              size="sm"
+              tone="muted"
+              color={error === undefined
+                ? undefined
+                : "red"}
+            >
+              {message}
+            </Text>
+          )}
     </div>
   )
 }

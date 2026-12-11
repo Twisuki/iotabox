@@ -49,7 +49,7 @@ export function PluginCenter(): ReactNode {
                     </IconButton>
                   )
                 : null}
-              <IconButton label="移除" size="sm" variant="danger" onClick={() => void remove(plugin)}>
+              <IconButton label="移除" size="sm" color="red" onClick={() => void remove(plugin)}>
                 <Icon name="action.trash" />
               </IconButton>
             </Flex>

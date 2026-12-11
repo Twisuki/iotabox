@@ -1,16 +1,10 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { cx, Empty, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
+import { colorClass, cx, Empty, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { useWorkbench } from "@/hooks/workbench"
+import { instanceColor } from "@/runtime/status"
 import styles from "./instance-center.module.css"
-
-const stateClass: Record<string, string | undefined> = {
-  running: styles.running,
-  starting: styles.starting,
-  stopping: styles.stopping,
-  failed: styles.failed,
-}
 
 export function InstanceCenter(): ReactNode {
   const { instances, activeTabId, plugins, close } = useWorkbench()
@@ -33,7 +27,7 @@ export function InstanceCenter(): ReactNode {
           <Icon name="shell.instances" className={styles.bell} />
           {current === undefined
             ? null
-            : <span className={cx(styles.state, stateClass[current.state])} />}
+            : <span className={cx(styles.state, colorClass[instanceColor[current.state]])} />}
           <Text
             size="sm"
             tone={current === undefined
@@ -56,7 +50,7 @@ export function InstanceCenter(): ReactNode {
               {instances.map(item => (
                 <ListItem
                   key={item.instanceId}
-                  icon={<span className={cx(styles.state, stateClass[item.state] ?? styles.starting)} />}
+                  icon={<span className={cx(styles.state, colorClass[instanceColor[item.state]])} />}
                   title={nameOf(item.pluginId)}
                   actions={(
                     <IconButton label="关闭实例" size="sm" onClick={() => close(item.instanceId)}>

@@ -1,13 +1,15 @@
 import type { ReactNode } from "react"
+import type { ColorName } from "../lib/color"
+import { colorClass } from "../lib/color"
 import { cx } from "../lib/cx"
 import styles from "./button.module.css"
 import { Spinner } from "./spinner"
 
 const variantClass = {
-  primary: styles.buttonPrimary,
-  secondary: styles.buttonSecondary,
-  ghost: styles.buttonGhost,
-  danger: styles.buttonDanger,
+  solid: styles.solid,
+  soft: styles.soft,
+  outline: styles.outline,
+  ghost: styles.ghost,
 }
 
 const sizeClass = {
@@ -18,6 +20,7 @@ const sizeClass = {
 
 export interface ButtonProps {
   variant?: keyof typeof variantClass
+  color?: ColorName
   size?: keyof typeof sizeClass
   icon?: ReactNode
   disabled?: boolean
@@ -27,7 +30,7 @@ export interface ButtonProps {
   children?: ReactNode
 }
 
-export function Button({ variant = "secondary", size = "md", icon, disabled, loading, onClick, className, children }: Readonly<ButtonProps>): ReactNode {
+export function Button({ variant = "solid", color = "neutral", size = "md", icon, disabled, loading, onClick, className, children }: Readonly<ButtonProps>): ReactNode {
   let leading: ReactNode = null
   if (loading === true)
     leading = <Spinner size="sm" />
@@ -36,7 +39,7 @@ export function Button({ variant = "secondary", size = "md", icon, disabled, loa
 
   return (
     <button
-      className={cx(styles.button, variantClass[variant], sizeClass[size], className)}
+      className={cx(styles.button, variantClass[variant], colorClass[color], sizeClass[size], className)}
       type="button"
       disabled={disabled === true || loading === true}
       onClick={onClick}

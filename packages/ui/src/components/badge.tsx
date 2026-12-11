@@ -1,7 +1,7 @@
-import type { CSSProperties, ReactNode } from "react"
-import type { Tone } from "../lib/tone"
+import type { ReactNode } from "react"
+import type { ColorName } from "../lib/color"
+import { colorClass } from "../lib/color"
 import { cx } from "../lib/cx"
-import { toneOnVariable, toneVariable } from "../lib/tone"
 import styles from "./badge.module.css"
 
 const variantClass = {
@@ -12,19 +12,14 @@ const variantClass = {
 
 export interface BadgeProps {
   variant?: keyof typeof variantClass
-  tone?: Tone
+  color?: ColorName
   className?: string
   children?: ReactNode
 }
 
-export function Badge({ variant = "soft", tone = "default", className, children }: Readonly<BadgeProps>): ReactNode {
-  const style = {
-    "--badge-tone": toneVariable[tone],
-    "--badge-on": toneOnVariable[tone],
-  } as CSSProperties
-
+export function Badge({ variant = "soft", color = "neutral", className, children }: Readonly<BadgeProps>): ReactNode {
   return (
-    <span className={cx(styles.badge, variantClass[variant], className)} style={style}>
+    <span className={cx(styles.badge, variantClass[variant], colorClass[color], className)}>
       {children}
     </span>
   )

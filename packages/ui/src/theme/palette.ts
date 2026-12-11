@@ -25,7 +25,7 @@ export interface HueSlots {
 }
 
 /** 固定色相的 hue, 与设计文档一致 */
-export const HUES = {
+export const FIXED_HUES = {
   red: 25,
   amber: 75,
   green: 150,
@@ -34,9 +34,9 @@ export const HUES = {
   violet: 300,
 } as const
 
-export type HueName = keyof typeof HUES
+export type FixedHueName = keyof typeof FIXED_HUES
 
-export type Palette = Record<"primary" | HueName, HueSlots>
+export type Palette = Record<"primary" | FixedHueName, HueSlots>
 
 export interface PaletteOptions {
   mode: ColorMode
@@ -266,7 +266,7 @@ export function createPalette(options: PaletteOptions): Palette {
     parseHex(backgrounds.surface),
   ]
 
-  const entries = Object.entries(HUES).map(([name, hue]) => [
+  const entries = Object.entries(FIXED_HUES).map(([name, hue]) => [
     name,
     createHueSlots(hue, mode, cap, parsed),
   ] as const)

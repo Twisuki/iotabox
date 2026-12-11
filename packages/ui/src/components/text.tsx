@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
+import type { ColorName } from "../lib/color"
 import type { Tone } from "../lib/tone"
+import { colorClass } from "../lib/color"
 import { cx } from "../lib/cx"
 import { toneClass } from "../lib/tone"
 import styles from "./text.module.css"
@@ -13,6 +15,7 @@ const sizeClass = {
 export interface TextProps {
   size?: keyof typeof sizeClass
   tone?: Tone
+  color?: ColorName
   mono?: boolean
   strong?: boolean
   truncate?: boolean
@@ -20,13 +23,15 @@ export interface TextProps {
   children?: ReactNode
 }
 
-export function Text({ size = "md", tone = "default", mono, strong, truncate, className, children }: Readonly<TextProps>): ReactNode {
+export function Text({ size = "md", tone = "default", color, mono, strong, truncate, className, children }: Readonly<TextProps>): ReactNode {
   return (
     <span
       className={cx(
         styles.text,
         sizeClass[size],
-        toneClass[tone],
+        color === undefined
+          ? toneClass[tone]
+          : cx(colorClass[color], styles.color),
         mono === true && styles.mono,
         strong === true && styles.strong,
         truncate === true && styles.truncate,
