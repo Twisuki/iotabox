@@ -16,28 +16,37 @@ function primaryTask(tasks: TaskView[]): TaskView | undefined {
 
 function TaskRow({ task }: Readonly<{ task: TaskView }>): ReactNode {
   const progress = task.progress
-  const progressText = progress === null
-    ? undefined
-    : (progress.label ?? task.detail ?? undefined)
+  const label = progress?.label
 
   return (
     <ListItem
       revealActions
+      titleWidth="calc(var(--iotabox-space-unit) * 30)"
       icon={<span className={cx(styles.state, colorClass[taskPhaseColor[task.phase]])} />}
-      title={task.title}
-      description={progress === null
-        ? (task.detail ?? undefined)
-        : undefined}
-      side={progress === null
-        ? undefined
-        : (
-            <div className={styles.progress}>
-              {progressText === undefined
-                ? null
-                : <Text size="sm" tone="muted" truncate className={styles.progressText}>{progressText}</Text>}
-              <Progress value={progress.value} />
-            </div>
-          )}
+      title={<span title={task.title}>{task.title}</span>}
+      side={(
+        <div className={styles.progress}>
+          {task.detail === null && label === undefined
+            ? null
+            : (
+                <div className={styles.progressLine}>
+                  {task.detail === null
+                    ? null
+                    : (
+                        <Text size="sm" tone="muted" truncate className={styles.progressText} title={task.detail}>
+                          {task.detail}
+                        </Text>
+                      )}
+                  {label === undefined
+                    ? null
+                    : <Text size="sm" tone="muted" className={styles.progressLabel}>{label}</Text>}
+                </div>
+              )}
+          {progress === null
+            ? null
+            : <Progress value={progress.value} />}
+        </div>
+      )}
       actions={(
         <IconButton
           label="关闭任务"
@@ -63,7 +72,7 @@ export function TaskCenter(): ReactNode {
       open={open}
       onOpenChange={setOpen}
       align="end"
-      width={360}
+      width={440}
       trigger={(
         <div className={styles.summary}>
           <Icon name="shell.instances" className={styles.icon} />

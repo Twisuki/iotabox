@@ -7,7 +7,8 @@ export interface ListItemProps {
   icon?: ReactNode
   title: ReactNode
   description?: ReactNode
-  extra?: ReactNode
+  /** 标题列固定宽度, 用于让右侧附加区域对齐 */
+  titleWidth?: number | string
   /** 标题右侧的附加区域, 例如进度块 */
   side?: ReactNode
   actions?: ReactNode
@@ -17,20 +18,27 @@ export interface ListItemProps {
   className?: string
 }
 
-export function ListItem({ icon, title, description, extra, side, actions, revealActions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
+export function ListItem({ icon, title, description, titleWidth, side, actions, revealActions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
   const content = (
     <>
       {icon === undefined
         ? null
         : <span className={styles.icon}>{icon}</span>}
-      <span className={styles.text}>
+      <span
+        className={styles.text}
+        style={titleWidth === undefined
+          ? undefined
+          : {
+              flex: "0 0 auto",
+              width: typeof titleWidth === "number"
+                ? `${titleWidth}px`
+                : titleWidth,
+            }}
+      >
         <Text truncate>{title}</Text>
         {description === undefined
           ? null
           : <Text size="sm" tone="muted" truncate>{description}</Text>}
-        {extra === undefined
-          ? null
-          : extra}
       </span>
       {side === undefined
         ? null

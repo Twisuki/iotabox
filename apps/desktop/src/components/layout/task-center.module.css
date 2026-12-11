@@ -44,11 +44,27 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
+  justify-content: center;
   gap: var(--iotabox-space-1);
   min-width: 0;
 }
 
-.progress .progressText {
+.progress .progressLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--iotabox-space-2);
+  min-width: 0;
+}
+
+.progressText {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--iotabox-font-size-xs);
+}
+
+.progressLabel {
+  flex-shrink: 0;
   font-size: var(--iotabox-font-size-xs);
 }
 

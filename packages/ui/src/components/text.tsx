@@ -19,13 +19,16 @@ export interface TextProps {
   mono?: boolean
   strong?: boolean
   truncate?: boolean
+  /** 原生 title, 截断时用于展示全文 */
+  title?: string
   className?: string
   children?: ReactNode
 }
 
-export function Text({ size = "md", tone = "default", color, mono, strong, truncate, className, children }: Readonly<TextProps>): ReactNode {
+export function Text({ size = "md", tone = "default", color, mono, strong, truncate, title, className, children }: Readonly<TextProps>): ReactNode {
   return (
     <span
+      title={title}
       className={cx(
         styles.text,
         sizeClass[size],
