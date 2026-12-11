@@ -24,7 +24,7 @@ button {
 }
 
 :focus-visible {
-  outline: var(--iotabox-focus-ring-width) solid var(--iotabox-color-primary);
+  outline: var(--iotabox-focus-ring-width) solid var(--iotabox-color-primary-text);
   outline-offset: var(--iotabox-focus-ring-offset);
 }
 

@@ -11,7 +11,7 @@
   --iotabox-color-border-strong: #3a4150;
   --iotabox-color-text: #e6e8ec;
   --iotabox-color-text-muted: #8b93a1;
-  --iotabox-color-text-dimmed: #8b93a1;
+  --iotabox-color-text-dimmed: #6b7482;
   --iotabox-color-inverse-bg: #e6e8ec;
   --iotabox-color-inverse-text: #0f1115;
 
@@ -88,7 +88,7 @@
 
   --iotabox-radius-sm: calc(var(--iotabox-space-unit) * 1);
   --iotabox-radius-md: calc(var(--iotabox-space-unit) * 1.5);
-  --iotabox-radius-lg: calc(var(--iotabox-space-unit) * 2.5);
+  --iotabox-radius-lg: calc(var(--iotabox-space-unit) * 2);
   --iotabox-radius-full: 9999px;
   --iotabox-border-width: 1px;
 
@@ -108,16 +108,16 @@
   --iotabox-icon-stroke: 1.75;
   --iotabox-status-dot-size: calc(var(--iotabox-space-unit) * 1.5);
 
-  --iotabox-control-height-sm: calc(var(--iotabox-space-unit) * 6.5);
+  --iotabox-control-height-sm: calc(var(--iotabox-space-unit) * 7);
   --iotabox-control-height-md: calc(var(--iotabox-space-unit) * 8);
-  --iotabox-control-height-lg: calc(var(--iotabox-space-unit) * 9.5);
+  --iotabox-control-height-lg: calc(var(--iotabox-space-unit) * 9);
 
   --iotabox-focus-ring-width: 2px;
   --iotabox-focus-ring-offset: 1px;
 
   --iotabox-duration-fast: 120ms;
   --iotabox-duration-normal: 180ms;
-  --iotabox-duration-slow: 640ms;
+  --iotabox-duration-slow: 600ms;
   --iotabox-ease: ease;
 
   --iotabox-opacity-disabled: 0.6;
@@ -140,7 +140,7 @@
   --iotabox-color-border-strong: #c3c9d4;
   --iotabox-color-text: #1c2028;
   --iotabox-color-text-muted: #626b7a;
-  --iotabox-color-text-dimmed: #626b7a;
+  --iotabox-color-text-dimmed: #8a92a0;
   --iotabox-color-inverse-bg: #1c2028;
   --iotabox-color-inverse-text: #f6f7f9;
 
