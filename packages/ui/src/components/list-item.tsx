@@ -9,6 +9,8 @@ export interface ListItemProps {
   description?: ReactNode
   /** 标题列固定宽度, 用于让右侧附加区域对齐 */
   titleWidth?: number | string
+  /** 原生 title, 内容被截断时用于展示全文 */
+  tooltip?: string
   /** 标题右侧的附加区域, 例如进度块 */
   side?: ReactNode
   actions?: ReactNode
@@ -18,7 +20,7 @@ export interface ListItemProps {
   className?: string
 }
 
-export function ListItem({ icon, title, description, titleWidth, side, actions, revealActions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
+export function ListItem({ icon, title, description, titleWidth, tooltip, side, actions, revealActions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
   const content = (
     <>
       {icon === undefined
@@ -49,9 +51,9 @@ export function ListItem({ icon, title, description, titleWidth, side, actions, 
   return (
     <li className={cx(styles.item, selected === true && styles.selected, onClick !== undefined && styles.interactive, revealActions === true && styles.reveal, className)}>
       {onClick === undefined
-        ? <div className={styles.main}>{content}</div>
+        ? <div className={styles.main} title={tooltip}>{content}</div>
         : (
-            <button className={styles.main} type="button" onClick={onClick}>
+            <button className={styles.main} type="button" title={tooltip} onClick={onClick}>
               {content}
             </button>
           )}

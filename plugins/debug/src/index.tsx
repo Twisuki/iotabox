@@ -3,6 +3,16 @@ import type { ReactNode } from "react"
 import { Button, Field, Flex, Heading, Input, List, ListItem, Panel, Text, TextArea } from "@iotabox/ui"
 import { useEffect, useState } from "react"
 
+const LONG_NOTIFY_BODY = [
+  "这是一条用于检查通知列表截断与详情弹窗的长文本.",
+  "",
+  "第一段: 通知列表把标题与正文各截断为一行, 悬停可以看到完整内容, 点击条目会打开详情弹窗.",
+  "第二段: 详情弹窗按原始换行展示, 内容超过高度时在弹窗内滚动, 不撑破窗口.",
+  `第三段: 这段文字重复若干次以制造足够长的内容. ${"内容填充 ".repeat(40)}`,
+  "",
+  "结尾: 如果你能在弹窗里看到这句话, 说明弹窗与滚动都正常.",
+].join("\n")
+
 const TASK_TOTAL = 5000
 const TASK_STEP = 100
 
@@ -277,6 +287,9 @@ export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
           </Button>
           <Button onClick={() => void ctx.notify({ level: "warn", title: "这是一条通知", body: "会留在顶栏的通知列表里" })}>
             Notify
+          </Button>
+          <Button onClick={() => void ctx.notify({ level: "info", title: "长文本通知示例", body: LONG_NOTIFY_BODY })}>
+            长通知
           </Button>
           <Button color="red" onClick={() => void ctx.alert({ title: "确认操作", body: "这是窗口级模态", danger: true })}>
             Alert
