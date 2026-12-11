@@ -1,11 +1,14 @@
 .workbench {
-  --sidebar-width: var(--iotabox-tabbar-width);
+  --topbar-height: calc(var(--iotabox-space-unit) * 10);
+  --tabbar-width: calc(var(--iotabox-space-unit) * 50);
+  --tabbar-width-collapsed: calc(var(--iotabox-space-unit) * 13);
+  --sidebar-width: var(--tabbar-width);
 
   display: grid;
   grid-template-areas:
     "top top"
     "tabs content";
-  grid-template-rows: var(--iotabox-topbar-height) 1fr;
+  grid-template-rows: var(--topbar-height) 1fr;
   grid-template-columns: var(--sidebar-width) 1fr;
   height: 100%;
   overflow: hidden;
@@ -13,7 +16,7 @@
 }
 
 .collapsed {
-  --sidebar-width: var(--iotabox-tabbar-width-collapsed);
+  --sidebar-width: var(--tabbar-width-collapsed);
 }
 
 .top {

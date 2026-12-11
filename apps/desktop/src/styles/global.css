@@ -24,8 +24,8 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--iotabox-color-focus);
-  outline-offset: 1px;
+  outline: var(--iotabox-focus-ring-width) solid var(--iotabox-color-focus);
+  outline-offset: var(--iotabox-focus-ring-offset);
 }
 
 svg.tabler-icon {

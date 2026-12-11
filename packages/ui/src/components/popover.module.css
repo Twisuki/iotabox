@@ -11,14 +11,17 @@
 }
 
 .popoverPanel {
+  --popover-min-width: calc(var(--iotabox-space-unit) * 60);
+  --popover-max-height: 60vh;
+
   position: fixed;
   top: 0;
   left: 0;
   z-index: var(--iotabox-z-popover);
   display: flex;
   flex-direction: column;
-  min-width: var(--iotabox-popover-min-width);
-  max-height: var(--iotabox-popover-max-height);
+  min-width: var(--popover-min-width);
+  max-height: var(--popover-max-height);
   overflow: auto;
   padding: var(--iotabox-space-2);
   border: var(--iotabox-border-width) solid var(--iotabox-color-border);

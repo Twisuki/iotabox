@@ -23,42 +23,46 @@
   --iotabox-shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
   --iotabox-shadow-md: 0 8px 24px rgb(0 0 0 / 35%);
 
-  --iotabox-space-1: 4px;
-  --iotabox-space-2: 8px;
-  --iotabox-space-3: 12px;
-  --iotabox-space-4: 16px;
-  --iotabox-space-5: 24px;
-  --iotabox-space-6: 32px;
-  --iotabox-space-7: 40px;
-  --iotabox-space-8: 48px;
-  --iotabox-space-9: 64px;
+  --iotabox-space-unit: 0.25rem;
 
-  --iotabox-radius-sm: 4px;
-  --iotabox-radius-md: 6px;
-  --iotabox-radius-lg: 10px;
-  --iotabox-radius-full: 999px;
+  --iotabox-space-1: calc(var(--iotabox-space-unit) * 1);
+  --iotabox-space-2: calc(var(--iotabox-space-unit) * 2);
+  --iotabox-space-3: calc(var(--iotabox-space-unit) * 3);
+  --iotabox-space-4: calc(var(--iotabox-space-unit) * 4);
+  --iotabox-space-5: calc(var(--iotabox-space-unit) * 6);
+  --iotabox-space-6: calc(var(--iotabox-space-unit) * 8);
+  --iotabox-space-7: calc(var(--iotabox-space-unit) * 10);
+  --iotabox-space-8: calc(var(--iotabox-space-unit) * 12);
+  --iotabox-space-9: calc(var(--iotabox-space-unit) * 16);
+
+  --iotabox-radius-sm: calc(var(--iotabox-space-unit) * 1);
+  --iotabox-radius-md: calc(var(--iotabox-space-unit) * 1.5);
+  --iotabox-radius-lg: calc(var(--iotabox-space-unit) * 2.5);
+  --iotabox-radius-full: 9999px;
   --iotabox-border-width: 1px;
 
   --iotabox-font-family: system-ui, "Segoe UI", sans-serif;
   --iotabox-font-mono: ui-monospace, "Cascadia Mono", monospace;
-  --iotabox-font-size-xs: 11px;
-  --iotabox-font-size-sm: 12px;
-  --iotabox-font-size-md: 14px;
-  --iotabox-font-size-lg: 18px;
-  --iotabox-font-size-xl: 22px;
-  --iotabox-font-weight-normal: 400;
+  --iotabox-font-size-xs: 0.6875rem;
+  --iotabox-font-size-sm: 0.75rem;
+  --iotabox-font-size-md: 0.875rem;
+  --iotabox-font-size-lg: 1.125rem;
+  --iotabox-font-size-xl: 1.375rem;
   --iotabox-font-weight-medium: 500;
   --iotabox-font-weight-bold: 600;
   --iotabox-line-height: 1.6;
   --iotabox-line-height-tight: 1.3;
 
-  --iotabox-icon-size: 1.5rem;
+  --iotabox-icon-size: calc(var(--iotabox-space-unit) * 6);
   --iotabox-icon-stroke: 1.75;
-  --iotabox-status-dot-size: 6px;
+  --iotabox-status-dot-size: calc(var(--iotabox-space-unit) * 1.5);
 
-  --iotabox-control-height-sm: 26px;
-  --iotabox-control-height-md: 32px;
-  --iotabox-control-height-lg: 38px;
+  --iotabox-control-height-sm: calc(var(--iotabox-space-unit) * 6.5);
+  --iotabox-control-height-md: calc(var(--iotabox-space-unit) * 8);
+  --iotabox-control-height-lg: calc(var(--iotabox-space-unit) * 9.5);
+
+  --iotabox-focus-ring-width: 2px;
+  --iotabox-focus-ring-offset: 1px;
 
   --iotabox-duration-fast: 120ms;
   --iotabox-duration-normal: 180ms;
@@ -70,13 +74,6 @@
   --iotabox-z-popover: 40;
   --iotabox-z-modal: 50;
   --iotabox-z-toast: 60;
-
-  --iotabox-popover-min-width: 240px;
-  --iotabox-popover-max-height: 60vh;
-
-  --iotabox-topbar-height: 40px;
-  --iotabox-tabbar-width: 200px;
-  --iotabox-tabbar-width-collapsed: 52px;
 }
 
 [data-theme="light"] {
