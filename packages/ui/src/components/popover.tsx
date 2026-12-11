@@ -34,9 +34,17 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, chi
       onOpenChange(false)
     }
 
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape")
+        onOpenChange(false)
+    }
+
     document.addEventListener("pointerdown", onPointerDown)
+    document.addEventListener("keydown", onKeyDown)
+
     return () => {
       document.removeEventListener("pointerdown", onPointerDown)
+      document.removeEventListener("keydown", onKeyDown)
     }
   }, [open, onOpenChange])
 
