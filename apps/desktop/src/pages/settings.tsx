@@ -446,7 +446,7 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
       <Flex gap={4} align="start" wrap>
         <Box width={160}>
           <Panel padding={2}>
-            <List>
+            <List gap={1}>
               {PAGES.map(item => (
                 <ListItem
                   key={item.id}
