@@ -1,0 +1,35 @@
+.trigger {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--iotabox-z-tooltip);
+  max-width: calc(var(--iotabox-space-unit) * 70);
+  padding: var(--iotabox-space-1) var(--iotabox-space-2);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+  background: var(--iotabox-color-surface-raised);
+  box-shadow: var(--iotabox-shadow-md);
+  color: var(--iotabox-color-text);
+  font-family: var(--iotabox-font-family);
+  font-size: var(--iotabox-font-size-sm);
+  line-height: var(--iotabox-line-height-tight);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: tooltip-in var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

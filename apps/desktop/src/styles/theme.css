@@ -125,6 +125,7 @@
   --iotabox-z-popover: 40;
   --iotabox-z-modal: 50;
   --iotabox-z-toast: 60;
+  --iotabox-z-tooltip: 70;
 }
 
 [data-theme="light"] {

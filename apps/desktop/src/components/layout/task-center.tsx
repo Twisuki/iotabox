@@ -23,7 +23,8 @@ function TaskRow({ task }: Readonly<{ task: TaskView }>): ReactNode {
       revealActions
       titleWidth="calc(var(--iotabox-space-unit) * 30)"
       icon={<span className={cx(styles.state, colorClass[taskPhaseColor[task.phase]])} />}
-      title={<span title={task.title}>{task.title}</span>}
+      title={task.title}
+      tooltip={task.title}
       side={(
         <div className={styles.progress}>
           {task.detail === null && label === undefined

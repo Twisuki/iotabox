@@ -1,7 +1,10 @@
 import type { ReactNode } from "react"
+import { useId } from "react"
 import { cx } from "../lib/cx"
+import { useTooltip } from "../lib/tooltip"
 import styles from "./list-item.module.css"
 import { Text } from "./text"
+import { TooltipPanel } from "./tooltip"
 
 export interface ListItemProps {
   icon?: ReactNode
@@ -9,8 +12,8 @@ export interface ListItemProps {
   description?: ReactNode
   /** 标题列固定宽度, 用于让右侧附加区域对齐 */
   titleWidth?: number | string
-  /** 原生 title, 内容被截断时用于展示全文 */
-  tooltip?: string
+  /** 内容被截断时展示的提示浮层 */
+  tooltip?: ReactNode
   /** 标题右侧的附加区域, 例如进度块 */
   side?: ReactNode
   actions?: ReactNode
@@ -21,6 +24,8 @@ export interface ListItemProps {
 }
 
 export function ListItem({ icon, title, description, titleWidth, tooltip, side, actions, revealActions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
+  const { open, anchorRef, triggerProps } = useTooltip<HTMLLIElement>()
+  const tooltipId = useId()
   const content = (
     <>
       {icon === undefined
@@ -49,17 +54,31 @@ export function ListItem({ icon, title, description, titleWidth, tooltip, side, 
   )
 
   return (
-    <li className={cx(styles.item, selected === true && styles.selected, onClick !== undefined && styles.interactive, revealActions === true && styles.reveal, className)}>
-      {onClick === undefined
-        ? <div className={styles.main} title={tooltip}>{content}</div>
-        : (
-            <button className={styles.main} type="button" title={tooltip} onClick={onClick}>
-              {content}
-            </button>
-          )}
-      {actions === undefined
+    <>
+      <li
+        ref={anchorRef}
+        aria-describedby={open && tooltip !== undefined
+          ? tooltipId
+          : undefined}
+        className={cx(styles.item, selected === true && styles.selected, onClick !== undefined && styles.interactive, revealActions === true && styles.reveal, className)}
+        {...tooltip === undefined
+          ? {}
+          : triggerProps}
+      >
+        {onClick === undefined
+          ? <div className={styles.main}>{content}</div>
+          : (
+              <button className={styles.main} type="button" onClick={onClick}>
+                {content}
+              </button>
+            )}
+        {actions === undefined
+          ? null
+          : <span className={styles.actions}>{actions}</span>}
+      </li>
+      {tooltip === undefined
         ? null
-        : <span className={styles.actions}>{actions}</span>}
-    </li>
+        : <TooltipPanel open={open} anchorRef={anchorRef} content={tooltip} id={tooltipId} />}
+    </>
   )
 }

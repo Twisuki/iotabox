@@ -21,6 +21,7 @@ export { Select, type SelectOption, type SelectProps } from "./components/select
 export { Spinner, type SpinnerProps } from "./components/spinner"
 export { Text, type TextProps } from "./components/text"
 export { TextArea, type TextAreaProps } from "./components/text-area"
+export { Tooltip, type TooltipProps } from "./components/tooltip"
 export { colorClass, type ColorName, type HueName, HUES } from "./lib/color"
 export { cx } from "./lib/cx"
 export type { Space } from "./lib/space"
