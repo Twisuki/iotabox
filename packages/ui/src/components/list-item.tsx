@@ -8,6 +8,8 @@ export interface ListItemProps {
   title: ReactNode
   description?: ReactNode
   extra?: ReactNode
+  /** 标题右侧的附加区域, 例如进度块 */
+  side?: ReactNode
   actions?: ReactNode
   revealActions?: boolean
   selected?: boolean
@@ -15,7 +17,7 @@ export interface ListItemProps {
   className?: string
 }
 
-export function ListItem({ icon, title, description, extra, actions, revealActions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
+export function ListItem({ icon, title, description, extra, side, actions, revealActions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
   const content = (
     <>
       {icon === undefined
@@ -30,6 +32,9 @@ export function ListItem({ icon, title, description, extra, actions, revealActio
           ? null
           : extra}
       </span>
+      {side === undefined
+        ? null
+        : <span className={styles.side}>{side}</span>}
     </>
   )
 

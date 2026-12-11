@@ -28,7 +28,7 @@ function TaskRow({ task }: Readonly<{ task: TaskView }>): ReactNode {
       description={progress === null
         ? (task.detail ?? undefined)
         : undefined}
-      extra={progress === null
+      side={progress === null
         ? undefined
         : (
             <div className={styles.progress}>

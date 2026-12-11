@@ -39,6 +39,12 @@
   gap: var(--iotabox-space-1);
 }
 
+.side {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .icon {
   display: inline-flex;
   flex-shrink: 0;

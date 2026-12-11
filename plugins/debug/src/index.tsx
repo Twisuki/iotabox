@@ -41,15 +41,11 @@ async function runProgressTask(ctx: Context): Promise<void> {
 }
 
 async function runIndeterminateTask(ctx: Context): Promise<void> {
-  const task = await ctx.task.create({
+  await ctx.task.create({
     title: "不确定进度",
-    detail: "等待响应",
+    detail: "持续展示, 手动关闭",
     progress: {},
   })
-
-  await wait(3000)
-  task.setDetail("完成")
-  task.finish()
 }
 
 async function runFailedTask(ctx: Context): Promise<void> {
