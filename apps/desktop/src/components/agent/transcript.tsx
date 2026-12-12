@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { ChatItem } from "@/runtime/agent/chat"
 import { Icon } from "@iotabox/icons"
-import { cx } from "@iotabox/ui"
+import { cx, IconButton, TextArea } from "@iotabox/ui"
 import { useEffect, useRef, useState } from "react"
 import { useAgentStore } from "@/stores/agent"
 import styles from "./agent.module.css"
@@ -77,9 +77,122 @@ function ToolBlock({ part }: Readonly<{ part: Extract<ChatItem, { kind: "message
   )
 }
 
-export function TranscriptView({ items }: Readonly<{ items: ChatItem[] }>): ReactNode {
+function textOf(item: Extract<ChatItem, { kind: "message" }>): string {
+  return item.parts
+    .filter(part => part.kind === "text")
+    .map(part => part.kind === "text"
+      ? part.text
+      : "")
+    .join("")
+    .trim()
+}
+
+function CopyButton({ text }: Readonly<{ text: string }>): ReactNode {
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied)
+      return
+    const timer = setTimeout(setCopied, 1500, false)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  return (
+    <IconButton
+      size="sm"
+      label={copied ? "已复制" : "复制"}
+      onClick={() => {
+        void navigator.clipboard.writeText(text).then(() => setCopied(true), () => undefined)
+      }}
+    >
+      <Icon name={copied ? "action.check" : "action.copy"} />
+    </IconButton>
+  )
+}
+
+function MessageActions({ role, text, userIndex, pending, onRegenerate, onEdit }: Readonly<{
+  role: "user" | "assistant"
+  text: string
+  userIndex: number
+  pending: boolean
+  onRegenerate: (userIndex: number) => void
+  onEdit: (userIndex: number, text: string) => void
+}>): ReactNode {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(text)
+  const blocked = pending || userIndex < 0
+
+  if (text === "")
+    return null
+
+  if (role === "assistant") {
+    return (
+      <div className={styles.actions}>
+        <CopyButton text={text} />
+        <IconButton
+          size="sm"
+          label="重新生成"
+          disabled={blocked}
+          onClick={() => onRegenerate(userIndex)}
+        >
+          <Icon name="nav.refresh" />
+        </IconButton>
+      </div>
+    )
+  }
+
+  if (!editing) {
+    return (
+      <div className={styles.actions}>
+        <CopyButton text={text} />
+        <IconButton
+          size="sm"
+          label="修改后重发"
+          disabled={blocked}
+          onClick={() => {
+            setDraft(text)
+            setEditing(true)
+          }}
+        >
+          <Icon name="action.pencil" />
+        </IconButton>
+      </div>
+    )
+  }
+
+  return (
+    <div className={styles.editBox}>
+      <TextArea rows={3} value={draft} onChange={setDraft} />
+      <div className={styles.actions}>
+        <IconButton size="sm" label="取消" onClick={() => setEditing(false)}>
+          <Icon name="action.close" />
+        </IconButton>
+        <IconButton
+          size="sm"
+          label="发送修改"
+          variant="solid"
+          color="primary"
+          disabled={draft.trim() === ""}
+          onClick={() => {
+            setEditing(false)
+            onEdit(userIndex, draft.trim())
+          }}
+        >
+          <Icon name="action.check" />
+        </IconButton>
+      </div>
+    </div>
+  )
+}
+
+export function TranscriptView({ items, onRegenerate, onEdit }: Readonly<{
+  items: ChatItem[]
+  onRegenerate: (userIndex: number) => void
+  onEdit: (userIndex: number, text: string) => void
+}>): ReactNode {
   const endRef = useRef<HTMLDivElement>(null)
   const pending = items.some(item => item.kind === "message" && item.pending)
+  let userCount = -1
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" })
@@ -87,39 +200,62 @@ export function TranscriptView({ items }: Readonly<{ items: ChatItem[] }>): Reac
 
   return (
     <div className={styles.transcript}>
-      {items.map(item => item.kind === "notice"
-        ? (
+      {items.map((item) => {
+        if (item.kind === "notice") {
+          return (
             <p key={item.id} className={NOTICE_CLASS[item.level]}>
               {item.text}
             </p>
           )
-        : (
-            <div key={item.id} className={cx(styles.message, item.role === "user" && styles.messageUser)}>
-              {item.role === "user"
-                ? item.parts.map(part => (
-                    <div key={part.id} className={styles.bubble}>
-                      {part.kind === "text"
-                        ? part.text
-                        : null}
-                    </div>
-                  ))
-                : (
-                    <>
-                      <span className={styles.role}>{item.pending ? "生成中" : "助手"}</span>
-                      {item.parts.map((part) => {
-                        if (part.kind === "text")
-                          return <Markdown key={part.id} text={part.text} />
-                        if (part.kind === "thinking")
-                          return <ThinkingBlock key={part.id} text={part.text} />
-                        return <ToolBlock key={part.id} part={part} />
-                      })}
-                      {item.error === null
-                        ? null
-                        : <p className={styles.noticeError}>{item.error}</p>}
-                    </>
-                  )}
-            </div>
-          ))}
+        }
+
+        if (item.role === "user")
+          userCount += 1
+
+        const userIndex = userCount
+
+        return (
+          <div key={item.id} className={cx(styles.message, item.role === "user" && styles.messageUser)}>
+            {item.role === "user"
+              ? (
+                  <>
+                    <div className={styles.bubble}>{textOf(item)}</div>
+                    <MessageActions
+                      role="user"
+                      text={textOf(item)}
+                      userIndex={userIndex}
+                      pending={pending}
+                      onRegenerate={onRegenerate}
+                      onEdit={onEdit}
+                    />
+                  </>
+                )
+              : (
+                  <>
+                    <span className={styles.role}>{item.pending ? "生成中" : "助手"}</span>
+                    {item.parts.map((part) => {
+                      if (part.kind === "text")
+                        return <Markdown key={part.id} text={part.text} />
+                      if (part.kind === "thinking")
+                        return <ThinkingBlock key={part.id} text={part.text} />
+                      return <ToolBlock key={part.id} part={part} />
+                    })}
+                    {item.error === null
+                      ? null
+                      : <p className={styles.noticeError}>{item.error}</p>}
+                    <MessageActions
+                      role="assistant"
+                      text={textOf(item)}
+                      userIndex={userIndex}
+                      pending={pending}
+                      onRegenerate={onRegenerate}
+                      onEdit={onEdit}
+                    />
+                  </>
+                )}
+          </div>
+        )
+      })}
       <div ref={endRef} />
     </div>
   )

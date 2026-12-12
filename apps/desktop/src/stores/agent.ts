@@ -21,6 +21,7 @@ export interface AgentSessionView {
   model: string | null
   status: AgentSessionStatus
   lastActiveAt: number
+  owned: boolean
 }
 
 interface AgentStore {

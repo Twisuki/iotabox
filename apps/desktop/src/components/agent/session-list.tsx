@@ -5,11 +5,14 @@ import { Button, cx, IconButton, List, ListItem, Popover } from "@iotabox/ui"
 import { useState } from "react"
 import styles from "./agent.module.css"
 
-function SessionItem({ session, active, onSelect, onDelete }: Readonly<{
+function SessionItem({ session, active, onSelect, onDelete, onClone, onExport, onTakeover }: Readonly<{
   session: AgentSessionView
   active: boolean
   onSelect: (id: string) => void
   onDelete: (id: string) => void
+  onClone: (id: string) => void
+  onExport: (id: string) => void
+  onTakeover: (id: string) => void
 }>): ReactNode {
   const [open, setOpen] = useState(false)
 
@@ -48,6 +51,43 @@ function SessionItem({ session, active, onSelect, onDelete }: Readonly<{
               className={styles.menuItem}
               onClick={() => {
                 setOpen(false)
+                onClone(session.id)
+              }}
+            >
+              <Icon name="action.copy" />
+              克隆会话
+            </button>
+            <button
+              type="button"
+              className={styles.menuItem}
+              onClick={() => {
+                setOpen(false)
+                onExport(session.id)
+              }}
+            >
+              <Icon name="action.download" />
+              导出 HTML
+            </button>
+            {session.owned
+              ? (
+                  <button
+                    type="button"
+                    className={styles.menuItem}
+                    onClick={() => {
+                      setOpen(false)
+                      onTakeover(session.id)
+                    }}
+                  >
+                    <Icon name="action.unlock" />
+                    接管为宿主会话
+                  </button>
+                )
+              : null}
+            <button
+              type="button"
+              className={styles.menuItem}
+              onClick={() => {
+                setOpen(false)
                 onDelete(session.id)
               }}
             >
@@ -61,13 +101,16 @@ function SessionItem({ session, active, onSelect, onDelete }: Readonly<{
   )
 }
 
-export function SessionList({ sessions, activeId, creating, onSelect, onCreate, onDelete }: Readonly<{
+export function SessionList({ sessions, activeId, creating, onSelect, onCreate, onDelete, onClone, onExport, onTakeover }: Readonly<{
   sessions: AgentSessionView[]
   activeId: string | null
   creating: boolean
   onSelect: (id: string) => void
   onCreate: () => void
   onDelete: (id: string) => void
+  onClone: (id: string) => void
+  onExport: (id: string) => void
+  onTakeover: (id: string) => void
 }>): ReactNode {
   return (
     <div className={styles.listBody}>
@@ -90,6 +133,9 @@ export function SessionList({ sessions, activeId, creating, onSelect, onCreate, 
               active={session.id === activeId}
               onSelect={onSelect}
               onDelete={onDelete}
+              onClone={onClone}
+              onExport={onExport}
+              onTakeover={onTakeover}
             />
           ))}
         </List>

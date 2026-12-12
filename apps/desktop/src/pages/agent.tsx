@@ -60,6 +60,9 @@ export function AgentPage(): ReactNode {
               onSelect={agent.select}
               onCreate={() => void agent.create()}
               onDelete={id => void agent.remove(id)}
+              onClone={agent.clone}
+              onExport={agent.exportHtml}
+              onTakeover={agent.takeover}
             />
           </Panel>
         </Box>
@@ -161,7 +164,11 @@ export function AgentPage(): ReactNode {
                 )
               : (
                   <div className={styles.chatBody}>
-                    <TranscriptView items={agent.messages} />
+                    <TranscriptView
+                      items={agent.messages}
+                      onRegenerate={agent.regenerate}
+                      onEdit={agent.editUser}
+                    />
                     <Composer
                       busy={agent.busy}
                       commands={agent.runtime?.commands ?? []}

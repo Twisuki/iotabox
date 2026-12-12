@@ -158,6 +158,36 @@
   align-items: flex-end;
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  opacity: 0;
+  transition: opacity var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.message:hover .actions,
+.message:focus-within .actions {
+  opacity: 1;
+}
+
+.actions :global(svg.tabler-icon) {
+  width: calc(var(--iotabox-space-unit) * 4);
+  height: calc(var(--iotabox-space-unit) * 4);
+}
+
+.editBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-2);
+  width: 100%;
+}
+
+.editBox .actions {
+  justify-content: flex-end;
+  opacity: 1;
+}
+
 .role {
   font-size: var(--iotabox-font-size-xs);
   color: var(--iotabox-color-text-muted);

@@ -193,6 +193,7 @@ function viewOf(session: LiveSession): AgentSessionView {
     model: session.model,
     status: session.status,
     lastActiveAt: session.lastActiveAt,
+    owned: session.owner !== null,
   }
 }
 
@@ -630,6 +631,101 @@ export function sessionMeta(id: string): { owner: { instanceId: string, pluginId
   if (session === undefined)
     return null
   return { owner: session.owner, token: session.token, status: session.status }
+}
+
+async function reloadHistory(session: LiveSession, client: AgentClient): Promise<void> {
+  const state = await client.command<{ sessionFile?: string }>("get_state")
+  if (state.sessionFile !== undefined)
+    session.sessionFile = state.sessionFile
+
+  try {
+    const payload = await client.command<{ messages?: AgentMessage[] }>("get_messages")
+    session.transcript.reset(toItems(payload.messages ?? []))
+    store().setItems(session.id, session.transcript.snapshot())
+  }
+  catch {
+    pushNotice(session, "warn", "刷新历史失败")
+  }
+
+  publish(session)
+  void writeIndex()
+}
+
+async function forkAt(session: LiveSession, client: AgentClient, userIndex: number): Promise<string> {
+  const payload = await client.command<{ messages?: Array<{ entryId: string, text: string }> }>("get_fork_messages")
+  const entry = payload.messages?.[userIndex]
+  if (entry === undefined)
+    throw new ContextError("ENOENT", `找不到第 ${userIndex + 1} 条用户消息`)
+
+  const result = await client.command<{ cancelled?: boolean }>("fork", { entryId: entry.entryId })
+  if (result.cancelled === true)
+    throw new ContextError("EUNAVAILABLE", "分叉被扩展取消")
+
+  await reloadHistory(session, client)
+  return entry.text
+}
+
+/** 从某条用户消息重新生成: 先分叉, 再用同样的内容重提 */
+export async function regenerateFrom(userIndex: number): Promise<void> {
+  const session = findLive(store().activeId)
+  if (session === null)
+    return
+
+  const client = await ensureProcess(session)
+  const text = await forkAt(session, client, userIndex)
+  await promptSession(session, text)
+}
+
+/** 修改用户消息: 先分叉, 再用新内容重提 */
+export async function editUserMessage(userIndex: number, text: string): Promise<void> {
+  const session = findLive(store().activeId)
+  if (session === null)
+    return
+
+  const client = await ensureProcess(session)
+  await forkAt(session, client, userIndex)
+  await promptSession(session, text)
+}
+
+/** 克隆当前会话的当前分支, 生成一条内容相同的新历史 */
+export async function cloneSession(id: string | null = store().activeId): Promise<void> {
+  const session = findLive(id)
+  if (session === null)
+    return
+
+  const client = await ensureProcess(session)
+  const result = await client.command<{ cancelled?: boolean }>("clone")
+  if (result.cancelled === true)
+    throw new ContextError("EUNAVAILABLE", "克隆被扩展取消")
+
+  await reloadHistory(session, client)
+}
+
+/** 导出当前会话为 HTML 并用默认程序打开 */
+export async function exportSession(id: string | null = store().activeId): Promise<void> {
+  const session = findLive(id)
+  if (session === null)
+    return
+
+  const target = await resolvePaths()
+  await bridge.fs.mkdir(`${target.agent}/exports`, { recursive: true })
+
+  const client = await ensureProcess(session)
+  const outputPath = `${target.agent}/exports/${session.id}-${Date.now()}.html`
+  const payload = await client.command<{ path?: string }>("export_html", { outputPath })
+  await bridge.host.openPath(payload.path ?? outputPath)
+}
+
+/** 把插件会话接管为宿主会话, 之后不再随实例终止 */
+export function takeoverSession(id: string | null = store().activeId): void {
+  const session = findLive(id)
+  if (session === null || session.owner === null)
+    return
+
+  session.owner = null
+  session.access = "exec"
+  publish(session)
+  void writeIndex()
 }
 
 /** 宿主侧: 聚焦到某个会话 */

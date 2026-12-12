@@ -2,17 +2,22 @@ import { useCallback, useEffect, useState } from "react"
 import {
   answerUiRequest,
   cancelUiRequest,
+  cloneSession,
   createSession,
   deleteSession,
+  editUserMessage,
+  exportSession,
   initializeAgent,
   interruptSession,
   openSession,
   refreshProbe,
   refreshRuntime,
+  regenerateFrom,
   renameSession,
   sendMessage,
   setModel,
   setThinkingLevel,
+  takeoverSession,
 } from "@/runtime/agent/manager"
 import { useAgentStore } from "@/stores/agent"
 
@@ -84,6 +89,26 @@ export function useAgent() {
     void cancelUiRequest(id)
   }, [])
 
+  const regenerate = useCallback((userIndex: number) => {
+    void regenerateFrom(userIndex).catch(() => undefined)
+  }, [])
+
+  const editUser = useCallback((userIndex: number, text: string) => {
+    void editUserMessage(userIndex, text).catch(() => undefined)
+  }, [])
+
+  const clone = useCallback((id: string) => {
+    void cloneSession(id).catch(() => undefined)
+  }, [])
+
+  const exportHtml = useCallback((id: string) => {
+    void exportSession(id).catch(() => undefined)
+  }, [])
+
+  const takeover = useCallback((id: string) => {
+    takeoverSession(id)
+  }, [])
+
   const chooseModel = useCallback((value: string) => {
     const index = value.indexOf("/")
     if (index <= 0)
@@ -116,5 +141,10 @@ export function useAgent() {
     cancel,
     chooseModel,
     chooseThinking,
+    regenerate,
+    editUser,
+    clone,
+    exportHtml,
+    takeover,
   }
 }
