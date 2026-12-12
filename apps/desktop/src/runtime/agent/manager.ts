@@ -4,6 +4,7 @@ import type { AgentSessionStatus, AgentSessionView } from "@/stores/agent"
 import { createBridge } from "@iotabox/bridge"
 import { ContextError } from "@iotabox/types"
 import { log } from "@/logger"
+import { releaseTasks } from "@/runtime/tasks"
 import { useAgentStore } from "@/stores/agent"
 import { toItems, Transcript } from "./chat"
 import { AgentClient } from "./client"
@@ -28,6 +29,14 @@ const BRIDGE_TOOLS = [
   "iotabox_notify",
   "iotabox_set_plugin",
   "iotabox_rescan_plugins",
+  "iotabox_tabs",
+  "iotabox_focus_tab",
+  "iotabox_close_tab",
+  "iotabox_task_create",
+  "iotabox_task_update",
+  "iotabox_task_finish",
+  "iotabox_toast",
+  "iotabox_launch",
   "iotabox_store_get",
   "iotabox_store_set",
 ]
@@ -409,6 +418,7 @@ async function closeProcess(session: LiveSession): Promise<void> {
   }
 
   dispatch(session, { type: "stopped" })
+  releaseTasks(`agent-session:${session.id}`)
 
   if (session.ephemeral) {
     live.delete(session.id)

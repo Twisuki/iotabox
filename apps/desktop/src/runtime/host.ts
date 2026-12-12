@@ -39,6 +39,8 @@ const hostPaths = {
 const storeData = new Map<string, Map<string, unknown>>()
 const storeWatchers = new Map<string, Set<(value: unknown) => void>>()
 const guards = new Map<string, () => boolean | Promise<boolean>>()
+let agentTaskSequence = 0
+const agentTasks = new Map<string, { handle: ReturnType<typeof createTask>, instanceId: string }>()
 const closedTabs: ClosedTab[] = []
 
 interface ClosedTab {
@@ -334,6 +336,10 @@ host.subscribe((event) => {
   guards.delete(info.instanceId)
   releaseTasks(info.instanceId)
   void releaseOwnerSessions(info.instanceId)
+  for (const [id, entry] of agentTasks) {
+    if (entry.instanceId === info.instanceId)
+      agentTasks.delete(id)
+  }
 })
 
 const pageContext: PageContext = {
@@ -409,6 +415,17 @@ function watchGlobalErrors(): void {
   })
 }
 
+function tabOf(owner: { pluginId: string } | null, id: string): { kind: "plugin" | "page", pluginId?: string } | null {
+  const tab = useWorkbenchStore.getState().tabs.find(item => item.id === id)
+  if (tab === undefined)
+    return null
+  if (owner === null)
+    return tab
+  if (tab.kind !== "plugin" || tab.pluginId !== owner.pluginId)
+    return null
+  return tab
+}
+
 export async function initRuntime(): Promise<void> {
   watchGlobalErrors()
 
@@ -443,11 +460,54 @@ export async function initRuntime(): Promise<void> {
     },
     stopInstance: id => host.stop(id),
     notify: (level, title, body) => notifHost(level, title, body),
+    toast: (level, title, body) => {
+      void notifications.toast({ level, title, body })
+    },
     setPluginEnabled,
     rescanPlugins,
     storeGet: (pluginId, key) => storeBinding.get(`plugin:${pluginId}`, key),
     storeSet: (pluginId, key, value) => storeBinding.set(`plugin:${pluginId}`, key, value),
     confirm: (_title, body) => confirmHost({ title: "agent 请求执行操作", body }),
+    listTabs: owner => useWorkbenchStore.getState().tabs.filter(tab => tabOf(owner, tab.id) !== null).map(tab => ({ id: tab.id, title: tab.title, kind: tab.kind })),
+    focusTab: (owner, id) => {
+      if (tabOf(owner, id) === null)
+        throw new Error(`没有可操作的标签页: ${id}`)
+      useWorkbenchStore.getState().selectTab(id)
+    },
+    closeTab: async (owner, id) => {
+      if (tabOf(owner, id) === null)
+        throw new Error(`没有可操作的标签页: ${id}`)
+      await closeTab(id)
+    },
+    taskCreate: (owner, session, options) => {
+      const scope = owner?.instanceId ?? `agent-session:${session}`
+      const handle = createTask(scope, options)
+      agentTaskSequence += 1
+      const id = `agent-task-${agentTaskSequence}`
+      agentTasks.set(id, { handle, instanceId: scope })
+      return id
+    },
+    taskPatch: (id, patch) => {
+      const entry = agentTasks.get(id)
+      if (entry === undefined)
+        throw new Error(`没有任务: ${id}`)
+      if (patch.title !== undefined)
+        entry.handle.setTitle(patch.title)
+      if (patch.detail !== undefined)
+        entry.handle.setDetail(patch.detail)
+      if (patch.progress !== undefined)
+        entry.handle.setProgress(patch.progress)
+    },
+    taskFinish: (id, failed) => {
+      const entry = agentTasks.get(id)
+      if (entry === undefined)
+        throw new Error(`没有任务: ${id}`)
+      agentTasks.delete(id)
+      if (failed)
+        entry.handle.fail()
+      else
+        entry.handle.finish()
+    },
   })
 
   await installAgentToolBridge().catch((error: unknown) => {

@@ -42,21 +42,21 @@ const SPECS: ToolSpec[] = [
     name: "iotabox_plugins",
     bridge: "plugins.list",
     label: "iotabox plugins",
-    description: "列出 iotabox 插件及其来源与启用状态",
+    description: "列出 iotabox 已安装的插件 (id, 名称, 版本, 来源, 是否启用). 启动插件前先用它确认插件 id",
     parameters: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "iotabox_instances",
     bridge: "instances.list",
     label: "iotabox instances",
-    description: "列出当前运行中的 iotabox 实例",
+    description: "列出当前运行中的实例 (插件 id 与实例 id). 没有运行中的实例不等于没有插件, 插件清单用 iotabox_plugins 查",
     parameters: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "iotabox_start_instance",
     bridge: "instances.start",
     label: "iotabox start instance",
-    description: "启动一个 iotabox 插件实例, 需要用户确认",
+    description: "启动一个 iotabox 插件实例, 插件 id 从 iotabox_plugins 获取, 需要用户确认. 启动外部程序请用 iotabox_launch",
     parameters: {
       type: "object",
       properties: {
@@ -104,6 +104,47 @@ const SPECS: ToolSpec[] = [
     },
   },
   {
+    name: "iotabox_toast",
+    bridge: "toast",
+    label: "iotabox toast",
+    description: "弹出一条轻量提示, 几秒后自动消失, 不进通知列表",
+    parameters: {
+      type: "object",
+      properties: {
+        title: { ...STRING, description: "提示标题" },
+        body: { ...STRING, description: "提示正文" },
+        level: {
+          type: "string",
+          enum: ["info", "success", "warn", "error"],
+        },
+      },
+      required: ["title"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "iotabox_launch",
+    bridge: "launch",
+    label: "iotabox launch",
+    description: "通过内置启动插件 launcher 启动一个外部程序, 需要用户确认. 只负责启动, 不等待退出",
+    parameters: {
+      type: "object",
+      properties: {
+        command: { ...STRING, description: "可执行文件路径或 PATH 中的命令名" },
+        args: {
+          type: "array",
+          items: { type: "string" },
+          description: "命令行参数",
+        },
+        cwd: { ...STRING, description: "工作目录" },
+        env: { type: "object", description: "额外环境变量, 键值都是字符串" },
+        name: { ...STRING, description: "提示文案里显示的展示名" },
+      },
+      required: ["command"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "iotabox_set_plugin",
     bridge: "plugins.setEnabled",
     label: "iotabox set plugin",
@@ -124,6 +165,92 @@ const SPECS: ToolSpec[] = [
     label: "iotabox rescan plugins",
     description: "重扫插件目录, 需要用户确认",
     parameters: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "iotabox_tabs",
+    bridge: "tabs.list",
+    label: "iotabox tabs",
+    description: "列出当前打开的标签页",
+    parameters: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "iotabox_focus_tab",
+    bridge: "tab.focus",
+    label: "iotabox focus tab",
+    description: "切换到某个标签页",
+    parameters: {
+      type: "object",
+      properties: {
+        tab: { ...STRING, description: "标签页 id" },
+      },
+      required: ["tab"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "iotabox_close_tab",
+    bridge: "tab.close",
+    label: "iotabox close tab",
+    description: "关闭某个标签页, 会终止其中的插件实例, 需要用户确认",
+    parameters: {
+      type: "object",
+      properties: {
+        tab: { ...STRING, description: "标签页 id" },
+      },
+      required: ["tab"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "iotabox_task_create",
+    bridge: "task.create",
+    label: "iotabox task create",
+    description: "在任务列表里创建一条任务, 用于让用户看到进展",
+    parameters: {
+      type: "object",
+      properties: {
+        title: { ...STRING, description: "任务标题" },
+        detail: { ...STRING, description: "一行详情" },
+        progress: { type: "number", description: "0 到 1 的进度, 省略表示不确定进度" },
+      },
+      required: ["title"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "iotabox_task_update",
+    bridge: "task.update",
+    label: "iotabox task update",
+    description: "更新任务的标题, 详情或进度",
+    parameters: {
+      type: "object",
+      properties: {
+        task: { ...STRING, description: "任务 id" },
+        title: { ...STRING, description: "新标题" },
+        detail: { ...STRING, description: "新详情" },
+        progress: {
+          type: ["number", "null"],
+          description: "0 到 1 的进度, null 表示去掉进度",
+        },
+      },
+      required: ["task"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "iotabox_task_finish",
+    bridge: "task.finish",
+    label: "iotabox task finish",
+    description: "结束任务, 失败时在任务列表里标红",
+    parameters: {
+      type: "object",
+      properties: {
+        task: { ...STRING, description: "任务 id" },
+        failed: { type: "boolean", description: "true 表示失败" },
+      },
+      required: ["task"],
+      additionalProperties: false,
+    },
   },
   {
     name: "iotabox_store_get",

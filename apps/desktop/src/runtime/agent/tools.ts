@@ -11,6 +11,24 @@ export interface AgentToolOwner {
   pluginId: string
 }
 
+export interface AgentTabInfo {
+  id: string
+  title: string
+  kind: "plugin" | "page"
+}
+
+export interface AgentTaskOptions {
+  title: string
+  detail?: string
+  progress?: { value?: number, label?: string }
+}
+
+export interface AgentTaskPatch {
+  title?: string
+  detail?: string | null
+  progress?: { value?: number, label?: string } | null
+}
+
 export interface AgentToolDeps {
   listInstances: (owner: AgentToolOwner | null) => Promise<Array<{ instanceId: string, pluginId: string, state: string }>>
   listPlugins: (owner: AgentToolOwner | null) => Promise<Array<{ id: string, name: string, version: string, source: string, enabled: boolean }>>
@@ -18,17 +36,24 @@ export interface AgentToolDeps {
   startInstance: (pluginId: string, payload: unknown) => Promise<string>
   stopInstance: (instanceId: string) => Promise<void>
   notify: (level: "info" | "success" | "warn" | "error", title: string, body?: string) => void
+  toast: (level: "info" | "success" | "warn" | "error", title: string, body?: string) => void
   setPluginEnabled: (pluginId: string, enabled: boolean) => Promise<void>
   rescanPlugins: () => Promise<void>
   storeGet: (pluginId: string, key: string) => unknown
   storeSet: (pluginId: string, key: string, value: unknown) => void
   confirm: (title: string, body: string) => Promise<boolean>
+  listTabs: (owner: AgentToolOwner | null) => AgentTabInfo[]
+  focusTab: (owner: AgentToolOwner | null, id: string) => void
+  closeTab: (owner: AgentToolOwner | null, id: string) => Promise<void>
+  taskCreate: (owner: AgentToolOwner | null, session: string, options: AgentTaskOptions) => string
+  taskPatch: (id: string, patch: AgentTaskPatch) => void
+  taskFinish: (id: string, failed: boolean) => void
 }
 
 interface AgentTool {
   capability: DeclaredCapability | null
   approval: boolean
-  run: (owner: AgentToolOwner | null, args: Record<string, unknown>) => Promise<string>
+  run: (owner: AgentToolOwner | null, args: Record<string, unknown>, session: string) => Promise<string>
 }
 
 let deps: AgentToolDeps | null = null
@@ -109,6 +134,42 @@ const TOOLS: Record<string, AgentTool> = {
       return "已发送通知"
     },
   },
+  "toast": {
+    capability: "toast",
+    approval: false,
+    run: async (_owner, args) => {
+      const title = text(args.title, "title")
+      const body = typeof args.body === "string"
+        ? args.body
+        : undefined
+      const level = args.level === "success" || args.level === "warn" || args.level === "error"
+        ? args.level
+        : "info"
+      requireDeps().toast(level, title, body)
+      return "已弹出提示"
+    },
+  },
+  "launch": {
+    capability: "instances:start",
+    approval: true,
+    run: async (_owner, args) => {
+      const command = text(args.command, "command")
+      const payload: Record<string, unknown> = { command }
+      if (Array.isArray(args.args))
+        payload.args = args.args
+      if (typeof args.cwd === "string")
+        payload.cwd = args.cwd
+      if (args.env !== null && typeof args.env === "object")
+        payload.env = args.env
+      if (typeof args.name === "string")
+        payload.name = args.name
+
+      const instanceId = await requireDeps().startInstance("launcher", payload)
+      return `已通过 launcher 启动 ${typeof args.name === "string"
+        ? args.name
+        : command}, 实例 ${instanceId}`
+    },
+  },
   "plugins.setEnabled": {
     capability: "host:manage",
     approval: true,
@@ -138,6 +199,83 @@ const TOOLS: Record<string, AgentTool> = {
       if (value === undefined)
         return `${owner.pluginId} 没有键 ${key}`
       return JSON.stringify(value)
+    },
+  },
+  "tabs.list": {
+    capability: "tab:control",
+    approval: false,
+    run: async (owner) => {
+      const tabs = requireDeps().listTabs(owner)
+      if (tabs.length === 0)
+        return "没有打开的标签页"
+      return tabs
+        .map(item => `${item.id} ${item.kind} ${item.title}`)
+        .join("\n")
+    },
+  },
+  "tab.focus": {
+    capability: "tab:control",
+    approval: false,
+    run: async (owner, args) => {
+      const id = text(args.tab, "tab")
+      requireDeps().focusTab(owner, id)
+      return `已聚焦 ${id}`
+    },
+  },
+  "tab.close": {
+    capability: "tab:control",
+    approval: true,
+    run: async (owner, args) => {
+      const id = text(args.tab, "tab")
+      await requireDeps().closeTab(owner, id)
+      return `已关闭 ${id}`
+    },
+  },
+  "task.create": {
+    capability: "task:control",
+    approval: false,
+    run: async (owner, args, session) => {
+      const id = requireDeps().taskCreate(owner, session, {
+        title: text(args.title, "title"),
+        detail: typeof args.detail === "string"
+          ? args.detail
+          : undefined,
+        progress: typeof args.progress === "number"
+          ? { value: args.progress }
+          : undefined,
+      })
+      return `已创建任务 ${id}`
+    },
+  },
+  "task.update": {
+    capability: "task:control",
+    approval: false,
+    run: async (_owner, args) => {
+      const id = text(args.task, "task")
+      const progress = typeof args.progress === "number"
+        ? { value: args.progress }
+        : args.progress === null
+          ? null
+          : undefined
+      requireDeps().taskPatch(id, {
+        title: typeof args.title === "string"
+          ? args.title
+          : undefined,
+        detail: typeof args.detail === "string" || args.detail === null
+          ? args.detail as string | null
+          : undefined,
+        progress,
+      })
+      return `已更新任务 ${id}`
+    },
+  },
+  "task.finish": {
+    capability: "task:control",
+    approval: false,
+    run: async (_owner, args) => {
+      const id = text(args.task, "task")
+      requireDeps().taskFinish(id, args.failed === true)
+      return `已结束任务 ${id}`
     },
   },
   "store.set": {
@@ -196,7 +334,7 @@ async function execute(request: AgentToolRequest): Promise<AgentToolReply> {
   })
 
   try {
-    return { ok: true, text: await tool.run(meta.owner, args) }
+    return { ok: true, text: await tool.run(meta.owner, args, request.session) }
   }
   catch (error) {
     return {
