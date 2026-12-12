@@ -11,7 +11,7 @@ const DONE_LINGER = 3000
 
 export const taskPhaseColor: Record<TaskPhase, ColorName> = {
   live: "primary",
-  closing: "amber",
+  closing: "orange",
   done: "green",
   failed: "red",
 }

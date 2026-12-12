@@ -25,12 +25,12 @@ const THEME_OPTIONS: readonly SelectOption[] = [
 ]
 
 const PRIMARY_PRESETS = [
+  { label: "红", hue: 25 },
+  { label: "橙", hue: 55 },
+  { label: "黄", hue: 95 },
+  { label: "绿", hue: 150 },
   { label: "蓝", hue: 255 },
   { label: "紫", hue: 300 },
-  { label: "青", hue: 180 },
-  { label: "绿", hue: 150 },
-  { label: "橙", hue: 75 },
-  { label: "红", hue: 25 },
 ] as const
 
 const SHORTCUT_ROWS = [
@@ -413,7 +413,7 @@ function AboutPage({ info, onOpenPath, onQuit }: Readonly<{
               key={row.key}
               title={row.title}
               description={row.path}
-              actions={<Button size="sm" onClick={() => onOpenPath(row.key)}>打开</Button>}
+              actions={<Button size="sm" variant="outline" onClick={() => onOpenPath(row.key)}>打开</Button>}
             />
           ))}
         </List>

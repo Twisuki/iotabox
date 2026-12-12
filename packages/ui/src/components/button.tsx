@@ -10,6 +10,7 @@ const variantClass = {
   soft: styles.soft,
   outline: styles.outline,
   ghost: styles.ghost,
+  link: styles.link,
 }
 
 const sizeClass = {

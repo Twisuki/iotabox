@@ -15,61 +15,61 @@
   --iotabox-color-inverse-bg: #e6e8ec;
   --iotabox-color-inverse-text: #0f1115;
 
-  --iotabox-color-primary: #4c8dff;
-  --iotabox-color-primary-hover: #6ba1ff;
-  --iotabox-color-primary-active: #3d7ae0;
-  --iotabox-color-primary-on: #ffffff;
-  --iotabox-color-primary-soft: rgb(76 141 255 / 16%);
-  --iotabox-color-primary-border: rgb(76 141 255 / 35%);
-  --iotabox-color-primary-text: #4c8dff;
+  --iotabox-color-red: #fe7f78;
+  --iotabox-color-red-hover: #fe9c94;
+  --iotabox-color-red-active: #feb0a9;
+  --iotabox-color-red-on: #0f1115;
+  --iotabox-color-red-soft: rgb(254 127 120 / 12%);
+  --iotabox-color-red-border: rgb(254 127 120 / 35%);
+  --iotabox-color-red-text: #fe7f78;
 
-  --iotabox-color-red: #f85149;
-  --iotabox-color-red-hover: #ff6b63;
-  --iotabox-color-red-active: #d93f38;
-  --iotabox-color-red-on: #ffffff;
-  --iotabox-color-red-soft: rgb(248 81 73 / 16%);
-  --iotabox-color-red-border: rgb(248 81 73 / 35%);
-  --iotabox-color-red-text: #f85149;
+  --iotabox-color-orange: #fe8614;
+  --iotabox-color-orange-hover: #fea15e;
+  --iotabox-color-orange-active: #feb582;
+  --iotabox-color-orange-on: #0f1115;
+  --iotabox-color-orange-soft: rgb(254 134 20 / 12%);
+  --iotabox-color-orange-border: rgb(254 134 20 / 35%);
+  --iotabox-color-orange-text: #fe8614;
 
-  --iotabox-color-amber: #d29922;
-  --iotabox-color-amber-hover: #e0a72f;
-  --iotabox-color-amber-active: #b8861b;
-  --iotabox-color-amber-on: #1c2028;
-  --iotabox-color-amber-soft: rgb(210 153 34 / 16%);
-  --iotabox-color-amber-border: rgb(210 153 34 / 35%);
-  --iotabox-color-amber-text: #d29922;
+  --iotabox-color-yellow: #c8a911;
+  --iotabox-color-yellow-hover: #dbb814;
+  --iotabox-color-yellow-active: #e9c516;
+  --iotabox-color-yellow-on: #0f1115;
+  --iotabox-color-yellow-soft: rgb(200 169 17 / 12%);
+  --iotabox-color-yellow-border: rgb(200 169 17 / 35%);
+  --iotabox-color-yellow-text: #c8a911;
 
-  --iotabox-color-green: #3fb950;
-  --iotabox-color-green-hover: #4fc962;
-  --iotabox-color-green-active: #35a344;
-  --iotabox-color-green-on: #ffffff;
-  --iotabox-color-green-soft: rgb(63 185 80 / 16%);
-  --iotabox-color-green-border: rgb(63 185 80 / 35%);
-  --iotabox-color-green-text: #3fb950;
+  --iotabox-color-green: #2dcb65;
+  --iotabox-color-green-hover: #45db75;
+  --iotabox-color-green-active: #55e982;
+  --iotabox-color-green-on: #0f1115;
+  --iotabox-color-green-soft: rgb(45 203 101 / 12%);
+  --iotabox-color-green-border: rgb(45 203 101 / 35%);
+  --iotabox-color-green-text: #2dcb65;
 
-  --iotabox-color-teal: #2dd4bf;
-  --iotabox-color-teal-hover: #4fe0cd;
-  --iotabox-color-teal-active: #22b8a6;
-  --iotabox-color-teal-on: #0f1115;
-  --iotabox-color-teal-soft: rgb(45 212 191 / 16%);
-  --iotabox-color-teal-border: rgb(45 212 191 / 35%);
-  --iotabox-color-teal-text: #2dd4bf;
+  --iotabox-color-blue: #6eadfd;
+  --iotabox-color-blue-hover: #8cbefe;
+  --iotabox-color-blue-active: #a3cafe;
+  --iotabox-color-blue-on: #0f1115;
+  --iotabox-color-blue-soft: rgb(110 173 253 / 12%);
+  --iotabox-color-blue-border: rgb(110 173 253 / 35%);
+  --iotabox-color-blue-text: #6eadfd;
 
-  --iotabox-color-blue: #4c8dff;
-  --iotabox-color-blue-hover: #6ba1ff;
-  --iotabox-color-blue-active: #3d7ae0;
-  --iotabox-color-blue-on: #ffffff;
-  --iotabox-color-blue-soft: rgb(76 141 255 / 16%);
-  --iotabox-color-blue-border: rgb(76 141 255 / 35%);
-  --iotabox-color-blue-text: #4c8dff;
-
-  --iotabox-color-violet: #a78bfa;
-  --iotabox-color-violet-hover: #b8a3fb;
-  --iotabox-color-violet-active: #9171f0;
+  --iotabox-color-violet: #ba92fd;
+  --iotabox-color-violet-hover: #c7a8fe;
+  --iotabox-color-violet-active: #d1b9fe;
   --iotabox-color-violet-on: #0f1115;
-  --iotabox-color-violet-soft: rgb(167 139 250 / 16%);
-  --iotabox-color-violet-border: rgb(167 139 250 / 35%);
-  --iotabox-color-violet-text: #a78bfa;
+  --iotabox-color-violet-soft: rgb(186 146 253 / 12%);
+  --iotabox-color-violet-border: rgb(186 146 253 / 35%);
+  --iotabox-color-violet-text: #ba92fd;
+
+  --iotabox-color-primary: var(--iotabox-color-violet);
+  --iotabox-color-primary-hover: var(--iotabox-color-violet-hover);
+  --iotabox-color-primary-active: var(--iotabox-color-violet-active);
+  --iotabox-color-primary-on: var(--iotabox-color-violet-on);
+  --iotabox-color-primary-soft: var(--iotabox-color-violet-soft);
+  --iotabox-color-primary-border: var(--iotabox-color-violet-border);
+  --iotabox-color-primary-text: var(--iotabox-color-violet-text);
 
   --iotabox-shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
   --iotabox-shadow-md: 0 8px 24px rgb(0 0 0 / 35%);
@@ -145,7 +145,7 @@
   --iotabox-color-inverse-bg: #1c2028;
   --iotabox-color-inverse-text: #f6f7f9;
 
-  --iotabox-color-primary-soft: rgb(76 141 255 / 12%);
+  --iotabox-color-primary-soft: var(--iotabox-color-violet-soft);
 
   --iotabox-shadow-sm: 0 1px 2px rgb(15 20 30 / 8%);
   --iotabox-shadow-md: 0 8px 24px rgb(15 20 30 / 12%);

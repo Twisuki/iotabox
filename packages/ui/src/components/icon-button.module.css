@@ -8,7 +8,7 @@
   border: var(--iotabox-border-width) solid transparent;
   border-radius: var(--iotabox-radius-md);
   background: transparent;
-  color: var(--ui-hue-text);
+  color: var(--ui-color-text);
   cursor: pointer;
   transition:
     background-color var(--iotabox-duration-fast) var(--iotabox-ease),
@@ -16,7 +16,7 @@
 }
 
 .iconButton:hover:not(:disabled) {
-  color: var(--ui-hue-strong);
+  color: var(--ui-color-strong);
 }
 
 .iconButton:disabled {
@@ -33,28 +33,28 @@
 }
 
 .solid {
-  border-color: var(--ui-hue-edge);
-  background: var(--ui-hue);
-  color: var(--ui-hue-on);
+  border-color: var(--ui-color-edge);
+  background: var(--ui-color);
+  color: var(--ui-color-on);
 }
 
 .solid:hover:not(:disabled) {
-  background: var(--ui-hue-hover);
-  color: var(--ui-hue-on);
+  background: var(--ui-color-hover);
+  color: var(--ui-color-on);
 }
 
 .soft {
-  background: var(--ui-hue-soft);
+  background: var(--ui-color-soft);
 }
 
 .soft:hover:not(:disabled),
 .outline:hover:not(:disabled),
 .ghost:hover:not(:disabled) {
-  background: var(--ui-hue-soft);
+  background: var(--ui-color-soft);
 }
 
 .outline {
-  border-color: var(--ui-hue-border);
+  border-color: var(--ui-color-border);
   background: transparent;
 }
 
@@ -63,8 +63,8 @@
 }
 
 .active {
-  background: var(--ui-hue-soft);
-  color: var(--ui-hue-strong);
+  background: var(--ui-color-soft);
+  color: var(--ui-color-strong);
 }
 
 .badge {
@@ -75,12 +75,12 @@
   padding: 0 var(--iotabox-space-1);
   border-radius: var(--iotabox-radius-full);
   background: var(--iotabox-color-primary);
-  color: var(--iotabox-color-primary-on);
+  color: var(--ui-color-on);
   font-size: var(--iotabox-font-size-xs);
   line-height: var(--iotabox-line-height-tight);
   text-align: center;
 }
 
 .iconButton.neutral {
-  --ui-hue-text: var(--iotabox-color-text-muted);
+  --ui-color-text: var(--iotabox-color-text-muted);
 }

@@ -5,7 +5,7 @@ import type { ColorName } from "@iotabox/ui"
 export const levelColor: Record<NotificationLevel, ColorName> = {
   info: "primary",
   success: "green",
-  warn: "amber",
+  warn: "orange",
   error: "red",
 }
 
@@ -13,6 +13,6 @@ export const levelColor: Record<NotificationLevel, ColorName> = {
 export const instanceColor: Record<InstanceState, ColorName> = {
   starting: "primary",
   running: "green",
-  stopping: "amber",
+  stopping: "orange",
   failed: "red",
 }

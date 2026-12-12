@@ -75,7 +75,7 @@
   padding: 0 var(--iotabox-space-1);
   border-radius: var(--iotabox-radius-full);
   background: var(--iotabox-color-primary);
-  color: var(--iotabox-color-primary-on);
+  color: var(--iotabox-color-inverse-text);
   font-size: var(--iotabox-font-size-xs);
   line-height: var(--iotabox-line-height-tight);
   text-align: center;

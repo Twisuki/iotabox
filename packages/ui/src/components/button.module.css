@@ -5,7 +5,7 @@
   gap: var(--iotabox-space-2);
   border: var(--iotabox-border-width) solid transparent;
   border-radius: var(--iotabox-radius-md);
-  color: var(--ui-hue-text);
+  color: var(--ui-color-text);
   font-family: var(--iotabox-font-family);
   cursor: pointer;
   transition:
@@ -19,46 +19,60 @@
 }
 
 .solid {
-  border-color: var(--ui-hue-edge);
-  background: var(--ui-hue);
-  color: var(--ui-hue-on);
+  border-color: var(--ui-color-edge);
+  background: var(--ui-color);
+  color: var(--ui-color-on);
 }
 
 .solid:hover:not(:disabled) {
-  background: var(--ui-hue-hover);
+  background: var(--ui-color-hover);
 }
 
 .solid:active:not(:disabled) {
-  background: var(--ui-hue-active);
+  background: var(--ui-color-active);
 }
 
 .soft {
-  background: var(--ui-hue-soft);
-  color: var(--ui-hue-text);
+  background: var(--ui-color-soft);
+  color: var(--ui-color-text);
 }
 
 .soft:hover:not(:disabled) {
-  background: var(--ui-hue-border);
+  background: var(--ui-color-border);
 }
 
 .soft:active:not(:disabled) {
-  background: var(--ui-hue-border);
+  background: var(--ui-color-border);
 }
 
 .outline {
-  border-color: var(--ui-hue-border);
+  border-color: var(--ui-color-border);
   background: transparent;
-  color: var(--ui-hue-text);
+  color: var(--ui-color-text);
 }
 
 .outline:hover:not(:disabled),
 .ghost:hover:not(:disabled) {
-  background: var(--ui-hue-soft);
+  background: var(--ui-color-soft);
 }
 
 .ghost {
   background: transparent;
-  color: var(--ui-hue-text);
+  color: var(--ui-color-text);
+}
+
+.link {
+  background: transparent;
+  color: var(--ui-color-text);
+  text-decoration: none;
+}
+
+.link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.link:active:not(:disabled) {
+  color: var(--ui-color-strong);
 }
 
 .sizeSm {

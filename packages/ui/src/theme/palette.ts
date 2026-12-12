@@ -27,9 +27,9 @@ export interface HueSlots {
 /** 固定色相的 hue, 与设计文档一致 */
 export const FIXED_HUES = {
   red: 25,
-  amber: 75,
+  orange: 55,
+  yellow: 95,
   green: 150,
-  teal: 180,
   blue: 255,
   violet: 300,
 } as const
@@ -48,7 +48,7 @@ export interface PaletteOptions {
 const DEG = Math.PI / 180
 
 const DEFAULT_CHROMA_CAP = 0.19
-const BASE_LUMINANCE: Record<ColorMode, number> = { light: 0.15, dark: 0.26 }
+const BASE_LIGHTNESS: Record<ColorMode, number> = { light: 0.67, dark: 0.74 }
 const SOFT_ALPHA = 0.12
 const BORDER_ALPHA = 0.35
 const HOVER_SHIFT = 0.05
@@ -214,7 +214,8 @@ function pickOn(base: Rgb): string {
 }
 
 function createHueSlots(hue: number, mode: ColorMode, cap: number, backgrounds: Rgb[]): HueSlots {
-  const { l, c } = solveL(BASE_LUMINANCE[mode], hue, cap)
+  const l = BASE_LIGHTNESS[mode]
+  const c = chromaAt(l, hue, cap)
   const direction = mode === "light"
     ? -1
     : 1

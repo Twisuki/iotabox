@@ -9,12 +9,54 @@
   cursor: pointer;
 }
 
-.input {
+.box {
+  position: relative;
+  display: inline-flex;
+  flex: none;
   width: var(--iotabox-icon-size);
   height: var(--iotabox-icon-size);
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
-  accent-color: var(--iotabox-color-primary);
+  appearance: none;
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border-strong);
+  border-radius: var(--iotabox-radius-sm);
+  background: var(--iotabox-color-surface);
   cursor: inherit;
+  transition:
+    background-color var(--iotabox-duration-fast) var(--iotabox-ease),
+    border-color var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.input:hover:not(:disabled) {
+  border-color: var(--iotabox-color-primary-border);
+}
+
+.input:checked {
+  border-color: var(--iotabox-color-primary);
+  background: var(--iotabox-color-primary);
+}
+
+.mark {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 26%;
+  height: 50%;
+  border: solid var(--iotabox-color-inverse-text);
+  border-width: 0 calc(var(--iotabox-border-width) * 2) calc(var(--iotabox-border-width) * 2) 0;
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.input:checked + .mark {
+  opacity: 1;
 }
 
 .label {

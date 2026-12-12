@@ -30,5 +30,5 @@
 }
 
 .color {
-  color: var(--ui-hue-text);
+  color: var(--ui-color-text);
 }

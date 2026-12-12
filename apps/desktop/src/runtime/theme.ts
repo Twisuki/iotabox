@@ -15,7 +15,7 @@ const SLOT_SUFFIX: Record<keyof HueSlots, string> = {
   text: "-text",
 }
 
-export const DEFAULT_PRIMARY: ThemePrimary = { hue: 255 }
+export const DEFAULT_PRIMARY: ThemePrimary = { hue: 300 }
 
 let theme: ThemeSettings = { source: "system", primary: DEFAULT_PRIMARY }
 let media: MediaQueryList | null = null

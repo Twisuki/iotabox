@@ -47,7 +47,7 @@
 }
 
 .statusStarting {
-  background: var(--iotabox-color-amber);
+  background: var(--iotabox-color-orange);
 }
 
 .statusStopped {
@@ -236,7 +236,7 @@
 }
 
 .noticeWarn {
-  color: var(--iotabox-color-amber-text);
+  color: var(--iotabox-color-orange-text);
 }
 
 .composerWrap {

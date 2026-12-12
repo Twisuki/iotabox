@@ -25,5 +25,5 @@
 
 .close:hover {
   background: var(--iotabox-color-red);
-  color: var(--iotabox-color-red-on);
+  color: var(--iotabox-color-inverse-text);
 }

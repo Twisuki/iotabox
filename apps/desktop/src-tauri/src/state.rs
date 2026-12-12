@@ -31,7 +31,7 @@ pub struct AppState {
 
 pub fn default_settings() -> Value {
     json!({
-        "theme": { "source": "system", "primary": { "hue": 255 } },
+        "theme": { "source": "system", "primary": { "hue": 300 } },
         "keyboard": {
             "toggleWindow": "Alt+I",
             "closeTab": "Ctrl+W",
