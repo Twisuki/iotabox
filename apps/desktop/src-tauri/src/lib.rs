@@ -140,6 +140,7 @@ pub fn run() {
             commands::store::store_read,
             commands::store::store_write,
             commands::store::store_remove,
+            commands::plugin::plugin_build,
             commands::process::process_exec,
             commands::process::process_spawn,
             commands::process::process_exit_code,

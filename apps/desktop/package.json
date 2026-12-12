@@ -8,7 +8,8 @@
     "dev:web": "vite",
     "build": "vite build",
     "check": "tsc --noEmit",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "prebuild": "node ../../scripts/prepare-esbuild.mjs"
   },
   "dependencies": {
     "@iotabox/bridge": "workspace:*",

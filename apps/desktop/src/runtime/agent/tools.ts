@@ -45,6 +45,7 @@ export interface AgentToolDeps {
   listTabs: (owner: AgentToolOwner | null) => AgentTabInfo[]
   focusTab: (owner: AgentToolOwner | null, id: string) => void
   closeTab: (owner: AgentToolOwner | null, id: string) => Promise<void>
+  buildPlugin: (dir: string) => Promise<string>
   taskCreate: (owner: AgentToolOwner | null, session: string, options: AgentTaskOptions) => string
   taskPatch: (id: string, patch: AgentTaskPatch) => void
   taskFinish: (id: string, failed: boolean) => void
@@ -196,6 +197,14 @@ const TOOLS: Record<string, AgentTool> = {
       return `已通过 launcher 启动 ${typeof args.name === "string"
         ? args.name
         : command}, 实例 ${instanceId}`
+    },
+  },
+  "plugin.build": {
+    capability: "host:manage",
+    approval: true,
+    run: async (_owner, args) => {
+      const dir = text(args.dir, "dir")
+      return await requireDeps().buildPlugin(dir)
     },
   },
   "plugins.setEnabled": {

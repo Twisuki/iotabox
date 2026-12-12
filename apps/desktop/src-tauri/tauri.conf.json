@@ -38,7 +38,8 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../../../packages/pi-extension/src/index.ts": "pi-extension.ts"
+      "../../../packages/pi-extension/src/index.ts": "pi-extension.ts",
+      "resources/esbuild.exe": "esbuild.exe"
     }
   }
 }

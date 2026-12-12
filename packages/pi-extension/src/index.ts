@@ -145,6 +145,20 @@ const SPECS: ToolSpec[] = [
     },
   },
   {
+    name: "iotabox_plugin_build",
+    bridge: "plugin.build",
+    label: "iotabox plugin build",
+    description: "编译并安装 agent 工作区目录里的插件, 需要用户确认. 目录内需有 manifest.json 与 src/index.tsx",
+    parameters: {
+      type: "object",
+      properties: {
+        dir: { ...STRING, description: "相对 agent 工作区的目录名" },
+      },
+      required: ["dir"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "iotabox_set_plugin",
     bridge: "plugins.setEnabled",
     label: "iotabox set plugin",

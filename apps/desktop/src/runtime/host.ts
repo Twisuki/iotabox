@@ -468,6 +468,26 @@ export async function initRuntime(): Promise<void> {
     storeGet: (pluginId, key) => storeBinding.get(`plugin:${pluginId}`, key),
     storeSet: (pluginId, key, value) => storeBinding.set(`plugin:${pluginId}`, key, value),
     confirm: (_title, body) => confirmHost({ title: "agent 请求执行操作", body }),
+    buildPlugin: async (dir) => {
+      const result = await bridge.agent.buildPlugin(dir)
+      if (result.code !== 0) {
+        const detail = result.stderr.trim().slice(-600)
+        throw new Error(`编译失败 (code ${result.code}): ${detail}`)
+      }
+      if (pluginManager === null)
+        throw new Error("插件管理器未就绪")
+
+      const dist = `${hostPaths.root}/agent/workspace/${dir}/dist`
+      const plugins = await pluginManager.install({ source: `dir:${dist}`, mode: "copied" })
+      const installed = plugins.filter(item => item.loaded)
+      if (installed.length === 0) {
+        const broken = plugins.find(item => item.error !== undefined)
+        throw new Error(`安装失败: ${broken?.error ?? "未知原因"}`)
+      }
+      return installed
+        .map(item => `已安装 ${item.id} ${item.version} (${item.hostApi})`)
+        .join("\n")
+    },
     listTabs: owner => useWorkbenchStore.getState().tabs.filter(tab => tabOf(owner, tab.id) !== null).map(tab => ({ id: tab.id, title: tab.title, kind: tab.kind })),
     focusTab: (owner, id) => {
       if (tabOf(owner, id) === null)

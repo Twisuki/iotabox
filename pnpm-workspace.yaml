@@ -10,6 +10,9 @@ packages:
 overrides:
   tinyexec: ^1.5.1
 
+allowBuilds:
+  esbuild: true
+
 onlyBuiltDependencies:
   - esbuild
   - "@tauri-apps/cli"

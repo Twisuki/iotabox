@@ -81,6 +81,13 @@ export interface BridgeAgent {
   onStderr: (cb: (event: AgentLine) => void) => Promise<() => void>
   onExit: (cb: (event: AgentExit) => void) => Promise<() => void>
   onToolRequest: (cb: (event: AgentToolRequest) => void) => Promise<() => void>
+  buildPlugin: (dir: string, entry?: string) => Promise<PluginBuildResult>
+}
+
+export interface PluginBuildResult {
+  code: number
+  stdout: string
+  stderr: string
 }
 
 export interface Bridge {
@@ -284,6 +291,7 @@ export function createBridge(): Bridge {
       bridgePort: () => call("bridge_port"),
       bridgeReply: (id, payload) => call("bridge_reply", { id, payload }),
       onToolRequest: cb => subscribe<AgentToolRequest>(AGENT_TOOL, cb),
+      buildPlugin: (dir, entry) => call("plugin_build", { dir, entry }),
     },
   }
 }
