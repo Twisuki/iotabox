@@ -58,6 +58,34 @@ interface AgentTool {
 
 let deps: AgentToolDeps | null = null
 
+const AUDIT_LIMIT = 300
+
+function clip(value: string): string {
+  return value.length > AUDIT_LIMIT
+    ? `${value.slice(0, AUDIT_LIMIT)}...`
+    : value
+}
+
+function audit(entry: {
+  session: string
+  tool: string
+  owner: AgentToolOwner | null
+  outcome: string
+  code?: string
+  detail?: string
+}): void {
+  bridge.log.write("info", "host", "agent.tool", {
+    session: entry.session,
+    tool: entry.tool,
+    owner: entry.owner?.pluginId ?? "host",
+    outcome: entry.outcome,
+    code: entry.code ?? null,
+    detail: entry.detail === undefined
+      ? null
+      : clip(entry.detail),
+  })
+}
+
 /** 由宿主注入工具执行所需的宿主能力 */
 export function configureAgentTools(next: AgentToolDeps): void {
   deps = next
@@ -309,22 +337,58 @@ async function approve(tool: string, owner: AgentToolOwner | null, args: Record<
 
 async function execute(request: AgentToolRequest): Promise<AgentToolReply> {
   const tool = TOOLS[request.tool]
-  if (tool === undefined)
-    return { ok: false, code: "ENOENT", text: `未知工具: ${request.tool}` }
-
   const meta = sessionMeta(request.session)
-  if (meta === null || meta.token !== request.token)
-    return { ok: false, code: "EPERM", text: "会话或令牌无效" }
+  const owner = meta?.owner ?? null
 
-  if (!allowed(meta.owner, tool))
+  if (tool === undefined) {
+    audit({
+      session: request.session,
+      tool: request.tool,
+      owner,
+      outcome: "unknown",
+    })
+    return { ok: false, code: "ENOENT", text: `未知工具: ${request.tool}` }
+  }
+
+  if (meta === null || meta.token !== request.token) {
+    audit({
+      session: request.session,
+      tool: request.tool,
+      owner,
+      outcome: "denied",
+      code: "EPERM",
+      detail: "会话或令牌无效",
+    })
+    return { ok: false, code: "EPERM", text: "会话或令牌无效" }
+  }
+
+  if (!allowed(meta.owner, tool)) {
+    audit({
+      session: request.session,
+      tool: request.tool,
+      owner,
+      outcome: "denied",
+      code: "EPERM",
+      detail: `缺少 ${tool.capability ?? "该工具"}`,
+    })
     return { ok: false, code: "EPERM", text: `当前会话没有 ${tool.capability ?? "该工具"} 权限` }
+  }
 
   const args = request.args !== null && typeof request.args === "object"
     ? request.args as Record<string, unknown>
     : {}
 
-  if (tool.approval && !await approve(request.tool, meta.owner, args))
+  if (tool.approval && !await approve(request.tool, meta.owner, args)) {
+    audit({
+      session: request.session,
+      tool: request.tool,
+      owner,
+      outcome: "denied",
+      code: "EPERM",
+      detail: `用户拒绝 ${clip(JSON.stringify(args))}`,
+    })
     return { ok: false, code: "EPERM", text: "用户拒绝该操作" }
+  }
 
   log.info("agent tool call", {
     session: request.session,
@@ -334,16 +398,29 @@ async function execute(request: AgentToolRequest): Promise<AgentToolReply> {
   })
 
   try {
-    return { ok: true, text: await tool.run(meta.owner, args, request.session) }
+    const text = await tool.run(meta.owner, args, request.session)
+    audit({
+      session: request.session,
+      tool: request.tool,
+      owner,
+      outcome: "ok",
+      detail: `${clip(JSON.stringify(args))} -> ${clip(text)}`,
+    })
+    return { ok: true, text }
   }
   catch (error) {
-    return {
-      ok: false,
+    const message = error instanceof Error
+      ? error.message
+      : String(error)
+    audit({
+      session: request.session,
+      tool: request.tool,
+      owner,
+      outcome: "failed",
       code: "EUNAVAILABLE",
-      text: error instanceof Error
-        ? error.message
-        : String(error),
-    }
+      detail: message,
+    })
+    return { ok: false, code: "EUNAVAILABLE", text: message }
   }
 }
 
