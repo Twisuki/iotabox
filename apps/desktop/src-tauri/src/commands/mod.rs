@@ -1,3 +1,4 @@
+pub mod agent;
 pub mod dialog;
 pub mod fs;
 pub mod host;

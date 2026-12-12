@@ -31,7 +31,7 @@ pub struct SpawnResult {
 }
 
 #[cfg(target_os = "windows")]
-fn shell_command(command: &str) -> Command {
+pub(crate) fn shell_command(command: &str) -> Command {
     let lower = command.to_ascii_lowercase();
     let is_script = lower.ends_with(".cmd") || lower.ends_with(".bat");
 
@@ -45,7 +45,7 @@ fn shell_command(command: &str) -> Command {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn shell_command(command: &str) -> Command {
+pub(crate) fn shell_command(command: &str) -> Command {
     Command::new(command)
 }
 

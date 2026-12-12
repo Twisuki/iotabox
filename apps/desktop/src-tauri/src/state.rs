@@ -7,6 +7,16 @@ use tokio::process::Child;
 
 use crate::error::AppError;
 
+pub enum AgentMessage {
+    Line(String),
+    Close,
+}
+
+pub struct AgentEntry {
+    pub lines: tokio::sync::mpsc::Sender<AgentMessage>,
+    pub kill: tokio::sync::mpsc::Sender<()>,
+}
+
 pub struct AppState {
     pub root: PathBuf,
     pub data: PathBuf,
@@ -15,6 +25,7 @@ pub struct AppState {
     pub temp: PathBuf,
     pub settings: Mutex<Value>,
     pub spawned: Mutex<HashMap<u32, Child>>,
+    pub agents: Mutex<HashMap<String, AgentEntry>>,
 }
 
 pub fn default_settings() -> Value {
@@ -67,6 +78,7 @@ impl AppState {
             temp,
             settings: Mutex::new(settings),
             spawned: Mutex::new(HashMap::new()),
+            agents: Mutex::new(HashMap::new()),
         })
     }
 

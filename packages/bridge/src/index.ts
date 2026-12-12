@@ -4,6 +4,7 @@ import {
 
 } from "@iotabox/types"
 import { invoke } from "@tauri-apps/api/core"
+import { listen } from "@tauri-apps/api/event"
 
 export interface BridgeFs {
   readText: (path: string) => Promise<string>
@@ -68,6 +69,15 @@ export interface BridgeHost {
   quit: () => Promise<void>
 }
 
+export interface BridgeAgent {
+  spawn: (opts: AgentSpawnOptions) => Promise<AgentSpawnResult>
+  send: (id: string, line: string) => Promise<void>
+  kill: (id: string) => Promise<void>
+  onLine: (cb: (event: AgentLine) => void) => Promise<() => void>
+  onStderr: (cb: (event: AgentLine) => void) => Promise<() => void>
+  onExit: (cb: (event: AgentExit) => void) => Promise<() => void>
+}
+
 export interface Bridge {
   fs: BridgeFs
   dialog: BridgeDialog
@@ -76,7 +86,35 @@ export interface Bridge {
   log: BridgeLog
   window: BridgeWindow
   host: BridgeHost
+  agent: BridgeAgent
 }
+
+export interface AgentSpawnOptions {
+  id: string
+  cwd?: string
+  args?: string[]
+  env?: Record<string, string>
+}
+
+export interface AgentSpawnResult {
+  id: string
+  pid: number
+}
+
+export interface AgentLine {
+  id: string
+  line: string
+}
+
+export interface AgentExit {
+  id: string
+  code: number
+  stderrTail: string[]
+}
+
+const AGENT_LINE = "iotabox://agent/line"
+const AGENT_STDERR = "iotabox://agent/stderr"
+const AGENT_EXIT = "iotabox://agent/exit"
 
 interface ErrorShape {
   code?: ContextErrorCode
@@ -131,6 +169,10 @@ async function waitForExit(pid: number): Promise<number> {
       return code
     await new Promise<void>(resolve => setTimeout(resolve, EXIT_POLL_MS))
   }
+}
+
+function subscribe<T>(event: string, cb: (payload: T) => void): Promise<() => void> {
+  return listen<T>(event, record => cb(record.payload))
 }
 
 export function createBridge(): Bridge {
@@ -211,6 +253,14 @@ export function createBridge(): Bridge {
       openPath: path => call("host_open_path", { path }),
       setHotkey: accelerator => call("host_set_hotkey", { accelerator }),
       quit: () => call("host_quit"),
+    },
+    agent: {
+      spawn: opts => call("agent_spawn", { opts }),
+      send: (id, line) => call("agent_send", { id, line }),
+      kill: id => call("agent_kill", { id }),
+      onLine: cb => subscribe<AgentLine>(AGENT_LINE, cb),
+      onStderr: cb => subscribe<AgentLine>(AGENT_STDERR, cb),
+      onExit: cb => subscribe<AgentExit>(AGENT_EXIT, cb),
     },
   }
 }

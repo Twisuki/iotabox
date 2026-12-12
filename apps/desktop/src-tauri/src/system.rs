@@ -49,16 +49,16 @@ pub fn resolve_program(command: &str) -> Option<PathBuf> {
     let extensions = executable_extensions();
 
     for dir in std::env::split_paths(&paths) {
-        let direct = dir.join(command);
-        if is_executable(&direct) {
-            return Some(direct);
-        }
-
         for extension in &extensions {
             let candidate = dir.join(format!("{command}{extension}"));
             if is_executable(&candidate) {
                 return Some(candidate);
             }
+        }
+
+        let direct = dir.join(command);
+        if is_executable(&direct) {
+            return Some(direct);
         }
     }
 

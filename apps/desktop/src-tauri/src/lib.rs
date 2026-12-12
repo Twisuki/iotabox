@@ -117,6 +117,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::agent::agent_spawn,
+            commands::agent::agent_send,
+            commands::agent::agent_kill,
             commands::dialog::dialog_pick_folder,
             commands::fs::fs_read_text,
             commands::fs::fs_write_text,
