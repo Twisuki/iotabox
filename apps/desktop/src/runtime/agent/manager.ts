@@ -20,7 +20,17 @@ const KEEP_SESSIONS = 100
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000
 const SWEEP_INTERVAL_MS = 60 * 1000
 const MAX_PROCESSES = 4
-const BRIDGE_TOOLS = ["iotabox_plugins", "iotabox_instances"]
+const BRIDGE_TOOLS = [
+  "iotabox_plugins",
+  "iotabox_instances",
+  "iotabox_start_instance",
+  "iotabox_stop_instance",
+  "iotabox_notify",
+  "iotabox_set_plugin",
+  "iotabox_rescan_plugins",
+  "iotabox_store_get",
+  "iotabox_store_set",
+]
 const TOOLSETS: Record<AgentAccess, string[]> = {
   read: ["read", "ls", "grep", "find"],
   write: [

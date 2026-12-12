@@ -437,6 +437,17 @@ export async function initRuntime(): Promise<void> {
       }))
     },
     capabilitiesOf: pluginId => host.getPlugin(pluginId)?.manifest.capabilities ?? [],
+    startInstance: async (pluginId, payload) => {
+      const result = await host.start(pluginId, payload)
+      return result.instanceId
+    },
+    stopInstance: id => host.stop(id),
+    notify: (level, title, body) => notifHost(level, title, body),
+    setPluginEnabled,
+    rescanPlugins,
+    storeGet: (pluginId, key) => storeBinding.get(`plugin:${pluginId}`, key),
+    storeSet: (pluginId, key, value) => storeBinding.set(`plugin:${pluginId}`, key, value),
+    confirm: (_title, body) => confirmHost({ title: "agent 请求执行操作", body }),
   })
 
   await installAgentToolBridge().catch((error: unknown) => {
