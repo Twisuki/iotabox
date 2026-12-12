@@ -20,6 +20,7 @@ const KEEP_SESSIONS = 100
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000
 const SWEEP_INTERVAL_MS = 60 * 1000
 const MAX_PROCESSES = 4
+const BRIDGE_TOOLS = ["iotabox_plugins", "iotabox_instances"]
 const TOOLSETS: Record<AgentAccess, string[]> = {
   read: ["read", "ls", "grep", "find"],
   write: [
@@ -68,6 +69,7 @@ interface LiveSession {
   status: AgentSessionStatus
   starting: boolean
   owner: { instanceId: string, pluginId: string } | null
+  token: string
   access: AgentAccess
   ephemeral: boolean
   subscribers: Set<(event: AgentEvent) => void>
@@ -82,6 +84,8 @@ interface AgentPaths {
   workspace: string
   prompt: string
   index: string
+  extension: string
+  bridge: string
 }
 
 const live = new Map<string, LiveSession>()
@@ -102,12 +106,17 @@ async function resolvePaths(): Promise<AgentPaths> {
     return cachedPaths
 
   const host = await bridge.host.paths()
+  const port = await bridge.agent.bridgePort().catch(() => 0)
   cachedPaths = {
     agent: host.agent,
     sessions: `${host.agent}/sessions`,
     workspace: `${host.agent}/workspace`,
     prompt: `${host.agent}/prompt.txt`,
     index: `${host.agent}/index.json`,
+    extension: host.extension,
+    bridge: port === 0
+      ? ""
+      : `http://127.0.0.1:${port}/rpc`,
   }
   return cachedPaths
 }
@@ -218,8 +227,15 @@ function spawnArgs(target: AgentPaths, session: LiveSession, promptPath: string 
   else if (resume && session.sessionFile !== null)
     args.push("--session", session.sessionFile)
 
-  if (session.owner !== null)
-    args.push("--tools", TOOLSETS[session.access].join(","))
+  if (session.owner !== null) {
+    args.push("--tools", [
+      ...TOOLSETS[session.access],
+      ...BRIDGE_TOOLS,
+    ].join(","))
+  }
+
+  if (target.extension !== "")
+    args.push("--extension", target.extension)
   if (promptPath !== null)
     args.push("--append-system-prompt", promptPath)
   if (session.title !== DEFAULT_TITLE)
@@ -235,10 +251,18 @@ async function start(session: LiveSession, resume: boolean): Promise<void> {
 
   await bridge.fs.mkdir(target.workspace, { recursive: true })
 
+  const env: Record<string, string> = {
+    IOTABOX_AGENT_SESSION: session.id,
+    IOTABOX_AGENT_TOKEN: session.token,
+  }
+  if (target.bridge !== "")
+    env.IOTABOX_BRIDGE_URL = target.bridge
+
   const client = await AgentClient.start({
     id: session.id,
     cwd: session.cwd,
     args: spawnArgs(target, session, promptPath, resume),
+    env,
   }, {
     onRecord: (record) => {
       session.lastActiveAt = Date.now()
@@ -493,6 +517,7 @@ function createLive(owner: LiveSession["owner"], access: AgentAccess, opts: Agen
     status: "idle",
     starting: false,
     owner,
+    token: createId(),
     access,
     ephemeral,
     subscribers: new Set(),
@@ -577,6 +602,14 @@ export function listAgentSessions(owner: { instanceId: string }): AgentSessionIn
       createdAt: session.createdAt,
       lastActiveAt: session.lastActiveAt,
     }))
+}
+
+/** 工具通道用: 会话的身份与令牌 */
+export function sessionMeta(id: string): { owner: { instanceId: string, pluginId: string } | null, token: string, status: AgentSessionStatus } | null {
+  const session = live.get(id)
+  if (session === undefined)
+    return null
+  return { owner: session.owner, token: session.token, status: session.status }
 }
 
 /** 宿主侧: 聚焦到某个会话 */
@@ -704,6 +737,7 @@ export async function initializeAgent(): Promise<void> {
       starting: false,
       status: "stopped",
       owner: null,
+      token: "",
       access: "exec",
       ephemeral: false,
       subscribers: new Set(),
@@ -743,6 +777,7 @@ export async function createSession(): Promise<void> {
     status: "starting",
     starting: true,
     owner: null,
+    token: "",
     access: "exec",
     ephemeral: false,
     subscribers: new Set(),

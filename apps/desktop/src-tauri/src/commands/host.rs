@@ -14,6 +14,7 @@ pub struct PathsPayload {
     pub logs: String,
     pub temp: String,
     pub agent: String,
+    pub extension: String,
     pub version: String,
     pub identifier: String,
 }
@@ -43,6 +44,7 @@ pub fn host_paths(app: AppHandle, state: State<'_, AppState>) -> PathsPayload {
         logs: state.logs.to_string_lossy().to_string(),
         temp: state.temp.to_string_lossy().to_string(),
         agent: state.agent.to_string_lossy().to_string(),
+        extension: crate::commands::agent::extension_path(&app),
         version: app.package_info().version.to_string(),
         identifier: app.config().identifier.clone(),
     }

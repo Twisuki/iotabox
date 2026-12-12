@@ -1,0 +1,20 @@
+{
+  "name": "@iotabox/pi-extension",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "description": "iotabox 的 pi 扩展: 把工具调用转发给宿主",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts"
+    }
+  },
+  "main": "./src/index.ts",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^6.0.3"
+  }
+}

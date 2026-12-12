@@ -173,6 +173,33 @@ async fn supervise(
     );
 }
 
+pub fn extension_path(app: &AppHandle) -> String {
+    if let Ok(configured) = std::env::var("IOTABOX_PI_EXTENSION") {
+        if std::path::Path::new(&configured).is_file() {
+            return configured;
+        }
+    }
+
+    if let Ok(resources) = app.path().resource_dir() {
+        let candidate = resources.join("pi-extension.mjs");
+        if candidate.is_file() {
+            return candidate.to_string_lossy().to_string();
+        }
+    }
+
+    for candidate in ["dist/index.mjs", "src/index.ts"] {
+        let dev = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../packages/pi-extension")
+            .join(candidate);
+
+        if dev.is_file() {
+            return dev.to_string_lossy().to_string();
+        }
+    }
+
+    String::new()
+}
+
 #[tauri::command]
 pub async fn agent_spawn(
     app: AppHandle,

@@ -57,6 +57,7 @@ export interface HostPaths {
   logs: string
   temp: string
   agent: string
+  extension: string
   version: string
   identifier: string
 }
@@ -74,9 +75,12 @@ export interface BridgeAgent {
   spawn: (opts: AgentSpawnOptions) => Promise<AgentSpawnResult>
   send: (id: string, line: string) => Promise<void>
   kill: (id: string) => Promise<void>
+  bridgePort: () => Promise<number>
+  bridgeReply: (id: string, payload: AgentToolReply) => Promise<void>
   onLine: (cb: (event: AgentLine) => void) => Promise<() => void>
   onStderr: (cb: (event: AgentLine) => void) => Promise<() => void>
   onExit: (cb: (event: AgentExit) => void) => Promise<() => void>
+  onToolRequest: (cb: (event: AgentToolRequest) => void) => Promise<() => void>
 }
 
 export interface Bridge {
@@ -113,9 +117,24 @@ export interface AgentExit {
   stderrTail: string[]
 }
 
+export interface AgentToolRequest {
+  requestId: string
+  session: string
+  token: string
+  tool: string
+  args: unknown
+}
+
+export interface AgentToolReply {
+  ok: boolean
+  code?: string
+  text: string
+}
+
 const AGENT_LINE = "iotabox://agent/line"
 const AGENT_STDERR = "iotabox://agent/stderr"
 const AGENT_EXIT = "iotabox://agent/exit"
+const AGENT_TOOL = "iotabox://agent/tool"
 
 interface ErrorShape {
   code?: ContextErrorCode
@@ -262,6 +281,9 @@ export function createBridge(): Bridge {
       onLine: cb => subscribe<AgentLine>(AGENT_LINE, cb),
       onStderr: cb => subscribe<AgentLine>(AGENT_STDERR, cb),
       onExit: cb => subscribe<AgentExit>(AGENT_EXIT, cb),
+      bridgePort: () => call("bridge_port"),
+      bridgeReply: (id, payload) => call("bridge_reply", { id, payload }),
+      onToolRequest: cb => subscribe<AgentToolRequest>(AGENT_TOOL, cb),
     },
   }
 }

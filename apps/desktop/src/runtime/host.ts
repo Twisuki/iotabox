@@ -16,6 +16,7 @@ import {
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { focusSession, listAgentSessions, releaseOwnerSessions, runAgentSession, startAgentSession } from "./agent/manager"
+import { configureAgentTools, installAgentToolBridge } from "./agent/tools"
 import { builtinPlugins } from "./builtin"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
@@ -410,6 +411,38 @@ function watchGlobalErrors(): void {
 
 export async function initRuntime(): Promise<void> {
   watchGlobalErrors()
+
+  configureAgentTools({
+    listInstances: async (owner) => {
+      const instances = await Promise.resolve(host.listInstances(owner === null
+        ? {}
+        : { pluginId: owner.pluginId }))
+      return instances.map(item => ({
+        instanceId: item.instanceId,
+        pluginId: item.pluginId,
+        state: item.state,
+      }))
+    },
+    listPlugins: async (owner) => {
+      const entries = host.listPlugins()
+      const visible = owner === null
+        ? entries
+        : entries.filter(entry => entry.manifest.id === owner.pluginId)
+      return visible.map(entry => ({
+        id: entry.manifest.id,
+        name: entry.manifest.name,
+        version: entry.manifest.version,
+        source: entry.source,
+        enabled: entry.enabled,
+      }))
+    },
+    capabilitiesOf: pluginId => host.getPlugin(pluginId)?.manifest.capabilities ?? [],
+  })
+
+  await installAgentToolBridge().catch((error: unknown) => {
+    log.warn("agent tool bridge unavailable", error)
+    return () => undefined
+  })
 
   try {
     const paths = await bridge.host.paths()

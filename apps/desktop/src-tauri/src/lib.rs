@@ -1,3 +1,4 @@
+mod bridge;
 mod commands;
 mod error;
 mod hotkey;
@@ -66,6 +67,9 @@ pub fn run() {
                 clear_window_border(&window);
             }
 
+            tauri::async_runtime::block_on(bridge::start(app.handle().clone()))
+                .map_err(|err| Box::new(err) as Box<dyn std::error::Error>)?;
+
             hotkey::spawn(app.handle().clone());
 
             if let Some(window) = app.get_webview_window("main") {
@@ -117,6 +121,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            bridge::bridge_port,
+            bridge::bridge_reply,
             commands::agent::agent_spawn,
             commands::agent::agent_send,
             commands::agent::agent_kill,
