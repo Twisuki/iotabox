@@ -96,6 +96,53 @@ function parseEnv(text: string): Record<string, string> {
   return env
 }
 
+async function runAgentOnce(ctx: Context, prompt: string, log: (line: string) => void): Promise<void> {
+  log(`run 开始: ${prompt}`)
+
+  try {
+    const result = await ctx.agent.run({ prompt })
+    log(`run ${result.stopped}: ${result.text.slice(0, 160)}`)
+    await ctx.toast({
+      level: "success",
+      title: "agent 完成",
+      body: result.text.slice(0, 80),
+    })
+  }
+  catch (error) {
+    log(`run 失败: ${String(error)}`)
+    await ctx.toast({
+      level: "error",
+      title: "agent 失败",
+      body: String(error).slice(0, 160),
+    })
+  }
+}
+
+async function startAgent(ctx: Context, prompt: string, log: (line: string) => void): Promise<void> {
+  log("start 开始")
+
+  try {
+    const session = await ctx.agent.start({ title: "调试会话" })
+    log(`start 会话 ${session.id} access=${session.access}`)
+
+    session.on((event) => {
+      if (event.type === "delta")
+        log(`delta ${event.block} ${event.delta.slice(0, 40)}`)
+      else if (event.type === "tool")
+        log(`tool ${event.phase} ${event.name}`)
+      else
+        log(event.type)
+    })
+
+    const disposition = await session.prompt(prompt)
+    log(`prompt ${disposition}`)
+    await session.focus()
+  }
+  catch (error) {
+    log(`start 失败: ${String(error)}`)
+  }
+}
+
 export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const [count, setCount] = useState(0)
   const [peers, setPeers] = useState(0)
@@ -104,6 +151,8 @@ export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const [cwd, setCwd] = useState("")
   const [env, setEnv] = useState("")
   const [name, setName] = useState("")
+  const [agentPrompt, setAgentPrompt] = useState("用一句话说明你的工作目录")
+  const [agentLog, setAgentLog] = useState<string[]>([])
 
   useEffect(() => {
     let mounted = true
@@ -272,6 +321,44 @@ export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
               唤起 launcher
             </Button>
           </Flex>
+        </Flex>
+      </Panel>
+
+      <Panel title="Agent">
+        <Flex direction="column" gap={3}>
+          <Field label="提示词" htmlFor="debug-agent-prompt" hint="需要宿主侧可用 pi">
+            <TextArea
+              id="debug-agent-prompt"
+              value={agentPrompt}
+              rows={2}
+              onChange={setAgentPrompt}
+            />
+          </Field>
+
+          <Flex gap={2} wrap>
+            <Button
+              color="primary"
+              onClick={() => void runAgentOnce(ctx, agentPrompt, line => setAgentLog(prev => [
+                ...prev.slice(-19),
+                line,
+              ]))}
+            >
+              run 一次性
+            </Button>
+            <Button
+              onClick={() => void startAgent(ctx, agentPrompt, line => setAgentLog(prev => [
+                ...prev.slice(-19),
+                line,
+              ]))}
+            >
+              start 加订阅
+            </Button>
+          </Flex>
+
+          <TextArea rows={8} mono value={agentLog.join("\n")} />
+          <Text size="sm" tone="muted">
+            run 走临时会话, 不落盘; start 创建持久会话并在宿主会话页可见, 事件经 on 打印到上面的日志
+          </Text>
         </Flex>
       </Panel>
 

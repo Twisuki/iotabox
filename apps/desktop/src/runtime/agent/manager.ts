@@ -1,6 +1,8 @@
-import type { AgentCommand, AgentMessage, ModelInfo } from "./protocol"
+import type { AgentAccess, AgentEvent, AgentPromptOptions, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions } from "@iotabox/types"
+import type { AgentCommand, AgentMessage, ModelInfo, RpcRecord } from "./protocol"
 import type { AgentSessionStatus, AgentSessionView } from "@/stores/agent"
 import { createBridge } from "@iotabox/bridge"
+import { ContextError } from "@iotabox/types"
 import { log } from "@/logger"
 import { useAgentStore } from "@/stores/agent"
 import { toItems, Transcript } from "./chat"
@@ -15,6 +17,29 @@ const DEFAULT_APPEND_PROMPT = "你在 iotabox 工具箱中运行, cwd 即工作�
 const TITLE_LIMIT = 24
 const FLUSH_INTERVAL_MS = 60
 const KEEP_SESSIONS = 100
+const IDLE_TIMEOUT_MS = 5 * 60 * 1000
+const SWEEP_INTERVAL_MS = 60 * 1000
+const MAX_PROCESSES = 4
+const TOOLSETS: Record<AgentAccess, string[]> = {
+  read: ["read", "ls", "grep", "find"],
+  write: [
+    "read",
+    "ls",
+    "grep",
+    "find",
+    "edit",
+    "write",
+  ],
+  exec: [
+    "read",
+    "ls",
+    "grep",
+    "find",
+    "edit",
+    "write",
+    "bash",
+  ],
+}
 const DIALOG_METHODS = new Set(["select", "confirm", "input", "editor"])
 
 interface StoredSession {
@@ -42,6 +67,10 @@ interface LiveSession {
   lastActiveAt: number
   status: AgentSessionStatus
   starting: boolean
+  owner: { instanceId: string, pluginId: string } | null
+  access: AgentAccess
+  ephemeral: boolean
+  subscribers: Set<(event: AgentEvent) => void>
   client: AgentClient | null
   transcript: Transcript
   timer: number | null
@@ -184,8 +213,13 @@ function spawnArgs(target: AgentPaths, session: LiveSession, promptPath: string 
     target.sessions,
   ]
 
-  if (resume && session.sessionFile !== null)
+  if (session.ephemeral)
+    args.push("--no-session")
+  else if (resume && session.sessionFile !== null)
     args.push("--session", session.sessionFile)
+
+  if (session.owner !== null)
+    args.push("--tools", TOOLSETS[session.access].join(","))
   if (promptPath !== null)
     args.push("--append-system-prompt", promptPath)
   if (session.title !== DEFAULT_TITLE)
@@ -217,6 +251,7 @@ async function start(session: LiveSession, resume: boolean): Promise<void> {
       }
 
       session.transcript.apply(record)
+      dispatch(session, toAgentEvent(record))
       scheduleFlush(session)
     },
     onUiRequest: (request) => {
@@ -233,6 +268,7 @@ async function start(session: LiveSession, resume: boolean): Promise<void> {
         session.transcript.notice("warn", line)
       store().setItems(session.id, session.transcript.snapshot())
       setStatus(session, "stopped")
+      dispatch(session, { type: "stopped" })
       void writeIndex()
     },
   })
@@ -303,6 +339,347 @@ async function loadRuntime(session: LiveSession): Promise<void> {
   })
 }
 
+function aliveCount(): number {
+  let count = 0
+  for (const session of live.values()) {
+    if (session.client !== null && session.client.alive)
+      count += 1
+  }
+  return count
+}
+
+async function recycleIdle(): Promise<boolean> {
+  let oldest: LiveSession | null = null
+
+  for (const session of live.values()) {
+    if (session.client === null || session.status === "running" || session.subscribers.size > 0)
+      continue
+    if (oldest === null || session.lastActiveAt < oldest.lastActiveAt)
+      oldest = session
+  }
+
+  if (oldest === null)
+    return false
+
+  await closeProcess(oldest)
+  return true
+}
+
+async function closeProcess(session: LiveSession): Promise<void> {
+  if (session.client !== null) {
+    const client = session.client
+    session.client = null
+    session.status = "stopped"
+    await client.dispose()
+    publish(session)
+  }
+
+  dispatch(session, { type: "stopped" })
+
+  if (session.ephemeral) {
+    live.delete(session.id)
+    store().removeSession(session.id)
+    return
+  }
+
+  void writeIndex()
+}
+
+async function ensureProcess(session: LiveSession): Promise<AgentClient> {
+  if (session.client !== null && session.client.alive)
+    return session.client
+
+  while (aliveCount() >= MAX_PROCESSES) {
+    if (!await recycleIdle())
+      throw new ContextError("EUNAVAILABLE", "agent 进程数已达上限")
+  }
+
+  session.starting = true
+  setStatus(session, "starting")
+
+  try {
+    await start(session, !session.ephemeral && session.sessionFile !== null)
+  }
+  finally {
+    session.starting = false
+  }
+
+  if (session.client === null)
+    throw new ContextError("EUNAVAILABLE", "agent 会话启动失败")
+
+  return session.client
+}
+
+async function promptSession(session: LiveSession, text: string, opts?: AgentPromptOptions): Promise<"started" | "queued" | "handled"> {
+  const client = await ensureProcess(session)
+  const payload: Record<string, unknown> = { message: text }
+
+  if (session.status === "running") {
+    if (opts?.streamingBehavior === undefined)
+      throw new ContextError("EINVAL", "会话运行中需要指定 streamingBehavior")
+    payload.streamingBehavior = opts.streamingBehavior
+  }
+
+  const data = await client.command<{ disposition?: string }>("prompt", payload)
+  session.lastActiveAt = Date.now()
+
+  const disposition = data.disposition
+  if (disposition === "queued" || disposition === "handled")
+    return disposition
+  return "started"
+}
+
+function handleOf(session: LiveSession): AgentSessionHandle {
+  return {
+    id: session.id,
+    cwd: session.cwd,
+    access: session.access,
+    status: session.status,
+    prompt: (text, opts) => promptSession(session, text, opts),
+    steer: text => promptSession(session, text, { streamingBehavior: "steer" }).then(() => undefined),
+    abort: async () => {
+      await session.client?.command("abort").catch(() => undefined)
+    },
+    stop: () => closeProcess(session),
+    messages: async () => {
+      const client = await ensureProcess(session)
+      const payload = await client.command<{ messages?: AgentMessage[] }>("get_messages")
+      return payload.messages ?? []
+    },
+    on: (cb) => {
+      session.subscribers.add(cb)
+      return () => {
+        session.subscribers.delete(cb)
+      }
+    },
+    focus: () => focusSession(session.id),
+  }
+}
+
+async function resolveCwd(opts: AgentStartOptions): Promise<string> {
+  const target = await resolvePaths()
+  const base = opts.cwd?.base ?? "workspace"
+  const suffix = opts.cwd?.path ?? ""
+
+  if (base === "workspace") {
+    return suffix === ""
+      ? target.workspace
+      : `${target.workspace}/${suffix}`
+  }
+  if (base === "data") {
+    const paths = await bridge.host.paths()
+    return suffix === ""
+      ? paths.data
+      : `${paths.data}/${suffix}`
+  }
+  if (base === "cwd")
+    throw new ContextError("EUNAVAILABLE", "插件实例没有工作目录")
+  if (suffix === "")
+    throw new ContextError("EINVAL", "abs 需要 path")
+  return suffix
+}
+
+function createLive(owner: LiveSession["owner"], access: AgentAccess, opts: AgentStartOptions, cwd: string, ephemeral: boolean): LiveSession {
+  const now = Date.now()
+
+  return {
+    id: createId(),
+    cwd,
+    title: opts.title ?? (ephemeral ? "临时会话" : DEFAULT_TITLE),
+    model: opts.model ?? null,
+    sessionFile: null,
+    createdAt: now,
+    lastActiveAt: now,
+    status: "idle",
+    starting: false,
+    owner,
+    access,
+    ephemeral,
+    subscribers: new Set(),
+    client: null,
+    transcript: new Transcript(),
+    timer: null,
+  }
+}
+
+/** 插件侧: 创建持久会话 */
+export async function startAgentSession(owner: { instanceId: string, pluginId: string }, access: AgentAccess, opts: AgentStartOptions): Promise<AgentSessionHandle> {
+  const cwd = await resolveCwd(opts)
+  const session = createLive(owner, access, opts, cwd, false)
+
+  live.set(session.id, session)
+  publish(session)
+
+  await ensureProcess(session)
+  void writeIndex()
+
+  if (opts.prompt !== undefined)
+    await promptSession(session, opts.prompt)
+
+  return handleOf(session)
+}
+
+/** 插件侧: 一次性临时会话 */
+export async function runAgentSession(owner: { instanceId: string, pluginId: string }, access: AgentAccess, opts: AgentStartOptions & { prompt: string }): Promise<AgentRunResult> {
+  const cwd = await resolveCwd(opts)
+  const session = createLive(owner, access, opts, cwd, true)
+  const chunks: string[] = []
+  let aborted = false
+
+  session.subscribers.add((event) => {
+    if (event.type === "settled")
+      aborted = event.aborted
+    if (event.type === "delta" && event.block === "text")
+      chunks.push(event.delta)
+  })
+
+  try {
+    await ensureProcess(session)
+    await promptSession(session, opts.prompt)
+
+    await new Promise<void>((resolve) => {
+      if (session.status !== "running") {
+        resolve()
+        return
+      }
+
+      const handler = (event: AgentEvent): void => {
+        if (event.type !== "settled" && event.type !== "stopped")
+          return
+        session.subscribers.delete(handler)
+        resolve()
+      }
+      session.subscribers.add(handler)
+    })
+
+    return {
+      text: chunks.join("").trim(),
+      stopped: aborted ? "aborted" : "settled",
+    }
+  }
+  finally {
+    await closeProcess(session)
+  }
+}
+
+/** 插件侧: 本实例创建的会话 */
+export function listAgentSessions(owner: { instanceId: string }): AgentSessionInfo[] {
+  return [
+    ...live.values(),
+  ]
+    .filter(session => session.owner?.instanceId === owner.instanceId && !session.ephemeral)
+    .map(session => ({
+      id: session.id,
+      title: session.title,
+      cwd: session.cwd,
+      access: session.access,
+      status: session.status,
+      createdAt: session.createdAt,
+      lastActiveAt: session.lastActiveAt,
+    }))
+}
+
+/** 宿主侧: 聚焦到某个会话 */
+export async function focusSession(id: string): Promise<void> {
+  const session = findLive(id)
+  if (session === null)
+    return
+
+  store().setActive(id)
+  await openSession(id)
+}
+
+/** 实例终止时回收其会话 */
+export async function releaseOwnerSessions(instanceId: string): Promise<void> {
+  const owned = [
+    ...live.values(),
+  ].filter(session => session.owner?.instanceId === instanceId)
+
+  for (const session of owned) {
+    if (session.client !== null)
+      await session.client.command("abort").catch(() => undefined)
+    await closeProcess(session)
+  }
+}
+
+function sweep(): void {
+  const now = Date.now()
+
+  for (const session of live.values()) {
+    if (session.client === null || session.status === "running" || session.subscribers.size > 0)
+      continue
+    if (session.ephemeral)
+      continue
+    if (now - session.lastActiveAt < IDLE_TIMEOUT_MS)
+      continue
+    if (store().activeId === session.id)
+      continue
+
+    void closeProcess(session)
+  }
+}
+
+let sweeper: ReturnType<typeof setInterval> | null = null
+
+function startAgentLifecycle(): void {
+  if (sweeper !== null)
+    return
+  sweeper = setInterval(sweep, SWEEP_INTERVAL_MS)
+}
+
+function toAgentEvent(record: RpcRecord): AgentEvent | null {
+  if (record.type === "message_update") {
+    const event = record.assistantMessageEvent as { type?: string, delta?: string } | undefined
+    if (event?.type === "text_delta")
+      return { type: "delta", block: "text", delta: event.delta ?? "" }
+    if (event?.type === "thinking_delta")
+      return { type: "delta", block: "thinking", delta: event.delta ?? "" }
+    return null
+  }
+
+  if (record.type === "message_end")
+    return { type: "message" }
+
+  if (record.type === "tool_execution_start") {
+    return {
+      type: "tool",
+      phase: "start",
+      callId: String(record.toolCallId ?? ""),
+      name: String(record.toolName ?? ""),
+      isError: false,
+    }
+  }
+
+  if (record.type === "tool_execution_end") {
+    return {
+      type: "tool",
+      phase: "end",
+      callId: String(record.toolCallId ?? ""),
+      name: String(record.toolName ?? ""),
+      isError: record.isError === true,
+    }
+  }
+
+  if (record.type === "agent_settled")
+    return { type: "settled", aborted: record.aborted === true }
+
+  return null
+}
+
+function dispatch(session: LiveSession, event: AgentEvent | null): void {
+  if (event === null)
+    return
+
+  for (const cb of session.subscribers) {
+    try {
+      cb(event)
+    }
+    catch (error) {
+      log.warn("agent subscriber failed", error)
+    }
+  }
+}
+
 function findLive(id: string | null): LiveSession | null {
   if (id === null)
     return null
@@ -326,6 +703,10 @@ export async function initializeAgent(): Promise<void> {
       ...entry,
       starting: false,
       status: "stopped",
+      owner: null,
+      access: "exec",
+      ephemeral: false,
+      subscribers: new Set(),
       client: null,
       transcript: new Transcript(),
       timer: null,
@@ -337,6 +718,8 @@ export async function initializeAgent(): Promise<void> {
   ]
     .map(viewOf)
     .sort((left, right) => right.lastActiveAt - left.lastActiveAt))
+
+  startAgentLifecycle()
 }
 
 /** 重新探测 pi */
@@ -359,6 +742,10 @@ export async function createSession(): Promise<void> {
     lastActiveAt: now,
     status: "starting",
     starting: true,
+    owner: null,
+    access: "exec",
+    ephemeral: false,
+    subscribers: new Set(),
     client: null,
     transcript: new Transcript(),
     timer: null,

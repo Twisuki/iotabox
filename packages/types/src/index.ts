@@ -25,6 +25,10 @@ export const CAPABILITIES = [
   "ui:theme",
   "ui:window",
   "host:manage",
+  "agent:run",
+  "agent:write",
+  "agent:exec",
+  "agent:abs",
 ] as const
 
 export type Capability = (typeof CAPABILITIES)[number]
@@ -61,6 +65,10 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "ui:theme": "设置主题",
   "ui:window": "调整窗口",
   "host:manage": "管理宿主",
+  "agent:run": "启动 agent 会话",
+  "agent:write": "agent 可写入文件",
+  "agent:exec": "agent 可执行命令",
+  "agent:abs": "agent 可用任意工作目录",
 }
 
 /** 返回 capability 的中文名称, 目标能力与未知能力降级为可读字符串 */
@@ -295,6 +303,70 @@ export interface TaskApi {
   create: (options: TaskOptions) => Promise<TaskHandle>
 }
 
+export type AgentAccess = "read" | "write" | "exec"
+
+export type AgentSessionStatus = "starting" | "idle" | "running" | "stopped"
+
+export interface AgentCwd {
+  base: "workspace" | "data" | "cwd" | "abs"
+  path?: string
+}
+
+export interface AgentStartOptions {
+  cwd?: AgentCwd
+  title?: string
+  model?: string
+  thinking?: string
+  prompt?: string
+}
+
+export interface AgentPromptOptions {
+  streamingBehavior?: "steer" | "followUp"
+}
+
+export type AgentEvent
+  = | { type: "delta", block: "text" | "thinking", delta: string }
+    | { type: "message" }
+    | { type: "tool", phase: "start" | "end", callId: string, name: string, isError: boolean }
+    | { type: "settled", aborted: boolean }
+    | { type: "stopped" }
+    | { type: "error", code: string, message: string }
+
+export interface AgentSessionHandle {
+  readonly id: string
+  readonly cwd: string
+  readonly access: AgentAccess
+  readonly status: AgentSessionStatus
+  prompt: (text: string, opts?: AgentPromptOptions) => Promise<"started" | "queued" | "handled">
+  steer: (text: string) => Promise<void>
+  abort: () => Promise<void>
+  stop: () => Promise<void>
+  messages: () => Promise<unknown[]>
+  on: (cb: (event: AgentEvent) => void) => () => void
+  focus: () => Promise<void>
+}
+
+export interface AgentSessionInfo {
+  id: string
+  title: string
+  cwd: string
+  access: AgentAccess
+  status: AgentSessionStatus
+  createdAt: number
+  lastActiveAt: number
+}
+
+export interface AgentRunResult {
+  text: string
+  stopped: "settled" | "aborted" | "failed"
+}
+
+export interface AgentApi {
+  start: (opts?: AgentStartOptions) => Promise<AgentSessionHandle>
+  run: (opts: AgentStartOptions & { prompt: string }) => Promise<AgentRunResult>
+  list: () => Promise<AgentSessionInfo[]>
+}
+
 export interface TabApi {
   setTitle: (title: string) => Promise<void>
   setBadge: (text: string | null) => Promise<void>
@@ -458,5 +530,6 @@ export interface Context {
   readonly alert: (opts: AlertOptions) => Promise<boolean>
   readonly ui: UiApi
   readonly store: StoreApi
+  readonly agent: AgentApi
   can: (capability: DeclaredCapability) => boolean
 }

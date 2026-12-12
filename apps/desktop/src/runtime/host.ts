@@ -15,6 +15,7 @@ import {
 } from "@iotabox/types"
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
+import { focusSession, listAgentSessions, releaseOwnerSessions, runAgentSession, startAgentSession } from "./agent/manager"
 import { builtinPlugins } from "./builtin"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
@@ -197,6 +198,12 @@ const notifications = {
 
 function createBindings(instanceId: string, controller: AbortController): ContextBindings {
   return {
+    agent: {
+      start: (owner, opts) => startAgentSession(owner, owner.access, opts),
+      run: (owner, opts) => runAgentSession(owner, owner.access, opts),
+      list: owner => Promise.resolve(listAgentSessions(owner)),
+      focus: (_owner, sessionId) => focusSession(sessionId),
+    },
     settings: { changed: applySettings },
     task: {
       create: options => createTask(instanceId, options),
@@ -325,6 +332,7 @@ host.subscribe((event) => {
   state.removeTab(info.instanceId)
   guards.delete(info.instanceId)
   releaseTasks(info.instanceId)
+  void releaseOwnerSessions(info.instanceId)
 })
 
 const pageContext: PageContext = {

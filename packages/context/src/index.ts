@@ -1,6 +1,6 @@
 import type { Bridge } from "@iotabox/bridge"
 import type { Host, RegistryEntry } from "@iotabox/core"
-import type { AlertOptions, Context, DeclaredCapability, EndpointApi, FsApi, FsBase, HostApi, HostSettings, InstancesApi, LogApi, NotifyHandle, NotifyOptions, PathsApi, PluginInfo, ProcessApi, RegistryApi, SelfApi, StoreNamespace, TabApi, TaskApi, TaskHandle, TaskOptions, ToastHandle, ToastOptions, UiApi } from "@iotabox/types"
+import type { AgentAccess, AgentApi, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions, AlertOptions, Context, DeclaredCapability, EndpointApi, FsApi, FsBase, HostApi, HostSettings, InstancesApi, LogApi, NotifyHandle, NotifyOptions, PathsApi, PluginInfo, ProcessApi, RegistryApi, SelfApi, StoreNamespace, TabApi, TaskApi, TaskHandle, TaskOptions, ToastHandle, ToastOptions, UiApi } from "@iotabox/types"
 import {
 
   BUILTIN_ONLY_CAPABILITIES,
@@ -39,12 +39,26 @@ export interface SettingsBinding {
   changed: (settings: HostSettings) => void
 }
 
+export interface AgentOwner {
+  instanceId: string
+  pluginId: string
+  access: AgentAccess
+}
+
+export interface AgentBinding {
+  start: (owner: AgentOwner, opts: AgentStartOptions) => Promise<AgentSessionHandle>
+  run: (owner: AgentOwner, opts: AgentStartOptions & { prompt: string }) => Promise<AgentRunResult>
+  list: (owner: AgentOwner) => Promise<AgentSessionInfo[]>
+  focus: (owner: AgentOwner, sessionId: string) => Promise<void>
+}
+
 export interface HostManageBinding {
   setEnabled: (pluginId: string, enabled: boolean) => Promise<void>
   rescan: () => Promise<void>
 }
 
 export interface ContextBindings {
+  agent: AgentBinding
   tab: TabBinding
   task: TaskBinding
   store: StoreBinding
@@ -115,6 +129,14 @@ export function createContext(options: ContextOptions): Context {
       return bindings.store.watch(scope, key, cb)
     },
   })
+
+  const requireAgentCwd = (cwd: AgentStartOptions["cwd"]): Promise<void> =>
+    require(
+      cwd?.base === "abs"
+        ? "agent:abs"
+        : "agent:run",
+      `agent.cwd.${cwd?.base ?? "workspace"}`,
+    )
 
   const self: SelfApi = {
     id: instanceId,
@@ -269,6 +291,27 @@ export function createContext(options: ContextOptions): Context {
     guard: fn => require("tab:control", "tab.guard").then(() => bindings.tab.guard(fn)),
   }
 
+  const agentOwner: AgentOwner = {
+    instanceId,
+    pluginId,
+    access: can("agent:exec")
+      ? "exec"
+      : can("agent:write")
+        ? "write"
+        : "read",
+  }
+
+  const agent: AgentApi = {
+    start: opts => require("agent:run", "agent.start")
+      .then(() => requireAgentCwd(opts?.cwd))
+      .then(() => bindings.agent.start(agentOwner, opts ?? {})),
+    run: opts => require("agent:run", "agent.run")
+      .then(() => requireAgentCwd(opts.cwd))
+      .then(() => bindings.agent.run(agentOwner, opts)),
+    list: () => require("agent:run", "agent.list")
+      .then(() => bindings.agent.list(agentOwner)),
+  }
+
   const task: TaskApi = {
     create: options => require("task:control", "task.create")
       .then(() => bindings.task.create(options)),
@@ -296,6 +339,7 @@ export function createContext(options: ContextOptions): Context {
     notify: (opts: NotifyOptions) => require("notify", "notify").then(() => bindings.notifications.notify(opts)),
     alert: (opts: AlertOptions) => require("alert", "alert").then(() => bindings.notifications.alert(opts)),
     ui,
+    agent,
     store: {
       instance: namespace(instanceId, "store:instance", "store:instance", "store.instance"),
       plugin: namespace(pluginId, "store:plugin", "store:plugin", "store.plugin"),
