@@ -42,7 +42,7 @@ const SPECS: ToolSpec[] = [
     name: "iotabox_plugins",
     bridge: "plugins.list",
     label: "iotabox plugins",
-    description: "列出 iotabox 已安装的插件 (id, 名称, 版本, 来源, 是否启用). 启动插件前先用它确认插件 id",
+    description: "列出 iotabox 已安装的插件 (id, 名称, 版本, 来源, 是否启用). builtin 表示编译进宿主, 磁盘上没有目录, 不要去文件系统里找它; 启动插件前先用它确认插件 id",
     parameters: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -56,7 +56,7 @@ const SPECS: ToolSpec[] = [
     name: "iotabox_start_instance",
     bridge: "instances.start",
     label: "iotabox start instance",
-    description: "启动一个 iotabox 插件实例, 插件 id 从 iotabox_plugins 获取, 需要用户确认. 启动外部程序请用 iotabox_launch",
+    description: "启动一个 iotabox 插件实例, 插件 id 从 iotabox_plugins 获取, 需要用户确认. 启动结果异步, 成败以通知告知, 不要轮询进程. 启动外部程序请用 iotabox_launch",
     parameters: {
       type: "object",
       properties: {
@@ -145,10 +145,33 @@ const SPECS: ToolSpec[] = [
     },
   },
   {
+    name: "iotabox_guide",
+    bridge: "guide",
+    label: "iotabox guide",
+    description: "返回 iotabox 插件开发契约: 目录结构, manifest 字段, 构建规则, launcher 调用方式, capability 与图标清单. 写插件前先看它",
+    parameters: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "iotabox_plugin_template",
+    bridge: "plugin.template",
+    label: "iotabox plugin template",
+    description: "在 agent 工作区生成插件骨架. 默认生成无界面的服务型插件 (ui: false); 需要常驻界面时传 ui: true",
+    parameters: {
+      type: "object",
+      properties: {
+        id: { ...STRING, description: "插件 id, 小写字母数字与连字符" },
+        name: { ...STRING, description: "展示名, 省略时用 id" },
+        ui: { type: "boolean", description: "true 生成带界面的插件, 省略或 false 生成服务型插件" },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "iotabox_plugin_build",
     bridge: "plugin.build",
     label: "iotabox plugin build",
-    description: "编译并安装 agent 工作区目录里的插件, 需要用户确认. 目录内需有 manifest.json 与 src/index.tsx",
+    description: "编译并安装 agent 工作区目录里的插件, 需要用户确认. 目录内需有 manifest.json 与 src/index.tsx, 样式文件必须是 <id>.module.css; 先用 iotabox_plugin_template 生成骨架, 契约见 iotabox_guide",
     parameters: {
       type: "object",
       properties: {

@@ -45,6 +45,8 @@ export interface AgentToolDeps {
   listTabs: (owner: AgentToolOwner | null) => AgentTabInfo[]
   focusTab: (owner: AgentToolOwner | null, id: string) => void
   closeTab: (owner: AgentToolOwner | null, id: string) => Promise<void>
+  guide: () => string
+  createTemplate: (id: string, name: string, ui: boolean) => Promise<string>
   buildPlugin: (dir: string) => Promise<string>
   taskCreate: (owner: AgentToolOwner | null, session: string, options: AgentTaskOptions) => string
   taskPatch: (id: string, patch: AgentTaskPatch) => void
@@ -136,7 +138,7 @@ const TOOLS: Record<string, AgentTool> = {
       const pluginId = text(args.plugin, "plugin")
       const payload = args.payload ?? null
       const instanceId = await requireDeps().startInstance(pluginId, payload)
-      return `已启动 ${pluginId}, 实例 ${instanceId}`
+      return `已启动 ${pluginId} (实例 ${instanceId}). 启动器类插件的成败会以通知告知, 不需要轮询进程`
     },
   },
   "instances.stop": {
@@ -197,6 +199,22 @@ const TOOLS: Record<string, AgentTool> = {
       return `已通过 launcher 启动 ${typeof args.name === "string"
         ? args.name
         : command}, 实例 ${instanceId}`
+    },
+  },
+  "guide": {
+    capability: null,
+    approval: false,
+    run: async () => requireDeps().guide(),
+  },
+  "plugin.template": {
+    capability: null,
+    approval: false,
+    run: async (_owner, args) => {
+      const id = text(args.id, "id")
+      const name = typeof args.name === "string" && args.name !== ""
+        ? args.name
+        : id
+      return await requireDeps().createTemplate(id, name, args.ui === true)
     },
   },
   "plugin.build": {

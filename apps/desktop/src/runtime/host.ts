@@ -15,7 +15,9 @@ import {
 } from "@iotabox/types"
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
+import { pluginGuide } from "./agent/guide"
 import { focusSession, listAgentSessions, releaseOwnerSessions, runAgentSession, startAgentSession } from "./agent/manager"
+import { createPluginFiles } from "./agent/template"
 import { configureAgentTools, installAgentToolBridge } from "./agent/tools"
 import { builtinPlugins } from "./builtin"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
@@ -468,6 +470,23 @@ export async function initRuntime(): Promise<void> {
     storeGet: (pluginId, key) => storeBinding.get(`plugin:${pluginId}`, key),
     storeSet: (pluginId, key, value) => storeBinding.set(`plugin:${pluginId}`, key, value),
     confirm: (_title, body) => confirmHost({ title: "agent 请求执行操作", body }),
+    guide: () => pluginGuide(hostVersion),
+    createTemplate: async (id, name, ui) => {
+      const files = createPluginFiles({ id, name, hostApi: hostVersion, ui })
+      const base = `${hostPaths.root}/agent/workspace`
+
+      for (const file of files) {
+        const target = `${base}/${file.path}`
+        const dir = target.slice(0, target.lastIndexOf("/"))
+        await bridge.fs.mkdir(dir, { recursive: true })
+        await bridge.fs.writeText(target, file.content)
+      }
+
+      return [
+        `已生成 ${id} 骨架:`,
+        ...files.map(file => `- ${file.path}`),
+      ].join("\n")
+    },
     buildPlugin: async (dir) => {
       const result = await bridge.agent.buildPlugin(dir)
       if (result.code !== 0) {
@@ -478,8 +497,9 @@ export async function initRuntime(): Promise<void> {
         throw new Error("插件管理器未就绪")
 
       const dist = `${hostPaths.root}/agent/workspace/${dir}/dist`
+      const manifest = JSON.parse(await bridge.fs.readText(`${dist}/manifest.json`)) as { id?: string }
       const plugins = await pluginManager.install({ source: `dir:${dist}`, mode: "copied" })
-      const installed = plugins.filter(item => item.loaded)
+      const installed = plugins.filter(item => item.loaded && item.id === manifest.id)
       if (installed.length === 0) {
         const broken = plugins.find(item => item.error !== undefined)
         throw new Error(`安装失败: ${broken?.error ?? "未知原因"}`)

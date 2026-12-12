@@ -71,6 +71,14 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "agent:abs": "agent 可用任意工作目录",
 }
 
+/** 需要用户特别当心的能力: 会绕过数据目录与插件边界 */
+export const HIGH_RISK_CAPABILITIES: readonly DeclaredCapability[] = [
+  "fs:abs",
+  "process:exec",
+  "process:spawn",
+  "process:open",
+]
+
 /** 返回 capability 的中文名称, 目标能力与未知能力降级为可读字符串 */
 export function capabilityLabel(capability: DeclaredCapability): string {
   if (capability.startsWith("endpoints:invoke:"))

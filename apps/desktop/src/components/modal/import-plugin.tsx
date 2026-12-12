@@ -1,17 +1,10 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { capabilityLabel } from "@iotabox/types"
+import { capabilityLabel, HIGH_RISK_CAPABILITIES } from "@iotabox/types"
 import { Button, Checkbox, cx, Dialog, Flex, IconButton, List, ListItem, Scroll, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { usePluginImport } from "@/hooks/plugins"
 import styles from "./import-plugin.module.css"
-
-const DANGEROUS = new Set([
-  "fs:abs",
-  "process:exec",
-  "process:spawn",
-  "process:open",
-])
 
 const PLACEHOLDER = "—"
 
@@ -86,9 +79,9 @@ export function ImportPluginDialog(): ReactNode {
                       <ListItem
                         key={item}
                         className={styles.compactItem}
-                        icon={<span className={cx(styles.capDot, DANGEROUS.has(item) && styles.capDotDanger)} />}
+                        icon={<span className={cx(styles.capDot, HIGH_RISK_CAPABILITIES.includes(item) && styles.capDotDanger)} />}
                         title={`${item}(${capabilityLabel(item)})`}
-                        description={DANGEROUS.has(item)
+                        description={HIGH_RISK_CAPABILITIES.includes(item)
                           ? "高风险能力"
                           : undefined}
                       />

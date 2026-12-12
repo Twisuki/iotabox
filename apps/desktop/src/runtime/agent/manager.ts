@@ -27,6 +27,8 @@ const BRIDGE_TOOLS = [
   "iotabox_start_instance",
   "iotabox_stop_instance",
   "iotabox_notify",
+  "iotabox_guide",
+  "iotabox_plugin_template",
   "iotabox_plugin_build",
   "iotabox_set_plugin",
   "iotabox_rescan_plugins",
