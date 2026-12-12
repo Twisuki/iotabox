@@ -211,7 +211,7 @@ export function pluginConfig(options: PluginBuildOptions = {}): UserConfig {
         formats: ["es"],
         fileName: "index",
       },
-      rollupOptions: {
+      rolldownOptions: {
         external: [...HOST_EXTERNALS],
       },
     },

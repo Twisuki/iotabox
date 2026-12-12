@@ -58,7 +58,7 @@ export default defineConfig({
   },
   build: {
     target: "es2022",
-    rollupOptions: {
+    rolldownOptions: {
       preserveEntrySignatures: "exports-only",
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
