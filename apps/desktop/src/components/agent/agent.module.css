@@ -189,6 +189,40 @@
   white-space: pre-wrap;
 }
 
+.collapsible {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-1);
+}
+
+.collapsibleHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  width: fit-content;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--iotabox-color-text-muted);
+  font: inherit;
+  font-size: var(--iotabox-font-size-sm);
+  cursor: pointer;
+}
+
+.collapsibleHeader:hover {
+  color: var(--iotabox-color-text);
+}
+
+.caret {
+  display: inline-flex;
+  align-items: center;
+  transition: transform var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.caretOpen {
+  transform: rotate(90deg);
+}
+
 .tool {
   display: flex;
   flex-direction: column;
@@ -205,7 +239,27 @@
   display: flex;
   align-items: center;
   gap: var(--iotabox-space-2);
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
   color: var(--iotabox-color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toolHeader:hover {
+  color: var(--iotabox-color-text);
+}
+
+.toolFailed {
+  border-color: var(--iotabox-color-red-border);
+}
+
+.toolBodyGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-1);
 }
 
 .toolName {

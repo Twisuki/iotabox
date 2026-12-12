@@ -45,7 +45,7 @@ pub fn default_settings() -> Value {
         },
         "layout": { "sidebarCollapsed": false },
         "startup": { "autostart": ["home"] },
-        "agent": { "appendPrompt": "你在 iotabox 工具箱中运行, cwd 即工作目录." },
+        "agent": { "appendPrompt": "你在 iotabox 工具箱中运行, cwd 即工作目录.", "expandThinking": false, "expandTools": false },
         "plugins": { "disabled": [] },
         "log": { "level": "info" }
     })

@@ -479,7 +479,7 @@ export interface HostSettings {
   keyboard: KeyboardSettings
   layout: { sidebarCollapsed: boolean }
   startup: { autostart: string[] }
-  agent: { appendPrompt: string }
+  agent: { appendPrompt: string, expandThinking: boolean, expandTools: boolean }
   plugins: { disabled: string[] }
   log: { level: LogLevel }
 }

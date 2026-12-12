@@ -329,6 +329,34 @@ function GeneralPage({ settings, plugins, onPatch, onToggleAutostart }: Readonly
         </Flex>
       </Panel>
 
+      <Panel title="Agent">
+        <Flex direction="column" gap={4}>
+          <SettingRow title="展开思考" description="会话里的思考内容默认展开, 每个块仍可单独切换">
+            <Flex justify="end">
+              <Checkbox
+                checked={settings.agent?.expandThinking === true}
+                onChange={expanded => onPatch({
+                  agent: { expandThinking: expanded },
+                })}
+              />
+            </Flex>
+          </SettingRow>
+
+          <Divider />
+
+          <SettingRow title="展开工具调用" description="会话里的工具调用默认展开, 每个块仍可单独切换">
+            <Flex justify="end">
+              <Checkbox
+                checked={settings.agent?.expandTools === true}
+                onChange={expanded => onPatch({
+                  agent: { expandTools: expanded },
+                })}
+              />
+            </Flex>
+          </SettingRow>
+        </Flex>
+      </Panel>
+
       <Panel title="日志">
         <SettingRow title="日志级别" description="低于该级别的日志不再写入文件">
           <Select

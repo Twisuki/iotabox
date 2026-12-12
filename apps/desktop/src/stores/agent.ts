@@ -30,7 +30,10 @@ interface AgentStore {
   items: Record<string, ChatItem[]>
   runtime: Record<string, AgentRuntime>
   requests: AgentUiRequest[]
+  expandThinking: boolean
+  expandTools: boolean
   setProbe: (probe: PiProbe | null) => void
+  setExpand: (patch: { thinking?: boolean, tools?: boolean }) => void
   setSessions: (sessions: AgentSessionView[]) => void
   upsertSession: (session: AgentSessionView) => void
   setActive: (id: string | null) => void
@@ -48,8 +51,15 @@ export const useAgentStore = create<AgentStore>(set => ({
   items: {},
   runtime: {},
   requests: [],
+  expandThinking: false,
+  expandTools: false,
 
   setProbe: probe => set({ probe }),
+
+  setExpand: patch => set(state => ({
+    expandThinking: patch.thinking ?? state.expandThinking,
+    expandTools: patch.tools ?? state.expandTools,
+  })),
 
   setSessions: sessions => set({ sessions }),
 
