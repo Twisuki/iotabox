@@ -5,6 +5,7 @@ import { cx } from "@iotabox/ui"
 import { useEffect, useRef, useState } from "react"
 import { useAgentStore } from "@/stores/agent"
 import styles from "./agent.module.css"
+import { Markdown } from "./markdown"
 
 const NOTICE_CLASS = {
   info: styles.notice,
@@ -38,7 +39,7 @@ function ThinkingBlock({ text }: Readonly<{ text: string }>): ReactNode {
         <span>思考</span>
       </button>
       {open
-        ? <div className={styles.thinking}>{text}</div>
+        ? <Markdown text={text} />
         : null}
     </div>
   )
@@ -107,7 +108,7 @@ export function TranscriptView({ items }: Readonly<{ items: ChatItem[] }>): Reac
                       <span className={styles.role}>{item.pending ? "生成中" : "助手"}</span>
                       {item.parts.map((part) => {
                         if (part.kind === "text")
-                          return <div key={part.id} className={styles.plain}>{part.text}</div>
+                          return <Markdown key={part.id} text={part.text} />
                         if (part.kind === "thinking")
                           return <ThinkingBlock key={part.id} text={part.text} />
                         return <ToolBlock key={part.id} part={part} />
