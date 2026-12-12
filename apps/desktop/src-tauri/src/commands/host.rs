@@ -13,6 +13,7 @@ pub struct PathsPayload {
     pub plugins: String,
     pub logs: String,
     pub temp: String,
+    pub agent: String,
     pub version: String,
     pub identifier: String,
 }
@@ -41,6 +42,7 @@ pub fn host_paths(app: AppHandle, state: State<'_, AppState>) -> PathsPayload {
         plugins: state.plugins.to_string_lossy().to_string(),
         logs: state.logs.to_string_lossy().to_string(),
         temp: state.temp.to_string_lossy().to_string(),
+        agent: state.agent.to_string_lossy().to_string(),
         version: app.package_info().version.to_string(),
         identifier: app.config().identifier.clone(),
     }

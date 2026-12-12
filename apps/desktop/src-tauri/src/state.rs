@@ -23,6 +23,7 @@ pub struct AppState {
     pub plugins: PathBuf,
     pub logs: PathBuf,
     pub temp: PathBuf,
+    pub agent: PathBuf,
     pub settings: Mutex<Value>,
     pub spawned: Mutex<HashMap<u32, Child>>,
     pub agents: Mutex<HashMap<String, AgentEntry>>,
@@ -44,6 +45,7 @@ pub fn default_settings() -> Value {
         },
         "layout": { "sidebarCollapsed": false },
         "startup": { "autostart": ["home"] },
+        "agent": { "appendPrompt": "你在 iotabox 工具箱中运行, cwd 即工作目录." },
         "plugins": { "disabled": [] },
         "log": { "level": "info" }
     })
@@ -63,8 +65,17 @@ impl AppState {
         let plugins = root.join("plugins");
         let logs = root.join("logs");
         let temp = root.join("temp");
+        let agent = root.join("agent");
 
-        for dir in [&root, &data, &plugins, &logs, &temp] {
+        for dir in [&root, &data, &plugins, &logs, &temp, &agent] {
+            std::fs::create_dir_all(dir).map_err(AppError::from_io)?;
+        }
+
+        for dir in [
+            agent.join("sessions"),
+            agent.join("workspace"),
+            agent.join("exports"),
+        ] {
             std::fs::create_dir_all(dir).map_err(AppError::from_io)?;
         }
 
@@ -76,6 +87,7 @@ impl AppState {
             plugins,
             logs,
             temp,
+            agent,
             settings: Mutex::new(settings),
             spawned: Mutex::new(HashMap::new()),
             agents: Mutex::new(HashMap::new()),

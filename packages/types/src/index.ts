@@ -407,6 +407,7 @@ export interface HostSettings {
   keyboard: KeyboardSettings
   layout: { sidebarCollapsed: boolean }
   startup: { autostart: string[] }
+  agent: { appendPrompt: string }
   plugins: { disabled: string[] }
   log: { level: LogLevel }
 }
@@ -416,6 +417,7 @@ export interface HostSettingsPatch {
   keyboard?: Partial<KeyboardSettings>
   layout?: Partial<HostSettings["layout"]>
   startup?: Partial<HostSettings["startup"]>
+  agent?: Partial<HostSettings["agent"]>
   plugins?: Partial<HostSettings["plugins"]>
   log?: Partial<HostSettings["log"]>
 }

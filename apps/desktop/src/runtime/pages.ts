@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import type { PageContext } from "./page-context"
+import { AgentPage } from "@/pages/agent"
 import { NewTabPage } from "@/pages/new-tab"
 import { SettingsPage } from "@/pages/settings"
 
@@ -19,6 +20,13 @@ export const builtinPages: BuiltinPage[] = [
     icon: "plugin.puzzle",
     fallback: true,
     component: NewTabPage,
+  },
+  {
+    id: "agent",
+    title: "Agent",
+    icon: "content.message",
+    singleton: true,
+    component: AgentPage,
   },
   {
     id: "settings",

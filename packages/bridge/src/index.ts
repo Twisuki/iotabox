@@ -56,6 +56,7 @@ export interface HostPaths {
   plugins: string
   logs: string
   temp: string
+  agent: string
   version: string
   identifier: string
 }

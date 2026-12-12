@@ -220,7 +220,7 @@ pub async fn agent_spawn(
     {
         let mut guard = state.agents.lock().unwrap();
         if guard.contains_key(&opts.id) {
-            return Err(AppError::Invalid(format!("会话已存在: {}", opts.id)));
+            return Err(AppError::Invalid(format!("会话进程仍在运行: {}", opts.id)));
         }
         guard.insert(
             opts.id.clone(),
@@ -270,8 +270,18 @@ pub async fn agent_kill(state: State<'_, AppState>, id: String) -> Result<(), Ap
         guard.get(&id).map(|entry| entry.kill.clone())
     };
 
-    if let Some(sender) = sender {
-        let _ = sender.send(()).await;
+    let Some(sender) = sender else {
+        return Ok(());
+    };
+
+    let _ = sender.send(()).await;
+
+    let deadline = Instant::now() + KILL_TIMEOUT;
+    while state.agents.lock().unwrap().contains_key(&id) {
+        if Instant::now() >= deadline {
+            break;
+        }
+        tokio::time::sleep(EXIT_POLL).await;
     }
 
     Ok(())

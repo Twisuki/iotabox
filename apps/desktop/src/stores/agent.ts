@@ -1,0 +1,103 @@
+import type { ChatItem } from "@/runtime/agent/chat"
+import type { PiProbe } from "@/runtime/agent/probe"
+import type { AgentCommand, ModelInfo, UiRequest } from "@/runtime/agent/protocol"
+import { create } from "zustand"
+
+export type AgentSessionStatus = "starting" | "idle" | "running" | "stopped"
+
+export type AgentUiRequest = UiRequest & { sessionId: string }
+
+export interface AgentRuntime {
+  models: ModelInfo[]
+  levels: string[]
+  commands: AgentCommand[]
+  thinking: string | null
+}
+
+export interface AgentSessionView {
+  id: string
+  title: string
+  cwd: string
+  model: string | null
+  status: AgentSessionStatus
+  lastActiveAt: number
+}
+
+interface AgentStore {
+  probe: PiProbe | null
+  sessions: AgentSessionView[]
+  activeId: string | null
+  items: Record<string, ChatItem[]>
+  runtime: Record<string, AgentRuntime>
+  requests: AgentUiRequest[]
+  setProbe: (probe: PiProbe | null) => void
+  setSessions: (sessions: AgentSessionView[]) => void
+  upsertSession: (session: AgentSessionView) => void
+  setActive: (id: string | null) => void
+  setItems: (id: string, items: ChatItem[]) => void
+  setRuntime: (id: string, patch: Partial<AgentRuntime>) => void
+  removeSession: (id: string) => void
+  pushRequest: (request: AgentUiRequest) => void
+  removeRequest: (id: string) => void
+}
+
+export const useAgentStore = create<AgentStore>(set => ({
+  probe: null,
+  sessions: [],
+  activeId: null,
+  items: {},
+  runtime: {},
+  requests: [],
+
+  setProbe: probe => set({ probe }),
+
+  setSessions: sessions => set({ sessions }),
+
+  upsertSession: session => set((state) => {
+    const exists = state.sessions.some(item => item.id === session.id)
+    return {
+      sessions: exists
+        ? state.sessions.map(item => (item.id === session.id
+            ? session
+            : item))
+        : [session, ...state.sessions],
+    }
+  }),
+
+  setActive: activeId => set({ activeId }),
+
+  setItems: (id, items) => set(state => ({
+    items: { ...state.items, [id]: items },
+  })),
+
+  setRuntime: (id, patch) => set(state => ({
+    runtime: {
+      ...state.runtime,
+      [id]: {
+        models: [],
+        levels: [],
+        commands: [],
+        thinking: null,
+        ...state.runtime[id],
+        ...patch,
+      },
+    },
+  })),
+
+  removeSession: id => set(state => ({
+    sessions: state.sessions.filter(item => item.id !== id),
+    activeId: state.activeId === id
+      ? null
+      : state.activeId,
+  })),
+
+  pushRequest: request => set(state => ({
+    requests: state.requests.some(item => item.id === request.id)
+      ? state.requests
+      : [...state.requests, request],
+  })),
+
+  removeRequest: id => set(state => ({
+    requests: state.requests.filter(item => item.id !== id),
+  })),
+}))

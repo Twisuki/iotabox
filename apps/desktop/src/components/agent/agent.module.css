@@ -1,0 +1,333 @@
+.page {
+  height: 100%;
+  min-height: 0;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: var(--iotabox-space-4);
+  height: 100%;
+  min-height: 0;
+}
+
+.column {
+  height: 100%;
+  min-height: 0;
+}
+
+.fill {
+  height: 100%;
+}
+
+.listBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-2);
+  height: 100%;
+  min-height: 0;
+}
+
+.sessionScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.statusDot {
+  flex: none;
+  width: var(--iotabox-status-dot-size);
+  height: var(--iotabox-status-dot-size);
+  border-radius: var(--iotabox-radius-full);
+  background: var(--iotabox-color-text-dimmed);
+}
+
+.statusRunning {
+  background: var(--iotabox-color-green);
+}
+
+.statusStarting {
+  background: var(--iotabox-color-amber);
+}
+
+.statusStopped {
+  background: transparent;
+  border: var(--iotabox-border-width) solid var(--iotabox-color-text-dimmed);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-lg);
+  background: var(--iotabox-color-surface);
+}
+
+.cardHeader {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--iotabox-space-3);
+  padding: var(--iotabox-space-3) var(--iotabox-space-4);
+  border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  width: 100%;
+  padding: var(--iotabox-space-2);
+  border: none;
+  border-radius: var(--iotabox-radius-sm);
+  background: transparent;
+  color: var(--iotabox-color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  background: var(--iotabox-color-hover);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-4);
+  padding: var(--iotabox-space-3) var(--iotabox-space-4);
+}
+
+.sendButton {
+  width: var(--composer-send-size);
+  height: var(--composer-send-size);
+  padding: 0;
+  border-radius: var(--iotabox-radius-full);
+}
+
+.chatTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.chatPath {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+  font-family: var(--iotabox-font-mono);
+  font-size: var(--iotabox-font-size-xs);
+  color: var(--iotabox-color-text-muted);
+}
+
+.chatBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.emptyPanel {
+  flex: 1;
+  min-height: 0;
+}
+
+.transcript {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--iotabox-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-4);
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-2);
+}
+
+.messageUser {
+  align-items: flex-end;
+}
+
+.role {
+  font-size: var(--iotabox-font-size-xs);
+  color: var(--iotabox-color-text-muted);
+}
+
+.plain {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: var(--iotabox-line-height);
+  font-size: var(--iotabox-font-size-md);
+}
+
+.bubble {
+  max-width: 82%;
+  padding: var(--iotabox-space-3);
+  border-radius: var(--iotabox-radius-lg);
+  background: var(--iotabox-color-primary-soft);
+  color: var(--iotabox-color-primary-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: var(--iotabox-line-height);
+}
+
+.thinking {
+  padding: var(--iotabox-space-2) var(--iotabox-space-3);
+  border-left: var(--iotabox-border-width) solid var(--iotabox-color-border-strong);
+  color: var(--iotabox-color-text-muted);
+  font-size: var(--iotabox-font-size-sm);
+  white-space: pre-wrap;
+}
+
+.tool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-1);
+  padding: var(--iotabox-space-2) var(--iotabox-space-3);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+  background: var(--iotabox-color-surface-raised);
+  font-family: var(--iotabox-font-mono);
+  font-size: var(--iotabox-font-size-xs);
+}
+
+.toolHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  color: var(--iotabox-color-text-muted);
+}
+
+.toolName {
+  color: var(--iotabox-color-text);
+  font-weight: var(--iotabox-font-weight-medium);
+}
+
+.toolBody {
+  max-height: 220px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--iotabox-color-text-muted);
+}
+
+.toolError {
+  color: var(--iotabox-color-red-text);
+}
+
+.notice {
+  margin: 0;
+  font-size: var(--iotabox-font-size-sm);
+  color: var(--iotabox-color-text-muted);
+}
+
+.noticeError {
+  color: var(--iotabox-color-red-text);
+}
+
+.noticeWarn {
+  color: var(--iotabox-color-amber-text);
+}
+
+.composerWrap {
+  flex: none;
+  border-top: var(--iotabox-border-width) solid var(--iotabox-color-border);
+}
+
+.palette {
+  border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border-subtle);
+}
+
+.paletteList {
+  margin: 0;
+  padding: var(--iotabox-space-2);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.paletteItem {
+  display: flex;
+  align-items: baseline;
+  gap: var(--iotabox-space-2);
+  width: 100%;
+  padding: var(--iotabox-space-1) var(--iotabox-space-2);
+  border: none;
+  border-radius: var(--iotabox-radius-sm);
+  background: transparent;
+  color: var(--iotabox-color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.paletteItem:hover,
+.paletteActive {
+  background: var(--iotabox-color-hover);
+}
+
+.paletteName {
+  flex: none;
+  font-family: var(--iotabox-font-mono);
+  font-size: var(--iotabox-font-size-sm);
+}
+
+.paletteDesc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--iotabox-font-size-xs);
+  color: var(--iotabox-color-text-muted);
+}
+
+.composer {
+  --composer-send-size: calc(var(--iotabox-space-unit) * 9);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-2);
+  padding: var(--iotabox-space-3) var(--iotabox-space-4);
+}
+
+.inputField {
+  width: 100%;
+  min-height: calc(var(--iotabox-space-unit) * 14);
+  max-height: calc(var(--iotabox-space-unit) * 50);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--iotabox-color-text);
+  font-family: var(--iotabox-font-family);
+  font-size: var(--iotabox-font-size-md);
+  line-height: var(--iotabox-line-height);
+  resize: none;
+  outline: none;
+}
+
+.inputField:focus,
+.inputField:focus-visible {
+  outline: none;
+}
+
+.inputField::placeholder {
+  color: var(--iotabox-color-text-dimmed);
+}
+
+.inputFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--iotabox-space-2);
+  min-height: var(--composer-send-size);
+}
