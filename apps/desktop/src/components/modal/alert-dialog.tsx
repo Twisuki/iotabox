@@ -15,6 +15,7 @@ export function AlertDialog(): ReactNode {
       open
       title={alert.title}
       description={alert.body}
+      overlayClose={false}
       onClose={() => resolveAlert(alert.id, false)}
       footer={(
         <>

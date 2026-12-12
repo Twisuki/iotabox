@@ -20,6 +20,7 @@ export function UiRequestDialog({ request, onAnswer, onCancel }: Readonly<{
     return (
       <Dialog
         open
+        overlayClose={false}
         title={title}
         description={request.message}
         onClose={close}
@@ -38,6 +39,7 @@ export function UiRequestDialog({ request, onAnswer, onCancel }: Readonly<{
     return (
       <Dialog
         open
+        overlayClose={false}
         title={title}
         description={request.message}
         onClose={close}
@@ -58,6 +60,7 @@ export function UiRequestDialog({ request, onAnswer, onCancel }: Readonly<{
     return (
       <Dialog
         open
+        overlayClose={false}
         title={title}
         width={560}
         onClose={close}

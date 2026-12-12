@@ -21,6 +21,11 @@
   outline: none;
 }
 
+.dialog:focus,
+.dialog:focus-visible {
+  outline: none;
+}
+
 .header {
   display: flex;
   align-items: center;
