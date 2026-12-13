@@ -1,16 +1,20 @@
 import type { AgentAccess, AgentEvent, AgentPromptOptions, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions } from "@iotabox/types"
 import type { AgentClientHandlers } from "./client"
+import type { SessionState } from "./manager/runtime"
 import type { LiveSession } from "./manager/state"
-import type { AgentCommand, AgentMessage, ModelInfo, RpcRecord } from "./protocol"
-import type { AgentSessionStatus, AgentUsage } from "@/stores/agent"
+import type { AgentMessage } from "./protocol"
+import type { AgentSessionStatus } from "@/stores/agent"
 import { createBridge } from "@iotabox/bridge"
 import { ContextError } from "@iotabox/types"
 import { log } from "@/logger"
 import { releaseTasks } from "@/runtime/tasks"
 import { toItems, Transcript } from "./chat"
 import { AgentClient } from "./client"
+import { dispatch, toAgentEvent } from "./manager/events"
+import { reloadHistory } from "./manager/history"
 import { hasIndexLoaded, markIndexLoaded, readIndex, writeIndex } from "./manager/index-file"
 import { DEFAULT_APPEND_PROMPT, DIALOG_METHODS, exists, resolvePaths, spawnArgs, writePromptFile } from "./manager/paths"
+import { loadRuntime, refreshStats } from "./manager/runtime"
 import { createId, createLive, DEFAULT_TITLE, findLive, KEEP_SESSIONS, live, publish, pushNotice, scheduleFlush, setStatus, store, TITLE_LIMIT, viewOf } from "./manager/state"
 import { probePi } from "./probe"
 
@@ -132,83 +136,6 @@ async function prepare(session: LiveSession, client: AgentClient, resume: boolea
   catch {
     pushNotice(session, "warn", "历史恢复失败, 会话已重新开始")
   }
-}
-
-interface SessionState {
-  sessionFile?: string
-  thinkingLevel?: string
-  model?: { id?: string, provider?: string }
-  autoCompactionEnabled?: boolean
-  isStreaming?: boolean
-}
-
-interface SessionStats {
-  cost?: number
-  contextUsage?: {
-    tokens: number | null
-    contextWindow: number
-    percent: number | null
-  }
-}
-
-function usageOf(stats: SessionStats): AgentUsage | null {
-  const context = stats.contextUsage
-  if (context === undefined)
-    return null
-
-  return {
-    // 压缩刚结束时 pi 还拿不到新的上下文数, 按 0 处理, 下一轮会恢复
-    percent: context.percent === null
-      ? 0
-      : Math.round(context.percent),
-    tokens: context.tokens ?? 0,
-    contextWindow: context.contextWindow,
-    cost: stats.cost ?? 0,
-  }
-}
-
-/** 拉取 token 与花费统计, 没有可用上下文时保留上一次的值 */
-async function refreshStats(session: LiveSession): Promise<void> {
-  const client = session.client
-  if (client === null)
-    return
-
-  try {
-    const stats = await client.command<SessionStats>("get_session_stats")
-    const usage = usageOf(stats)
-    if (usage !== null)
-      store().setRuntime(session.id, { usage })
-  }
-  catch {
-  }
-}
-
-async function loadRuntime(session: LiveSession): Promise<void> {
-  const client = session.client
-  if (client === null)
-    return
-
-  const [models, levels, commands, state, stats] = await Promise.all([
-    client.command<{ models?: ModelInfo[] }>("get_available_models").catch(() => ({ models: [] })),
-    client.command<{ levels?: string[] }>("get_available_thinking_levels").catch(() => ({ levels: [] })),
-    client.command<{ commands?: AgentCommand[] }>("get_commands").catch(() => ({ commands: [] })),
-    client.command<SessionState>("get_state").catch((): SessionState => ({})),
-    client.command<SessionStats>("get_session_stats").catch((): SessionStats => ({})),
-  ])
-
-  const current = store().runtime[session.id]
-  const autoRetry = current?.autoRetry ?? true
-  void client.command("set_auto_retry", { enabled: autoRetry }).catch(() => undefined)
-
-  store().setRuntime(session.id, {
-    models: models.models ?? [],
-    levels: levels.levels ?? [],
-    commands: commands.commands ?? [],
-    thinking: state.thinkingLevel ?? null,
-    usage: usageOf(stats),
-    autoCompaction: state.autoCompactionEnabled ?? true,
-    autoRetry,
-  })
 }
 
 function aliveCount(): number {
@@ -436,24 +363,6 @@ export function sessionMeta(id: string): { owner: { instanceId: string, pluginId
   return { owner: session.owner, token: session.token, status: session.status }
 }
 
-async function reloadHistory(session: LiveSession, client: AgentClient): Promise<void> {
-  const state = await client.command<{ sessionFile?: string }>("get_state")
-  if (state.sessionFile !== undefined)
-    session.sessionFile = state.sessionFile
-
-  try {
-    const payload = await client.command<{ messages?: AgentMessage[] }>("get_messages")
-    session.transcript.reset(toItems(payload.messages ?? []))
-    store().setItems(session.id, session.transcript.snapshot())
-  }
-  catch {
-    pushNotice(session, "warn", "刷新历史失败")
-  }
-
-  publish(session)
-  void writeIndex()
-}
-
 async function forkAt(session: LiveSession, client: AgentClient, userIndex: number): Promise<string> {
   const payload = await client.command<{ messages?: Array<{ entryId: string, text: string }> }>("get_fork_messages")
   const entry = payload.messages?.[userIndex]
@@ -670,59 +579,6 @@ function startAgentLifecycle(): void {
   if (sweeper !== null)
     return
   sweeper = setInterval(sweep, SWEEP_INTERVAL_MS)
-}
-
-function toAgentEvent(record: RpcRecord): AgentEvent | null {
-  if (record.type === "message_update") {
-    const event = record.assistantMessageEvent as { type?: string, delta?: string } | undefined
-    if (event?.type === "text_delta")
-      return { type: "delta", block: "text", delta: event.delta ?? "" }
-    if (event?.type === "thinking_delta")
-      return { type: "delta", block: "thinking", delta: event.delta ?? "" }
-    return null
-  }
-
-  if (record.type === "message_end")
-    return { type: "message" }
-
-  if (record.type === "tool_execution_start") {
-    return {
-      type: "tool",
-      phase: "start",
-      callId: String(record.toolCallId ?? ""),
-      name: String(record.toolName ?? ""),
-      isError: false,
-    }
-  }
-
-  if (record.type === "tool_execution_end") {
-    return {
-      type: "tool",
-      phase: "end",
-      callId: String(record.toolCallId ?? ""),
-      name: String(record.toolName ?? ""),
-      isError: record.isError === true,
-    }
-  }
-
-  if (record.type === "agent_settled")
-    return { type: "settled", aborted: record.aborted === true }
-
-  return null
-}
-
-function dispatch(session: LiveSession, event: AgentEvent | null): void {
-  if (event === null)
-    return
-
-  for (const cb of session.subscribers) {
-    try {
-      cb(event)
-    }
-    catch (error) {
-      log.warn("agent subscriber failed", error)
-    }
-  }
 }
 
 export async function initializeAgent(): Promise<void> {
