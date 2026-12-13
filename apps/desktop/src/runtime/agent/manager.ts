@@ -1,4 +1,5 @@
 import type { AgentAccess, AgentEvent, AgentPromptOptions, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions } from "@iotabox/types"
+import type { AgentClientHandlers } from "./client"
 import type { AgentCommand, AgentMessage, ModelInfo, RpcRecord } from "./protocol"
 import type { AgentSessionStatus, AgentSessionView, AgentUsage } from "@/stores/agent"
 import { createBridge } from "@iotabox/bridge"
@@ -270,7 +271,9 @@ function spawnArgs(target: AgentPaths, session: LiveSession, promptPath: string 
   return args
 }
 
-async function start(session: LiveSession, resume: boolean): Promise<void> {
+const ATTACH_PROBE_MS = 5000
+
+async function start(session: LiveSession, resume: boolean, retried = false): Promise<void> {
   const target = await resolvePaths()
   const settings = await bridge.host.settings()
   const promptPath = await writePromptFile(settings.agent?.appendPrompt ?? DEFAULT_APPEND_PROMPT)
@@ -284,12 +287,7 @@ async function start(session: LiveSession, resume: boolean): Promise<void> {
   if (target.bridge !== "")
     env.IOTABOX_BRIDGE_URL = target.bridge
 
-  const client = await AgentClient.start({
-    id: session.id,
-    cwd: session.cwd,
-    args: spawnArgs(target, session, promptPath, resume),
-    env,
-  }, {
+  const handlers: AgentClientHandlers = {
     onRecord: (record) => {
       session.lastActiveAt = Date.now()
 
@@ -324,17 +322,33 @@ async function start(session: LiveSession, resume: boolean): Promise<void> {
       dispatch(session, { type: "stopped" })
       void writeIndex()
     },
-  })
+  }
+
+  let client = await AgentClient.attach(session.id, handlers)
+  const takeover = client !== null
+
+  if (client === null) {
+    client = await AgentClient.start({
+      id: session.id,
+      cwd: session.cwd,
+      args: spawnArgs(target, session, promptPath, resume),
+      env,
+    }, handlers)
+  }
 
   session.client = client
   session.status = "idle"
 
   try {
-    await prepare(session, client, resume)
+    if (takeover)
+      await client.command("get_state", {}, ATTACH_PROBE_MS)
+    await prepare(session, client, resume || takeover)
   }
   catch (error) {
     session.client = null
     await client.dispose().catch(() => undefined)
+    if (takeover && !retried)
+      return start(session, resume, true)
     throw error
   }
 
@@ -352,6 +366,9 @@ async function prepare(session: LiveSession, client: AgentClient, resume: boolea
       : `${state.model.provider}/${state.model.id}`
   }
 
+  session.status = state.isStreaming === true
+    ? "running"
+    : "idle"
   store().setRuntime(session.id, { thinking: state.thinkingLevel ?? null })
   void loadRuntime(session)
 
@@ -373,6 +390,7 @@ interface SessionState {
   thinkingLevel?: string
   model?: { id?: string, provider?: string }
   autoCompactionEnabled?: boolean
+  isStreaming?: boolean
 }
 
 interface SessionStats {
@@ -1113,6 +1131,9 @@ export async function deleteSession(id: string): Promise<void> {
     const client = session.client
     session.client = null
     await client.dispose()
+  }
+  else if (await bridge.agent.alive(session.id).catch(() => false)) {
+    await bridge.agent.kill(session.id).catch(() => undefined)
   }
 
   live.delete(id)

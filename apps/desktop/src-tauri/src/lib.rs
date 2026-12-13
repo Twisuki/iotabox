@@ -123,6 +123,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             bridge::bridge_port,
             bridge::bridge_reply,
+            commands::agent::agent_alive,
             commands::agent::agent_spawn,
             commands::agent::agent_send,
             commands::agent::agent_kill,

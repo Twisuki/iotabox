@@ -293,6 +293,11 @@ pub async fn agent_send(
 }
 
 #[tauri::command]
+pub fn agent_alive(state: State<'_, AppState>, id: String) -> bool {
+    state.agents.lock().unwrap().contains_key(&id)
+}
+
+#[tauri::command]
 pub async fn agent_kill(state: State<'_, AppState>, id: String) -> Result<(), AppError> {
     let sender = {
         let guard = state.agents.lock().unwrap();

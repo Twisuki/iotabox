@@ -73,6 +73,8 @@ export interface BridgeHost {
 
 export interface BridgeAgent {
   spawn: (opts: AgentSpawnOptions) => Promise<AgentSpawnResult>
+  /** 是否还有该 id 的 pi 进程在运行 */
+  alive: (id: string) => Promise<boolean>
   send: (id: string, line: string) => Promise<void>
   kill: (id: string) => Promise<void>
   bridgePort: () => Promise<number>
@@ -283,6 +285,7 @@ export function createBridge(): Bridge {
     },
     agent: {
       spawn: opts => call("agent_spawn", { opts }),
+      alive: id => call("agent_alive", { id }),
       send: (id, line) => call("agent_send", { id, line }),
       kill: id => call("agent_kill", { id }),
       onLine: cb => subscribe<AgentLine>(AGENT_LINE, cb),

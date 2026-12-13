@@ -37,32 +37,46 @@ export class AgentClient {
 
   static async start(opts: AgentSpawnOptions, handlers: AgentClientHandlers): Promise<AgentClient> {
     const client = new AgentClient(opts.id, handlers)
-
-    client.unlisten.push(await bridge.agent.onLine(({ id, line }) => {
-      if (id === client.id)
-        client.receive(line)
-    }))
-    client.unlisten.push(await bridge.agent.onStderr(({ id, line }) => {
-      if (id === client.id)
-        handlers.onStderr?.(line)
-    }))
-    client.unlisten.push(await bridge.agent.onExit((payload) => {
-      if (payload.id !== client.id)
-        return
-      client.shutdown(new ContextError("EUNAVAILABLE", `pi 进程退出 (code ${payload.code})`))
-      handlers.onExit({ code: payload.code, stderrTail: payload.stderrTail })
-    }))
+    await client.listen()
 
     try {
       await bridge.agent.spawn(opts)
     }
     catch (error) {
-      for (const off of client.unlisten)
-        off()
+      client.shutdown(new ContextError("EUNAVAILABLE", "拉起失败"))
       throw error
     }
 
     return client
+  }
+
+  /** 接管仍在运行的进程 (例如 webview 重载后), 返回 null 表示没有可接管的进程 */
+  static async attach(id: string, handlers: AgentClientHandlers): Promise<AgentClient | null> {
+    if (!await bridge.agent.alive(id).catch(() => false))
+      return null
+
+    const client = new AgentClient(id, handlers)
+    await client.listen()
+    return client
+  }
+
+  private async listen(): Promise<void> {
+    const handlers = this.handlers
+
+    this.unlisten.push(await bridge.agent.onLine(({ id, line }) => {
+      if (id === this.id)
+        this.receive(line)
+    }))
+    this.unlisten.push(await bridge.agent.onStderr(({ id, line }) => {
+      if (id === this.id)
+        handlers.onStderr?.(line)
+    }))
+    this.unlisten.push(await bridge.agent.onExit((payload) => {
+      if (payload.id !== this.id)
+        return
+      this.shutdown(new ContextError("EUNAVAILABLE", `pi 进程退出 (code ${payload.code})`))
+      handlers.onExit({ code: payload.code, stderrTail: payload.stderrTail })
+    }))
   }
 
   get alive(): boolean {
