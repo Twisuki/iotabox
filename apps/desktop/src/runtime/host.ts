@@ -491,25 +491,50 @@ export async function initRuntime(): Promise<void> {
     buildPlugin: async (dir) => {
       const result = await bridge.agent.buildPlugin(dir)
       if (result.code !== 0) {
-        const detail = result.stderr.trim().slice(-600)
+        const detail = result.stderr.trim().slice(-800)
         throw new Error(`编译失败 (code ${result.code}): ${detail}`)
       }
+
+      const warnings = result.stderr.trim()
+      return [
+        `编译通过: ${hostPaths.root}/agent/workspace/${dir}/dist`,
+        warnings === ""
+          ? "无构建警告"
+          : `构建输出:\n${warnings.slice(-800)}`,
+        "产物已就绪, 下一步用 plugin.install 安装到宿主",
+      ].join("\n")
+    },
+    installPlugin: async (dir) => {
       if (pluginManager === null)
         throw new Error("插件管理器未就绪")
 
       const dist = `${hostPaths.root}/agent/workspace/${dir}/dist`
       const manifest = await inspectPlugin(dist)
-      if (!await confirmPluginInstall({ dir: dist, manifest }))
-        throw new Error("用户取消了安装")
+      const existing = pluginManager.list().find(item => item.id === manifest.id)
+      if (existing !== undefined && existing.source === "builtin")
+        throw new Error(`插件 ${manifest.id} 与内置插件重名`)
 
-      const plugins = await pluginManager.install({ source: `dir:${dist}`, mode: "copied" })
+      const action = existing === undefined
+        ? "install"
+        : "update"
+      if (!await confirmPluginInstall({ dir: dist, manifest, action })) {
+        throw new Error(`用户取消了${action === "update"
+          ? "更新"
+          : "安装"}`)
+      }
+
+      const plugins = action === "update"
+        ? await pluginManager.update(manifest.id)
+        : await pluginManager.install({ source: `dir:${dist}`, mode: "copied" })
       const installed = plugins.filter(item => item.loaded && item.id === manifest.id)
       if (installed.length === 0) {
         const broken = plugins.find(item => item.error !== undefined)
         throw new Error(`安装失败: ${broken?.error ?? "未知原因"}`)
       }
       return installed
-        .map(item => `已安装 ${item.id} ${item.version} (${item.hostApi})`)
+        .map(item => `${action === "update"
+          ? "已更新"
+          : "已安装"} ${item.id} ${item.version} (${item.hostApi})`)
         .join("\n")
     },
     listTabs: owner => useWorkbenchStore.getState().tabs.filter(tab => tabOf(owner, tab.id) !== null).map(tab => ({ id: tab.id, title: tab.title, kind: tab.kind })),
@@ -738,7 +763,7 @@ export function settlePluginInstall(id: string, accepted: boolean): void {
 }
 
 /** 用与导入相同的弹窗请求用户确认安装, 附上清单与申请的能力 */
-export function confirmPluginInstall(input: { dir: string, manifest: PluginManifest }): Promise<boolean> {
+export function confirmPluginInstall(input: { dir: string, manifest: PluginManifest, action: "install" | "update" }): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     const id = nextId("install")
     pendingInstalls.set(id, resolve)
@@ -746,6 +771,7 @@ export function confirmPluginInstall(input: { dir: string, manifest: PluginManif
       phase: "confirm",
       variant: "install",
       id,
+      action: input.action,
       dir: input.dir,
       manifest: input.manifest,
     })

@@ -89,7 +89,7 @@ function serviceGuideOf({ id, hostApi }: PluginTemplateInput): string {
 - 例如要用 \`ctx.process.which\` 或 \`ctx.process.exec\` 就得声明 \`process:exec\`, 否则调用会 reject EPERM.
 - 宿主版本 ${hostApi}, \`hostApi\` 保持 \`^${hostApi}\`.
 - 需要完整契约 (capability 清单, 图标清单, 构建规则) 时调用工具 \`iotabox_guide\`.
-- 改完调用 \`iotabox_plugin_build\` 并传目录 \`${id}\`.
+- 改完调用 \`iotabox_plugin_build\` 传目录 \`${id}\` 编译, 通过后再用 \`iotabox_plugin_install\` 安装.
 `
 }
 
@@ -102,7 +102,7 @@ function guideOf({ id, hostApi }: PluginTemplateInput): string {
 - 修改 \`src/index.tsx\`, 默认导出的组件就是标签页内容, 通过 \`ctx\` 调用宿主能力.
 - 样式写进 \`${id}.module.css\`, 文件名不要改, 类名会被加上 \`${id}_\` 前缀.
 - 需要完整契约 (capability 清单, 图标清单, 构建规则) 时调用工具 \`iotabox_guide\`.
-- 改完调用 \`iotabox_plugin_build\` 并传目录 \`${id}\`, 构建成功后立即安装.
+- 改完调用 \`iotabox_plugin_build\` 传目录 \`${id}\` 编译, 通过后立即用 \`iotabox_plugin_install\` 安装.
 `
 }
 

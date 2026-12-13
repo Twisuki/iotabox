@@ -11,7 +11,7 @@ const FILE_LAYOUT = `目录 (相对 agent 工作区):
   <id>/manifest.json        必需
   <id>/src/index.tsx        必需, ui 为 true 时默认导出 React 组件
   <id>/<id>.module.css      可选, 样式文件名必须是 <id>.module.css
-构建产物落在 <id>/dist, 由 iotabox_plugin_build 自动生成并安装.`
+构建产物落在 <id>/dist, 由 iotabox_plugin_build 生成, 再用 iotabox_plugin_install 安装.`
 
 const MANIFEST_FIELDS = `manifest 字段:
   id            必需, 小写字母数字与连字符, 可用点分段
@@ -49,7 +49,8 @@ const BUILD_RULES = `构建:
   esbuild 由宿主内置, 不要自行安装依赖或改动构建配置.
   以下裸标识符保持 external, 不要写进 dependencies: react, react-dom, react/jsx-runtime, react-dom/client, @iotabox/types, @iotabox/ui, @iotabox/icons.
   CSS Module 的类名会被重命名成 <id>_<class>, 因此文件名必须是 <id>.module.css, 否则不同插件的样式会冲突.
-  构建失败会返回 esbuild 的 stderr, 直接按提示修源码即可.`
+  构建失败会返回 esbuild 的 stderr, 直接按提示修源码即可.
+  构建不安装也不弹窗, 可以反复跑直到通过; 安装是单独的一步, 会弹窗让用户确认清单与能力.`
 
 const LAUNCHER = `启动外部程序:
   工具 iotabox_launch 直接可用, 参数: command, args, cwd, env, name.
@@ -89,6 +90,6 @@ export function pluginGuide(hostVersion: string): string {
     "",
     `图标清单: ${ICONS.join(", ")}`,
     "",
-    "工作流: 先用 iotabox_plugin_template 生成骨架 (默认 ui: false, 需要界面时传 ui: true), 改 src/index.tsx 与 manifest.json, 再调用 iotabox_plugin_build 安装.",
+    "工作流: 先用 iotabox_plugin_template 生成骨架 (默认 ui: false, 需要界面时传 ui: true), 改 src/index.tsx 与 manifest.json, 反复调用 iotabox_plugin_build 直到编译通过, 再用 iotabox_plugin_install 安装.",
   ].join("\n")
 }

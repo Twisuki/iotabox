@@ -17,6 +17,7 @@ export function InstallPluginDialog(): ReactNode {
 
   const selected = request.phase === "confirm"
   const installing = selected && request.variant === "install"
+  const updating = selected && request.variant === "install" && request.action === "update"
   const dir = selected
     ? request.dir
     : undefined
@@ -29,7 +30,9 @@ export function InstallPluginDialog(): ReactNode {
     <Dialog
       open
       title={installing
-        ? "安装插件"
+        ? (updating
+            ? "更新插件"
+            : "安装插件")
         : "导入插件"}
       width={440}
       overlayClose={false}
@@ -46,7 +49,9 @@ export function InstallPluginDialog(): ReactNode {
             onClick={() => void accept(copy)}
           >
             {installing
-              ? "安装"
+              ? (updating
+                  ? "更新"
+                  : "安装")
               : "导入"}
           </Button>
         </>

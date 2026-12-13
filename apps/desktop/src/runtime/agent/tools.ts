@@ -48,6 +48,7 @@ export interface AgentToolDeps {
   guide: () => string
   createTemplate: (id: string, name: string, ui: boolean) => Promise<string>
   buildPlugin: (dir: string) => Promise<string>
+  installPlugin: (dir: string) => Promise<string>
   taskCreate: (owner: AgentToolOwner | null, session: string, options: AgentTaskOptions) => string
   taskPatch: (id: string, patch: AgentTaskPatch) => void
   taskFinish: (id: string, failed: boolean) => void
@@ -223,6 +224,14 @@ const TOOLS: Record<string, AgentTool> = {
     run: async (_owner, args) => {
       const dir = text(args.dir, "dir")
       return await requireDeps().buildPlugin(dir)
+    },
+  },
+  "plugin.install": {
+    capability: "host:manage",
+    approval: false,
+    run: async (_owner, args) => {
+      const dir = text(args.dir, "dir")
+      return await requireDeps().installPlugin(dir)
     },
   },
   "plugins.setEnabled": {

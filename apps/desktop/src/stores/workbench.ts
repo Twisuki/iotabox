@@ -91,6 +91,8 @@ export interface AgentInstallConfirmRequest {
   variant: "install"
   /** 安装请求 id, 用于把弹窗结果回传给发起方 */
   id: string
+  /** 目标插件已安装时为更新 */
+  action: "install" | "update"
   dir: string
   manifest: PluginManifest
 }

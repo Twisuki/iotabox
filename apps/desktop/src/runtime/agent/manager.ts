@@ -30,6 +30,7 @@ const BRIDGE_TOOLS = [
   "iotabox_guide",
   "iotabox_plugin_template",
   "iotabox_plugin_build",
+  "iotabox_plugin_install",
   "iotabox_set_plugin",
   "iotabox_rescan_plugins",
   "iotabox_tabs",

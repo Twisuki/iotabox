@@ -171,7 +171,21 @@ const SPECS: ToolSpec[] = [
     name: "iotabox_plugin_build",
     bridge: "plugin.build",
     label: "iotabox plugin build",
-    description: "编译并安装 agent 工作区目录里的插件, 需要用户确认. 目录内需有 manifest.json 与 src/index.tsx, 样式文件必须是 <id>.module.css; 先用 iotabox_plugin_template 生成骨架, 契约见 iotabox_guide",
+    description: "编译 agent 工作区目录里的插件, 不安装. 目录内需有 manifest.json 与 src/index.tsx, 样式文件必须是 <id>.module.css; 编译失败时返回 esbuild 的错误输出, 可反复调用以修错. 产物就绪后用 iotabox_plugin_install 安装",
+    parameters: {
+      type: "object",
+      properties: {
+        dir: { ...STRING, description: "相对 agent 工作区的目录名" },
+      },
+      required: ["dir"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "iotabox_plugin_install",
+    bridge: "plugin.install",
+    label: "iotabox plugin install",
+    description: "把编译好的插件安装到宿主, 需要用户确认. 会弹窗展示清单与申请的能力; 同 id 已安装时改为更新并重载实例. 编译用 iotabox_plugin_build",
     parameters: {
       type: "object",
       properties: {
