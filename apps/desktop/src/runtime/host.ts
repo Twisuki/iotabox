@@ -1,4 +1,3 @@
-import type { ContextBindings } from "@iotabox/context"
 import type { RegistryEntry } from "@iotabox/core"
 import type { Context, HostSettings, PluginModule } from "@iotabox/types"
 import { createContext as createInstanceContext } from "@iotabox/context"
@@ -10,10 +9,14 @@ import {
 } from "@iotabox/types"
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
-import { focusSession, listAgentSessions, releaseOwnerSessions, runAgentSession, startAgentSession } from "./agent/manager"
+import { releaseOwnerSessions } from "./agent/manager"
 import { configureAgentTools, installAgentToolBridge } from "./agent/tools"
 import { builtinPlugins } from "./builtin"
+import { createAccess } from "./host/access"
 import { createAgentTools, releaseAgentTasks } from "./host/agent-tools"
+import { createBindings } from "./host/bindings"
+import { watchGlobalErrors } from "./host/errors"
+import { quitHost, restartHost } from "./host/exit"
 import { notifications, pushNotification } from "./host/notifications"
 import { createPageContext } from "./host/page-context"
 import { bindPluginManager, currentManager, inspectPlugin, rescanPlugins, setPluginEnabled as setPluginEnabledOn } from "./host/plugin-admin"
@@ -23,12 +26,12 @@ import { createTabs, tabGuards } from "./host/tabs"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
 import { createPluginManager } from "./plugins"
-import { applySettings, loadSettings, toggleSidebar } from "./settings"
-import { flushSnapshot, initSnapshot, installSnapshot, restoreSnapshot, scheduleSnapshot } from "./snapshot"
-import { createTask, releaseTasks } from "./tasks"
+import { loadSettings, toggleSidebar } from "./settings"
+import { initSnapshot, installSnapshot, restoreSnapshot, scheduleSnapshot } from "./snapshot"
+import { releaseTasks } from "./tasks"
 import { toggleFullscreenWindow } from "./window"
 
-let globalErrorsWatched = false
+let closeTabLater: (id: string) => Promise<void> = () => Promise.resolve()
 
 const loader = createPluginLoader({ bridge })
 
@@ -65,7 +68,7 @@ const host = new Host({
       paths: { data: hostPaths.data, temp: hostPaths.temp, cwd: null },
       bridge,
       host: owner,
-      bindings: createBindings(record.info.instanceId, controller),
+      bindings: createBindings(owner, record.info.instanceId, controller, closeTabLater),
     })
   },
 })
@@ -126,6 +129,8 @@ host.subscribe((event) => {
   releaseAgentTasks(info.instanceId)
 })
 
+const access = createAccess(host)
+
 const pageContext = createPageContext({
   host,
   restart: restartHost,
@@ -142,72 +147,7 @@ const tabs = createTabs({
   notifyError: (title, body) => pushNotification("error", title, body),
 })
 
-function createBindings(instanceId: string, controller: AbortController): ContextBindings {
-  return {
-    agent: {
-      start: (owner, opts) => startAgentSession(owner, owner.access, opts),
-      run: (owner, opts) => runAgentSession(owner, owner.access, opts),
-      list: owner => Promise.resolve(listAgentSessions(owner)),
-      focus: (_owner, sessionId) => focusSession(sessionId),
-    },
-    settings: { changed: applySettings },
-    task: {
-      create: options => createTask(instanceId, options),
-    },
-    host: {
-      setEnabled: (pluginId, enabled) => setPluginEnabledOn(host, pluginId, enabled),
-      rescan: rescanPlugins,
-    },
-    tab: {
-      setTitle: (title) => {
-        useWorkbenchStore.getState().updateTab(instanceId, { title })
-      },
-      setBadge: (badge) => {
-        useWorkbenchStore.getState().updateTab(instanceId, { badge })
-      },
-      focus: () => {
-        useWorkbenchStore.getState().selectTab(instanceId)
-      },
-      close: () => {
-        void tabs.closeTab(instanceId)
-      },
-      guard: (fn) => {
-        tabGuards.set(instanceId, fn)
-        return () => {
-          tabGuards.delete(instanceId)
-        }
-      },
-    },
-    store: storeBinding,
-    notifications,
-    abort: (reason) => {
-      controller.abort(reason)
-    },
-  }
-}
-
-function watchGlobalErrors(): void {
-  if (globalErrorsWatched)
-    return
-
-  globalErrorsWatched = true
-
-  window.addEventListener("unhandledrejection", (event) => {
-    const reason: unknown = event.reason
-    log.error("unhandled rejection", reason)
-    void notifications.notify({
-      level: "error",
-      title: "未捕获异常",
-      body: reason instanceof Error
-        ? reason.message
-        : String(reason),
-    })
-  })
-
-  window.addEventListener("error", (event) => {
-    log.error("uncaught error", event.error ?? event.message)
-  })
-}
+closeTabLater = id => tabs.closeTab(id)
 
 export async function initRuntime(): Promise<void> {
   watchGlobalErrors()
@@ -334,39 +274,6 @@ export async function initRuntime(): Promise<void> {
   }
 }
 
-export function getInstance(instanceId: string): { ctx: Context, component?: PluginModule["default"] } | undefined {
-  const ctx = host.getContext(instanceId)
-  const module = host.getModule(instanceId)
-  if (ctx === undefined || module === undefined)
-    return undefined
-  return { ctx, component: module.default }
-}
-
-export function reportInstanceError(instanceId: string, error: unknown): void {
-  void host.markFailed(instanceId, error instanceof Error
-    ? error.message
-    : String(error))
-    .catch((caught: unknown) => {
-      log.warn("mark instance failed failed", instanceId, caught)
-    })
-}
-
-async function flushBeforeExit(): Promise<void> {
-  await flushSnapshot().catch((error: unknown) => {
-    log.warn("flush snapshot failed", error)
-  })
-}
-
-export async function restartHost(): Promise<void> {
-  await flushBeforeExit()
-  await bridge.host.restart()
-}
-
-export async function quitHost(): Promise<void> {
-  await flushBeforeExit()
-  await bridge.host.quit()
-}
-
 configureKeyboardActions({
   closeTab: (tabId) => {
     void tabs.closeTab(tabId)
@@ -394,8 +301,12 @@ configureKeyboardErrorHandler((accelerator, error) => {
   })
 })
 
+export { quitHost, restartHost } from "./host/exit"
 export { confirmHost, notifHost, resolveAlert, settlePluginInstall, toastHost } from "./host/notifications"
 export { inspectPlugin, installPlugin, pickPluginFolder, removePlugin, rescanPlugins, updatePlugin } from "./host/plugin-admin"
+
+export const getInstance = (instanceId: string) => access.getInstance(instanceId)
+export const reportInstanceError = (instanceId: string, error: unknown): void => access.reportInstanceError(instanceId, error)
 
 export const closeTab = (tabId: string): Promise<void> => tabs.closeTab(tabId)
 export const reopenClosedTab = (): Promise<void> => tabs.reopenClosedTab()
