@@ -1,276 +1,25 @@
 import type { AgentAccess, AgentEvent, AgentPromptOptions, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions } from "@iotabox/types"
 import type { AgentClientHandlers } from "./client"
+import type { LiveSession } from "./manager/state"
 import type { AgentCommand, AgentMessage, ModelInfo, RpcRecord } from "./protocol"
-import type { AgentSessionStatus, AgentSessionView, AgentUsage } from "@/stores/agent"
+import type { AgentSessionStatus, AgentUsage } from "@/stores/agent"
 import { createBridge } from "@iotabox/bridge"
 import { ContextError } from "@iotabox/types"
 import { log } from "@/logger"
 import { releaseTasks } from "@/runtime/tasks"
-import { useAgentStore } from "@/stores/agent"
 import { toItems, Transcript } from "./chat"
 import { AgentClient } from "./client"
+import { hasIndexLoaded, markIndexLoaded, readIndex, writeIndex } from "./manager/index-file"
+import { DEFAULT_APPEND_PROMPT, DIALOG_METHODS, exists, resolvePaths, spawnArgs, writePromptFile } from "./manager/paths"
+import { createId, createLive, DEFAULT_TITLE, findLive, KEEP_SESSIONS, live, publish, pushNotice, scheduleFlush, setStatus, store, TITLE_LIMIT, viewOf } from "./manager/state"
 import { probePi } from "./probe"
 
 const bridge = createBridge()
 
-const INDEX_VERSION = 1
-const DEFAULT_TITLE = "新会话"
-const DEFAULT_APPEND_PROMPT = "You are running inside the iotabox toolbox; the current working directory is your workspace."
-const TITLE_LIMIT = 24
-const FLUSH_INTERVAL_MS = 60
-const KEEP_SESSIONS = 100
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000
 const SWEEP_INTERVAL_MS = 60 * 1000
 const MAX_PROCESSES = 4
 const COMPACT_TIMEOUT_MS = 5 * 60 * 1000
-const BRIDGE_TOOLS = [
-  "iotabox_plugins",
-  "iotabox_instances",
-  "iotabox_start_instance",
-  "iotabox_stop_instance",
-  "iotabox_notify",
-  "iotabox_guide",
-  "iotabox_plugin_template",
-  "iotabox_plugin_build",
-  "iotabox_plugin_install",
-  "iotabox_set_plugin",
-  "iotabox_remove_plugin",
-  "iotabox_rescan_plugins",
-  "iotabox_tabs",
-  "iotabox_focus_tab",
-  "iotabox_close_tab",
-  "iotabox_task_create",
-  "iotabox_task_update",
-  "iotabox_task_finish",
-  "iotabox_toast",
-  "iotabox_launch",
-  "iotabox_store_get",
-  "iotabox_store_set",
-]
-const TOOLSETS: Record<AgentAccess, string[]> = {
-  read: ["read", "ls", "grep", "find"],
-  write: [
-    "read",
-    "ls",
-    "grep",
-    "find",
-    "edit",
-    "write",
-  ],
-  exec: [
-    "read",
-    "ls",
-    "grep",
-    "find",
-    "edit",
-    "write",
-    "bash",
-  ],
-}
-const DIALOG_METHODS = new Set(["select", "confirm", "input", "editor"])
-
-interface StoredSession {
-  id: string
-  title: string
-  cwd: string
-  sessionFile: string | null
-  model: string | null
-  createdAt: number
-  lastActiveAt: number
-}
-
-interface SessionIndex {
-  version: number
-  sessions: StoredSession[]
-}
-
-interface LiveSession {
-  id: string
-  cwd: string
-  title: string
-  model: string | null
-  sessionFile: string | null
-  createdAt: number
-  lastActiveAt: number
-  status: AgentSessionStatus
-  starting: boolean
-  owner: { instanceId: string, pluginId: string } | null
-  token: string
-  access: AgentAccess
-  ephemeral: boolean
-  subscribers: Set<(event: AgentEvent) => void>
-  client: AgentClient | null
-  transcript: Transcript
-  timer: number | null
-}
-
-interface AgentPaths {
-  agent: string
-  sessions: string
-  workspace: string
-  prompt: string
-  index: string
-  extension: string
-  bridge: string
-}
-
-const live = new Map<string, LiveSession>()
-let indexLoaded = false
-let cachedPaths: AgentPaths | null = null
-let promptWritten = ""
-
-function store() {
-  return useAgentStore.getState()
-}
-
-function createId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-}
-
-async function resolvePaths(): Promise<AgentPaths> {
-  if (cachedPaths !== null)
-    return cachedPaths
-
-  const host = await bridge.host.paths()
-  const port = await bridge.agent.bridgePort().catch(() => 0)
-  cachedPaths = {
-    agent: host.agent,
-    sessions: `${host.agent}/sessions`,
-    workspace: `${host.agent}/workspace`,
-    prompt: `${host.agent}/prompt.txt`,
-    index: `${host.agent}/index.json`,
-    extension: host.extension,
-    bridge: port === 0
-      ? ""
-      : `http://127.0.0.1:${port}/rpc`,
-  }
-  return cachedPaths
-}
-
-async function exists(path: string): Promise<boolean> {
-  return bridge.fs.stat(path).then(() => true, () => false)
-}
-
-async function readIndex(): Promise<StoredSession[]> {
-  const target = await resolvePaths()
-
-  try {
-    const parsed = JSON.parse(await bridge.fs.readText(target.index)) as SessionIndex
-    return Array.isArray(parsed.sessions)
-      ? parsed.sessions
-      : []
-  }
-  catch {
-    return []
-  }
-}
-
-async function writeIndex(): Promise<void> {
-  const target = await resolvePaths()
-  const sessions: StoredSession[] = [
-    ...live.values(),
-  ]
-    .sort((left, right) => right.lastActiveAt - left.lastActiveAt)
-    .slice(0, KEEP_SESSIONS)
-    .map(item => ({
-      id: item.id,
-      title: item.title,
-      cwd: item.cwd,
-      sessionFile: item.sessionFile,
-      model: item.model,
-      createdAt: item.createdAt,
-      lastActiveAt: item.lastActiveAt,
-    }))
-
-  const payload: SessionIndex = { version: INDEX_VERSION, sessions }
-
-  try {
-    await bridge.fs.writeText(target.index, JSON.stringify(payload, null, 2))
-  }
-  catch (error) {
-    log.warn("write agent index failed", error)
-  }
-}
-
-function viewOf(session: LiveSession): AgentSessionView {
-  return {
-    id: session.id,
-    title: session.title,
-    cwd: session.cwd,
-    model: session.model,
-    status: session.status,
-    lastActiveAt: session.lastActiveAt,
-    owned: session.owner !== null,
-  }
-}
-
-function publish(session: LiveSession): void {
-  store().upsertSession(viewOf(session))
-}
-
-function setStatus(session: LiveSession, status: AgentSessionStatus): void {
-  session.status = status
-  publish(session)
-}
-
-function scheduleFlush(session: LiveSession): void {
-  if (session.timer !== null)
-    return
-
-  session.timer = window.setTimeout(() => {
-    session.timer = null
-    store().setItems(session.id, session.transcript.snapshot())
-  }, FLUSH_INTERVAL_MS)
-}
-
-function pushNotice(session: LiveSession, level: "info" | "warn" | "error", text: string): void {
-  session.transcript.notice(level, text)
-  store().setItems(session.id, session.transcript.snapshot())
-}
-
-async function writePromptFile(appendPrompt: string): Promise<string | null> {
-  const text = appendPrompt.trim()
-  if (text === "")
-    return null
-
-  const target = await resolvePaths()
-  if (promptWritten !== text) {
-    await bridge.fs.writeText(target.prompt, `${text}\n`)
-    promptWritten = text
-  }
-  return target.prompt
-}
-
-function spawnArgs(target: AgentPaths, session: LiveSession, promptPath: string | null, resume: boolean): string[] {
-  const args = [
-    "--mode",
-    "rpc",
-    "--session-dir",
-    target.sessions,
-  ]
-
-  if (session.ephemeral)
-    args.push("--no-session")
-  else if (resume && session.sessionFile !== null)
-    args.push("--session", session.sessionFile)
-
-  if (session.owner !== null) {
-    args.push("--tools", [
-      ...TOOLSETS[session.access],
-      ...BRIDGE_TOOLS,
-    ].join(","))
-  }
-
-  if (target.extension !== "")
-    args.push("--extension", target.extension)
-  if (promptPath !== null)
-    args.push("--append-system-prompt", promptPath)
-  if (session.title !== DEFAULT_TITLE)
-    args.push("--name", session.title)
-
-  return args
-}
-
 const ATTACH_PROBE_MS = 5000
 
 async function start(session: LiveSession, resume: boolean, retried = false): Promise<void> {
@@ -603,31 +352,6 @@ async function resolveCwd(opts: AgentStartOptions): Promise<string> {
   return suffix
 }
 
-function createLive(owner: LiveSession["owner"], access: AgentAccess, opts: AgentStartOptions, cwd: string, ephemeral: boolean): LiveSession {
-  const now = Date.now()
-
-  return {
-    id: createId(),
-    cwd,
-    title: opts.title ?? (ephemeral ? "临时会话" : DEFAULT_TITLE),
-    model: opts.model ?? null,
-    sessionFile: null,
-    createdAt: now,
-    lastActiveAt: now,
-    status: "idle",
-    starting: false,
-    owner,
-    token: createId(),
-    access,
-    ephemeral,
-    subscribers: new Set(),
-    client: null,
-    transcript: new Transcript(),
-    timer: null,
-  }
-}
-
-/** 插件侧: 创建持久会话 */
 export async function startAgentSession(owner: { instanceId: string, pluginId: string }, access: AgentAccess, opts: AgentStartOptions): Promise<AgentSessionHandle> {
   const cwd = await resolveCwd(opts)
   const session = createLive(owner, access, opts, cwd, false)
@@ -1001,18 +725,11 @@ function dispatch(session: LiveSession, event: AgentEvent | null): void {
   }
 }
 
-function findLive(id: string | null): LiveSession | null {
-  if (id === null)
-    return null
-  return live.get(id) ?? null
-}
-
-/** 恢复会话索引并探测 pi */
 export async function initializeAgent(): Promise<void> {
-  if (indexLoaded)
+  if (hasIndexLoaded())
     return
 
-  indexLoaded = true
+  markIndexLoaded()
   const [probe, stored] = await Promise.all([
     probePi(),
     readIndex(),
