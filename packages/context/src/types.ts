@@ -1,0 +1,82 @@
+import type { Bridge } from "@iotabox/bridge"
+import type { Host } from "@iotabox/core"
+import type { AgentAccess, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions, AlertOptions, DeclaredCapability, HostSettings, NotifyHandle, NotifyOptions, StoreNamespace, TaskHandle, TaskOptions, ToastHandle, ToastOptions } from "@iotabox/types"
+
+export interface TabBinding {
+  setTitle: (title: string) => void
+  setBadge: (text: string | null) => void
+  focus: () => void
+  close: () => void
+  guard: (guard: () => boolean | Promise<boolean>) => () => void
+}
+
+export interface StoreBinding {
+  get: (scope: string, key: string) => unknown
+  set: (scope: string, key: string, value: unknown) => void
+  delete: (scope: string, key: string) => void
+  keys: (scope: string) => string[]
+  watch: (scope: string, key: string, cb: (value: unknown) => void) => () => void
+}
+
+export interface TaskBinding {
+  create: (options: TaskOptions) => TaskHandle
+}
+
+export interface NotificationBinding {
+  toast: (opts: ToastOptions) => ToastHandle
+  notify: (opts: NotifyOptions) => NotifyHandle
+  alert: (opts: AlertOptions) => Promise<boolean>
+}
+
+export interface SettingsBinding {
+  changed: (settings: HostSettings) => void
+}
+
+export interface AgentOwner {
+  instanceId: string
+  pluginId: string
+  access: AgentAccess
+}
+
+export interface AgentBinding {
+  start: (owner: AgentOwner, opts: AgentStartOptions) => Promise<AgentSessionHandle>
+  run: (owner: AgentOwner, opts: AgentStartOptions & { prompt: string }) => Promise<AgentRunResult>
+  list: (owner: AgentOwner) => Promise<AgentSessionInfo[]>
+  focus: (owner: AgentOwner, sessionId: string) => Promise<void>
+}
+
+export interface HostManageBinding {
+  setEnabled: (pluginId: string, enabled: boolean) => Promise<void>
+  rescan: () => Promise<void>
+}
+
+export interface ContextBindings {
+  agent: AgentBinding
+  tab: TabBinding
+  task: TaskBinding
+  store: StoreBinding
+  notifications: NotificationBinding
+  settings: SettingsBinding
+  host: HostManageBinding
+  abort: (reason?: string) => void
+}
+
+export interface ContextOptions {
+  instanceId: string
+  pluginId: string
+  args: unknown
+  source: "builtin" | "external"
+  capabilities: DeclaredCapability[]
+  signal: AbortSignal
+  paths: { data: string, temp: string, cwd: string | null }
+  bridge: Bridge
+  host: Host
+  bindings: ContextBindings
+}
+
+/** capability 检查与命名空间工厂 */
+export interface Guard {
+  can: (capability: DeclaredCapability) => boolean
+  require: (capability: DeclaredCapability, feature: string) => Promise<void>
+  namespace: (scope: string, read: DeclaredCapability, write: DeclaredCapability, feature: string) => StoreNamespace
+}
