@@ -1,13 +1,13 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
 import { Button, Empty, Flex, IconButton, Spinner, Text } from "@iotabox/ui"
-import styles from "@/components/agent/agent.module.css"
-import { Composer } from "@/components/agent/composer"
-import { SessionList } from "@/components/agent/session-list"
-import { SessionMenu } from "@/components/agent/session-menu"
-import { TranscriptView } from "@/components/agent/transcript"
-import { UiRequestDialog } from "@/components/agent/ui-request"
 import { useAgent } from "@/hooks/agent"
+import styles from "./agent.module.css"
+import { Composer } from "./composer"
+import { SessionList } from "./session-list"
+import { SessionMenu } from "./session-menu"
+import { TranscriptView } from "./transcript"
+import { UiRequestDialog } from "./ui-request"
 
 export function AgentPage(): ReactNode {
   const agent = useAgent()
