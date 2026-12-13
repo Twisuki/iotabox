@@ -14,12 +14,11 @@ import {
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { loadCredentials, openAgentDir, probeActiveProviders, removeCredential, saveCredential } from "./agent/credentials"
-import { pluginGuide } from "./agent/guide"
 import { focusSession, listAgentSessions, releaseOwnerSessions, runAgentSession, startAgentSession } from "./agent/manager"
-import { createPluginFiles } from "./agent/template"
 import { configureAgentTools, installAgentToolBridge } from "./agent/tools"
 import { builtinPlugins } from "./builtin"
-import { confirmHost, confirmPluginInstall, notifHost, notifications, pushNotification } from "./host/notifications"
+import { createAgentTools, releaseAgentTasks } from "./host/agent-tools"
+import { confirmHost, notifHost, notifications, pushNotification } from "./host/notifications"
 import { bridge, getHostVersion, hostPaths, setHostVersion } from "./host/state"
 import { loadStore, storeBinding } from "./host/store"
 import { createTabs, tabGuards } from "./host/tabs"
@@ -31,8 +30,6 @@ import { flushSnapshot, initSnapshot, installSnapshot, restoreSnapshot, schedule
 import { createTask, releaseTasks } from "./tasks"
 import { toggleFullscreenWindow } from "./window"
 
-let agentTaskSequence = 0
-const agentTasks = new Map<string, { handle: ReturnType<typeof createTask>, instanceId: string }>()
 let globalErrorsWatched = false
 let pluginManager: ReturnType<typeof createPluginManager> | null = null
 
@@ -129,10 +126,7 @@ host.subscribe((event) => {
   tabGuards.delete(info.instanceId)
   releaseTasks(info.instanceId)
   void releaseOwnerSessions(info.instanceId)
-  for (const [id, entry] of agentTasks) {
-    if (entry.instanceId === info.instanceId)
-      agentTasks.delete(id)
-  }
+  releaseAgentTasks(info.instanceId)
 })
 
 const pageContext: PageContext = {
@@ -263,160 +257,16 @@ function watchGlobalErrors(): void {
 export async function initRuntime(): Promise<void> {
   watchGlobalErrors()
 
-  configureAgentTools({
-    listInstances: async (owner) => {
-      const instances = await Promise.resolve(host.listInstances(owner === null
-        ? {}
-        : { pluginId: owner.pluginId }))
-      return instances.map(item => ({
-        instanceId: item.instanceId,
-        pluginId: item.pluginId,
-        state: item.state,
-      }))
-    },
-    listPlugins: async (owner) => {
-      const entries = host.listPlugins()
-      const visible = owner === null
-        ? entries
-        : entries.filter(entry => entry.manifest.id === owner.pluginId)
-      return visible.map(entry => ({
-        id: entry.manifest.id,
-        name: entry.manifest.name,
-        version: entry.manifest.version,
-        source: entry.source,
-        enabled: entry.enabled,
-      }))
-    },
-    capabilitiesOf: pluginId => host.getPlugin(pluginId)?.manifest.capabilities ?? [],
-    startInstance: async (pluginId, payload) => {
-      const result = await host.start(pluginId, payload)
-      return result.instanceId
-    },
-    stopInstance: id => host.stop(id),
-    notify: (level, title, body) => notifHost(level, title, body),
-    toast: (level, title, body) => {
-      void notifications.toast({ level, title, body })
-    },
+  configureAgentTools(createAgentTools({
+    host,
+    tabOf: tabs.tabOf,
+    closeTab: id => tabs.closeTab(id),
     setPluginEnabled,
     rescanPlugins,
-    removePlugin: async (pluginId) => {
-      await requireManager().remove(pluginId)
-    },
-    storeGet: (pluginId, key) => storeBinding.get(`plugin:${pluginId}`, key),
-    storeSet: (pluginId, key, value) => storeBinding.set(`plugin:${pluginId}`, key, value),
-    confirm: (_title, body) => confirmHost({ title: "agent 请求执行操作", body }),
-    guide: () => pluginGuide(getHostVersion()),
-    createTemplate: async (id, name, ui) => {
-      const files = createPluginFiles({
-        id,
-        name,
-        hostApi: getHostVersion(),
-        ui,
-      })
-      const base = `${hostPaths.root}/agent/workspace`
-
-      for (const file of files) {
-        const target = `${base}/${file.path}`
-        const dir = target.slice(0, target.lastIndexOf("/"))
-        await bridge.fs.mkdir(dir, { recursive: true })
-        await bridge.fs.writeText(target, file.content)
-      }
-
-      return [
-        `Created the ${id} skeleton:`,
-        ...files.map(file => `- ${file.path}`),
-      ].join("\n")
-    },
-    buildPlugin: async (dir) => {
-      const result = await bridge.agent.buildPlugin(dir)
-      if (result.code !== 0) {
-        const detail = result.stderr.trim().slice(-800)
-        throw new Error(`Build failed (code ${result.code}): ${detail}`)
-      }
-
-      const warnings = result.stderr.trim()
-      return [
-        `Build passed: ${hostPaths.root}/agent/workspace/${dir}/dist`,
-        warnings === ""
-          ? "No build warnings"
-          : `Build output:\n${warnings.slice(-800)}`,
-        "The artifact is ready; install it with iotabox_plugin_install",
-      ].join("\n")
-    },
-    installPlugin: async (dir) => {
-      if (pluginManager === null)
-        throw new Error("Plugin manager is not ready")
-
-      const dist = `${hostPaths.root}/agent/workspace/${dir}/dist`
-      const manifest = await inspectPlugin(dist)
-      const existing = pluginManager.list().find(item => item.id === manifest.id)
-      if (existing !== undefined && existing.source === "builtin")
-        throw new Error(`Plugin ${manifest.id} collides with a builtin plugin`)
-
-      const action = existing === undefined
-        ? "install"
-        : "update"
-      if (!await confirmPluginInstall({ dir: dist, manifest, action })) {
-        throw new Error(`The user cancelled the ${action === "update"
-          ? "update"
-          : "install"}`)
-      }
-
-      const plugins = action === "update"
-        ? await pluginManager.update(manifest.id)
-        : await pluginManager.install({ source: `dir:${dist}`, mode: "copied" })
-      const installed = plugins.filter(item => item.loaded && item.id === manifest.id)
-      if (installed.length === 0) {
-        const broken = plugins.find(item => item.error !== undefined)
-        throw new Error(`Install failed: ${broken?.error ?? "unknown reason"}`)
-      }
-      return installed
-        .map(item => `${action === "update"
-          ? "Updated"
-          : "Installed"} ${item.id} ${item.version} (${item.hostApi})`)
-        .join("\n")
-    },
-    listTabs: owner => useWorkbenchStore.getState().tabs.filter(tab => tabs.tabOf(owner, tab.id) !== null).map(tab => ({ id: tab.id, title: tab.title, kind: tab.kind })),
-    focusTab: (owner, id) => {
-      if (tabs.tabOf(owner, id) === null)
-        throw new Error(`No such tab: ${id}`)
-      useWorkbenchStore.getState().selectTab(id)
-    },
-    closeTab: async (owner, id) => {
-      if (tabs.tabOf(owner, id) === null)
-        throw new Error(`No such tab: ${id}`)
-      await tabs.closeTab(id)
-    },
-    taskCreate: (owner, session, options) => {
-      const scope = owner?.instanceId ?? `agent-session:${session}`
-      const handle = createTask(scope, options)
-      agentTaskSequence += 1
-      const id = `agent-task-${agentTaskSequence}`
-      agentTasks.set(id, { handle, instanceId: scope })
-      return id
-    },
-    taskPatch: (id, patch) => {
-      const entry = agentTasks.get(id)
-      if (entry === undefined)
-        throw new Error(`没有任务: ${id}`)
-      if (patch.title !== undefined)
-        entry.handle.setTitle(patch.title)
-      if (patch.detail !== undefined)
-        entry.handle.setDetail(patch.detail)
-      if (patch.progress !== undefined)
-        entry.handle.setProgress(patch.progress)
-    },
-    taskFinish: (id, failed) => {
-      const entry = agentTasks.get(id)
-      if (entry === undefined)
-        throw new Error(`没有任务: ${id}`)
-      agentTasks.delete(id)
-      if (failed)
-        entry.handle.fail()
-      else
-        entry.handle.finish()
-    },
-  })
+    inspectPlugin,
+    manager: () => pluginManager,
+    storeBinding,
+  }))
 
   await installAgentToolBridge().catch((error: unknown) => {
     log.warn("agent tool bridge unavailable", error)
