@@ -557,7 +557,7 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
 
   if (settings === null || plugins === null || info === null) {
     return (
-      <Flex direction="column" gap={4}>
+      <Flex direction="column" gap={4} className={styles.page}>
         <Heading level={1}>设置</Heading>
         {error === null
           ? (
@@ -579,7 +579,7 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
   }
 
   return (
-    <Flex direction="column" gap={4}>
+    <Flex direction="column" gap={4} className={styles.page}>
       <Heading level={1}>设置</Heading>
 
       <Flex gap={4} align="start" wrap>

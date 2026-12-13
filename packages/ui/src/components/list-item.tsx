@@ -18,12 +18,14 @@ export interface ListItemProps {
   side?: ReactNode
   actions?: ReactNode
   revealActions?: boolean
+  /** 紧凑行高, 与侧边栏条目一致 */
+  dense?: boolean
   selected?: boolean
   onClick?: () => void
   className?: string
 }
 
-export function ListItem({ icon, title, description, titleWidth, tooltip, side, actions, revealActions, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
+export function ListItem({ icon, title, description, titleWidth, tooltip, side, actions, revealActions, dense, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
   const { open, anchorRef, triggerProps } = useTooltip<HTMLLIElement>()
   const tooltipId = useId()
   const content = (
@@ -60,7 +62,7 @@ export function ListItem({ icon, title, description, titleWidth, tooltip, side, 
         aria-describedby={open && tooltip !== undefined
           ? tooltipId
           : undefined}
-        className={cx(styles.item, selected === true && styles.selected, onClick !== undefined && styles.interactive, revealActions === true && styles.reveal, className)}
+        className={cx(styles.item, dense === true && styles.dense, selected === true && styles.selected, onClick !== undefined && styles.interactive, revealActions === true && styles.reveal, className)}
         {...tooltip === undefined
           ? {}
           : triggerProps}

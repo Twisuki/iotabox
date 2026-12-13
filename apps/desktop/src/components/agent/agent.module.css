@@ -1,31 +1,43 @@
 .page {
-  height: 100%;
-  min-height: 0;
-}
-
-.columns {
   display: grid;
-  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
-  gap: var(--iotabox-space-4);
+  grid-template-columns: calc(var(--iotabox-space-unit) * 60) minmax(0, 1fr);
   height: 100%;
   min-height: 0;
 }
 
-.column {
+.state {
   height: 100%;
-  min-height: 0;
 }
 
-.fill {
-  height: 100%;
+.nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  background: var(--iotabox-color-surface);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
 
 .listBody {
   display: flex;
   flex-direction: column;
-  gap: var(--iotabox-space-2);
+  gap: calc(var(--iotabox-space-1) / 2);
   height: 100%;
   min-height: 0;
+  padding: var(--iotabox-space-2);
+}
+
+.sessionList {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--iotabox-space-1) / 2);
+  min-width: 0;
 }
 
 .sessionScroll {
@@ -55,17 +67,7 @@
   border: var(--iotabox-border-width) solid var(--iotabox-color-text-dimmed);
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
-  border-radius: var(--iotabox-radius-lg);
-  background: var(--iotabox-color-surface);
-}
-
-.cardHeader {
+.contentHeader {
   display: flex;
   flex: none;
   align-items: center;

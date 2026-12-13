@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { AgentSessionView } from "@/stores/agent"
 import { Icon } from "@iotabox/icons"
-import { Button, cx, IconButton, List, ListItem, Popover } from "@iotabox/ui"
+import { cx, IconButton, List, ListItem, Popover, Spinner } from "@iotabox/ui"
 import { useState } from "react"
 import styles from "./agent.module.css"
 
@@ -28,6 +28,7 @@ function SessionItem({ session, active, onSelect, onDelete, onClone, onExport, o
         />
       )}
       title={session.title}
+      dense
       selected={active}
       revealActions
       onClick={() => onSelect(session.id)}
@@ -114,18 +115,21 @@ export function SessionList({ sessions, activeId, creating, onSelect, onCreate, 
 }>): ReactNode {
   return (
     <div className={styles.listBody}>
-      <Button
-        variant="soft"
-        size="sm"
-        icon={<Icon name="action.plus" />}
-        loading={creating}
-        onClick={onCreate}
-      >
-        新建会话
-      </Button>
+      <List className={styles.sessionList}>
+        <ListItem
+          dense
+          icon={creating
+            ? <Spinner size="sm" />
+            : <Icon name="action.plus" />}
+          title="新建会话"
+          onClick={creating
+            ? undefined
+            : onCreate}
+        />
+      </List>
 
       <div className={styles.sessionScroll}>
-        <List gap={1}>
+        <List className={styles.sessionList}>
           {sessions.map(session => (
             <SessionItem
               key={session.id}

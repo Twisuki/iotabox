@@ -21,7 +21,11 @@ function PluginView({ tabId }: Readonly<{ tabId: string }>): ReactNode {
   if (instance === undefined || Component === undefined)
     return null
 
-  return <Component ctx={instance.ctx} />
+  return (
+    <div className={styles.framed}>
+      <Component ctx={instance.ctx} />
+    </div>
+  )
 }
 
 function PageView({ pageId }: Readonly<{ pageId: string }>): ReactNode {

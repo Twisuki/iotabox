@@ -6,6 +6,19 @@
   border-radius: var(--iotabox-radius-md);
 }
 
+.dense {
+  padding: calc(var(--iotabox-space-1) / 2);
+}
+
+.dense .main {
+  padding: var(--iotabox-space-1);
+  gap: var(--iotabox-space-2);
+}
+
+.dense .actions {
+  padding-right: var(--iotabox-space-1);
+}
+
 .interactive:hover {
   background: var(--iotabox-color-hover);
 }
