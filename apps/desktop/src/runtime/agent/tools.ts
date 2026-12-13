@@ -98,13 +98,13 @@ export function configureAgentTools(next: AgentToolDeps): void {
 
 function text(value: unknown, field: string): string {
   if (typeof value !== "string" || value === "")
-    throw new Error(`缺少参数 ${field}`)
+    throw new Error(`Missing argument ${field}`)
   return value
 }
 
 function requireDeps(): AgentToolDeps {
   if (deps === null)
-    throw new Error("工具通道未就绪")
+    throw new Error("Tool bridge is not ready")
   return deps
 }
 
@@ -115,7 +115,7 @@ const TOOLS: Record<string, AgentTool> = {
     run: async (owner) => {
       const plugins = await requireDeps().listPlugins(owner)
       if (plugins.length === 0)
-        return "没有插件"
+        return "No plugins"
       return plugins
         .map(item => `${item.id} ${item.name} ${item.version} ${item.source}${item.enabled ? "" : " (disabled)"}`)
         .join("\n")
@@ -127,7 +127,7 @@ const TOOLS: Record<string, AgentTool> = {
     run: async (owner) => {
       const instances = await requireDeps().listInstances(owner)
       if (instances.length === 0)
-        return "没有运行中的实例"
+        return "No running instances"
       return instances
         .map(item => `${item.pluginId} ${item.instanceId} ${item.state}`)
         .join("\n")
@@ -140,7 +140,7 @@ const TOOLS: Record<string, AgentTool> = {
       const pluginId = text(args.plugin, "plugin")
       const payload = args.payload ?? null
       const instanceId = await requireDeps().startInstance(pluginId, payload)
-      return `已启动 ${pluginId} (实例 ${instanceId}). 启动器类插件的成败会以通知告知, 不需要轮询进程`
+      return `Started ${pluginId} (instance ${instanceId}). Launcher-style plugins report success or failure through a notification, so do not poll the process`
     },
   },
   "instances.stop": {
@@ -149,7 +149,7 @@ const TOOLS: Record<string, AgentTool> = {
     run: async (_owner, args) => {
       const instanceId = text(args.instance, "instance")
       await requireDeps().stopInstance(instanceId)
-      return `已停止实例 ${instanceId}`
+      return `Stopped instance ${instanceId}`
     },
   },
   "notify": {
@@ -164,7 +164,7 @@ const TOOLS: Record<string, AgentTool> = {
         ? args.level
         : "info"
       requireDeps().notify(level, title, body)
-      return "已发送通知"
+      return "Notification sent"
     },
   },
   "toast": {
@@ -179,7 +179,7 @@ const TOOLS: Record<string, AgentTool> = {
         ? args.level
         : "info"
       requireDeps().toast(level, title, body)
-      return "已弹出提示"
+      return "Toast shown"
     },
   },
   "launch": {
@@ -198,9 +198,9 @@ const TOOLS: Record<string, AgentTool> = {
         payload.name = args.name
 
       const instanceId = await requireDeps().startInstance("launcher", payload)
-      return `已通过 launcher 启动 ${typeof args.name === "string"
+      return `Started ${typeof args.name === "string"
         ? args.name
-        : command}, 实例 ${instanceId}`
+        : command} through launcher, instance ${instanceId}`
     },
   },
   "guide": {
@@ -242,7 +242,7 @@ const TOOLS: Record<string, AgentTool> = {
       const pluginId = text(args.plugin, "plugin")
       const enabled = args.enabled !== false
       await requireDeps().setPluginEnabled(pluginId, enabled)
-      return `${enabled ? "已启用" : "已禁用"}插件 ${pluginId}`
+      return `${enabled ? "Enabled" : "Disabled"} plugin ${pluginId}`
     },
   },
   "plugins.remove": {
@@ -251,7 +251,7 @@ const TOOLS: Record<string, AgentTool> = {
     run: async (_owner, args) => {
       const pluginId = text(args.plugin, "plugin")
       await requireDeps().removePlugin(pluginId)
-      return `已移除插件 ${pluginId}`
+      return `Removed plugin ${pluginId}`
     },
   },
   "plugins.rescan": {
@@ -259,7 +259,7 @@ const TOOLS: Record<string, AgentTool> = {
     approval: true,
     run: async () => {
       await requireDeps().rescanPlugins()
-      return "已重扫插件目录"
+      return "Rescanned the plugin directory"
     },
   },
   "store.get": {
@@ -267,11 +267,11 @@ const TOOLS: Record<string, AgentTool> = {
     approval: false,
     run: async (owner, args) => {
       if (owner === null)
-        throw new Error("宿主会话没有插件级存储")
+        throw new Error("Host sessions have no plugin-scoped store")
       const key = text(args.key, "key")
       const value = requireDeps().storeGet(owner.pluginId, key)
       if (value === undefined)
-        return `${owner.pluginId} 没有键 ${key}`
+        return `${owner.pluginId} has no key ${key}`
       return JSON.stringify(value)
     },
   },
@@ -281,7 +281,7 @@ const TOOLS: Record<string, AgentTool> = {
     run: async (owner) => {
       const tabs = requireDeps().listTabs(owner)
       if (tabs.length === 0)
-        return "没有打开的标签页"
+        return "No open tabs"
       return tabs
         .map(item => `${item.id} ${item.kind} ${item.title}`)
         .join("\n")
@@ -293,7 +293,7 @@ const TOOLS: Record<string, AgentTool> = {
     run: async (owner, args) => {
       const id = text(args.tab, "tab")
       requireDeps().focusTab(owner, id)
-      return `已聚焦 ${id}`
+      return `Focused ${id}`
     },
   },
   "tab.close": {
@@ -302,7 +302,7 @@ const TOOLS: Record<string, AgentTool> = {
     run: async (owner, args) => {
       const id = text(args.tab, "tab")
       await requireDeps().closeTab(owner, id)
-      return `已关闭 ${id}`
+      return `Closed ${id}`
     },
   },
   "task.create": {
@@ -318,7 +318,7 @@ const TOOLS: Record<string, AgentTool> = {
           ? { value: args.progress }
           : undefined,
       })
-      return `已创建任务 ${id}`
+      return `Created task ${id}`
     },
   },
   "task.update": {
@@ -340,7 +340,7 @@ const TOOLS: Record<string, AgentTool> = {
           : undefined,
         progress,
       })
-      return `已更新任务 ${id}`
+      return `Updated task ${id}`
     },
   },
   "task.finish": {
@@ -349,7 +349,7 @@ const TOOLS: Record<string, AgentTool> = {
     run: async (_owner, args) => {
       const id = text(args.task, "task")
       requireDeps().taskFinish(id, args.failed === true)
-      return `已结束任务 ${id}`
+      return `Finished task ${id}`
     },
   },
   "store.set": {
@@ -357,10 +357,10 @@ const TOOLS: Record<string, AgentTool> = {
     approval: false,
     run: async (owner, args) => {
       if (owner === null)
-        throw new Error("宿主会话没有插件级存储")
+        throw new Error("Host sessions have no plugin-scoped store")
       const key = text(args.key, "key")
       requireDeps().storeSet(owner.pluginId, key, args.value)
-      return `已写入 ${owner.pluginId} 的 ${key}`
+      return `Wrote ${key} for ${owner.pluginId}`
     },
   },
 }
@@ -393,7 +393,7 @@ async function execute(request: AgentToolRequest): Promise<AgentToolReply> {
       owner,
       outcome: "unknown",
     })
-    return { ok: false, code: "ENOENT", text: `未知工具: ${request.tool}` }
+    return { ok: false, code: "ENOENT", text: `Unknown tool: ${request.tool}` }
   }
 
   if (meta === null || meta.token !== request.token) {
@@ -405,7 +405,7 @@ async function execute(request: AgentToolRequest): Promise<AgentToolReply> {
       code: "EPERM",
       detail: "会话或令牌无效",
     })
-    return { ok: false, code: "EPERM", text: "会话或令牌无效" }
+    return { ok: false, code: "EPERM", text: "Invalid session or token" }
   }
 
   if (!allowed(meta.owner, tool)) {
@@ -417,7 +417,7 @@ async function execute(request: AgentToolRequest): Promise<AgentToolReply> {
       code: "EPERM",
       detail: `缺少 ${tool.capability ?? "该工具"}`,
     })
-    return { ok: false, code: "EPERM", text: `当前会话没有 ${tool.capability ?? "该工具"} 权限` }
+    return { ok: false, code: "EPERM", text: `This session lacks the ${tool.capability ?? "required"} capability` }
   }
 
   const args = request.args !== null && typeof request.args === "object"
@@ -433,7 +433,7 @@ async function execute(request: AgentToolRequest): Promise<AgentToolReply> {
       code: "EPERM",
       detail: `用户拒绝 ${clip(JSON.stringify(args))}`,
     })
-    return { ok: false, code: "EPERM", text: "用户拒绝该操作" }
+    return { ok: false, code: "EPERM", text: "The user denied this operation" }
   }
 
   log.info("agent tool call", {

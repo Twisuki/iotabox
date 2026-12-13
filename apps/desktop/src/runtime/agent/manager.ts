@@ -15,7 +15,7 @@ const bridge = createBridge()
 
 const INDEX_VERSION = 1
 const DEFAULT_TITLE = "新会话"
-const DEFAULT_APPEND_PROMPT = "你在 iotabox 工具箱中运行, cwd 即工作目录."
+const DEFAULT_APPEND_PROMPT = "You are running inside the iotabox toolbox; the current working directory is your workspace."
 const TITLE_LIMIT = 24
 const FLUSH_INTERVAL_MS = 60
 const KEEP_SESSIONS = 100

@@ -499,7 +499,7 @@ export async function initRuntime(): Promise<void> {
       }
 
       return [
-        `已生成 ${id} 骨架:`,
+        `Created the ${id} skeleton:`,
         ...files.map(file => `- ${file.path}`),
       ].join("\n")
     },
@@ -507,35 +507,35 @@ export async function initRuntime(): Promise<void> {
       const result = await bridge.agent.buildPlugin(dir)
       if (result.code !== 0) {
         const detail = result.stderr.trim().slice(-800)
-        throw new Error(`编译失败 (code ${result.code}): ${detail}`)
+        throw new Error(`Build failed (code ${result.code}): ${detail}`)
       }
 
       const warnings = result.stderr.trim()
       return [
-        `编译通过: ${hostPaths.root}/agent/workspace/${dir}/dist`,
+        `Build passed: ${hostPaths.root}/agent/workspace/${dir}/dist`,
         warnings === ""
-          ? "无构建警告"
-          : `构建输出:\n${warnings.slice(-800)}`,
-        "产物已就绪, 下一步用 plugin.install 安装到宿主",
+          ? "No build warnings"
+          : `Build output:\n${warnings.slice(-800)}`,
+        "The artifact is ready; install it with iotabox_plugin_install",
       ].join("\n")
     },
     installPlugin: async (dir) => {
       if (pluginManager === null)
-        throw new Error("插件管理器未就绪")
+        throw new Error("Plugin manager is not ready")
 
       const dist = `${hostPaths.root}/agent/workspace/${dir}/dist`
       const manifest = await inspectPlugin(dist)
       const existing = pluginManager.list().find(item => item.id === manifest.id)
       if (existing !== undefined && existing.source === "builtin")
-        throw new Error(`插件 ${manifest.id} 与内置插件重名`)
+        throw new Error(`Plugin ${manifest.id} collides with a builtin plugin`)
 
       const action = existing === undefined
         ? "install"
         : "update"
       if (!await confirmPluginInstall({ dir: dist, manifest, action })) {
-        throw new Error(`用户取消了${action === "update"
-          ? "更新"
-          : "安装"}`)
+        throw new Error(`The user cancelled the ${action === "update"
+          ? "update"
+          : "install"}`)
       }
 
       const plugins = action === "update"
@@ -544,23 +544,23 @@ export async function initRuntime(): Promise<void> {
       const installed = plugins.filter(item => item.loaded && item.id === manifest.id)
       if (installed.length === 0) {
         const broken = plugins.find(item => item.error !== undefined)
-        throw new Error(`安装失败: ${broken?.error ?? "未知原因"}`)
+        throw new Error(`Install failed: ${broken?.error ?? "unknown reason"}`)
       }
       return installed
         .map(item => `${action === "update"
-          ? "已更新"
-          : "已安装"} ${item.id} ${item.version} (${item.hostApi})`)
+          ? "Updated"
+          : "Installed"} ${item.id} ${item.version} (${item.hostApi})`)
         .join("\n")
     },
     listTabs: owner => useWorkbenchStore.getState().tabs.filter(tab => tabOf(owner, tab.id) !== null).map(tab => ({ id: tab.id, title: tab.title, kind: tab.kind })),
     focusTab: (owner, id) => {
       if (tabOf(owner, id) === null)
-        throw new Error(`没有可操作的标签页: ${id}`)
+        throw new Error(`No such tab: ${id}`)
       useWorkbenchStore.getState().selectTab(id)
     },
     closeTab: async (owner, id) => {
       if (tabOf(owner, id) === null)
-        throw new Error(`没有可操作的标签页: ${id}`)
+        throw new Error(`No such tab: ${id}`)
       await closeTab(id)
     },
     taskCreate: (owner, session, options) => {

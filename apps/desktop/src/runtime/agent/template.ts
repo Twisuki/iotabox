@@ -33,7 +33,7 @@ function serviceOf({ name }: PluginTemplateInput): string {
   return `import type { Context, InstanceHooks } from "@iotabox/types"
 
 async function run(ctx: Context): Promise<void> {
-  await ctx.toast({ level: "success", title: "${name} 被启动" })
+  await ctx.toast({ level: "success", title: "${name} started" })
   await ctx.self.stop()
 }
 
@@ -54,10 +54,10 @@ export default function Plugin({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
     <Flex direction="column" gap={4}>
       <Panel title="${name}">
         <Flex direction="column" gap={3} className={styles.body}>
-          <Button onClick={() => void ctx.toast({ level: "success", title: "来自 ${name}" })}>
-            点我发一条提示
+          <Button onClick={() => void ctx.toast({ level: "success", title: "from ${name}" })}>
+            Send a toast
           </Button>
-          <span className={styles.note}>通过 ctx 使用宿主能力, 完整契约见 iotabox_guide</span>
+          <span className={styles.note}>Call host APIs through ctx; see iotabox_guide for the full contract</span>
         </Flex>
       </Panel>
     </Flex>
@@ -81,35 +81,35 @@ function styleOf(): string {
 function serviceGuideOf({ id, hostApi }: PluginTemplateInput): string {
   return `# ${id}
 
-这是一个无界面的服务型插件骨架 (manifest 里 \`ui: false\`).
+This is a headless service plugin skeleton (\`ui: false\` in the manifest).
 
-- 它在插件列表与主页卡片上被点击时启动, 在 \`hooks.onInit\` 里做事, 收尾调用 \`ctx.self.stop()\`.
-- 只转调别的插件 (例如 launcher) 或做后台工作的插件用这种形态, 不要做界面.
-- 需要申请额外能力时改 \`manifest.json\` 的 \`capabilities\`, 每个 ctx 接口对应的能力见 \`iotabox_guide\`.
-- 例如要用 \`ctx.process.which\` 或 \`ctx.process.exec\` 就得声明 \`process:exec\`, 否则调用会 reject EPERM.
-- 宿主版本 ${hostApi}, \`hostApi\` 保持 \`^${hostApi}\`.
-- 需要完整契约 (capability 清单, 图标清单, 构建规则) 时调用工具 \`iotabox_guide\`.
-- 改完调用 \`iotabox_plugin_build\` 传目录 \`${id}\` 编译, 通过后再用 \`iotabox_plugin_install\` 安装.
+- It starts when clicked in the plugin list or on the home card, does its work in \`hooks.onInit\`, and calls \`ctx.self.stop()\` when finished.
+- Use this shape for plugins that only call other plugins (for example launcher) or do background work; do not build a view.
+- Declare extra capabilities in \`capabilities\` of \`manifest.json\`; \`iotabox_guide\` lists the capability each ctx API needs.
+- For example \`ctx.process.which\` or \`ctx.process.exec\` needs \`process:exec\`, otherwise the call rejects with EPERM.
+- Host version is ${hostApi}; keep \`hostApi\` at \`^${hostApi}\`.
+- Call the \`iotabox_guide\` tool for the full contract (capability list, icon list, build rules).
+- When done, call \`iotabox_plugin_build\` with directory \`${id}\` to compile, then \`iotabox_plugin_install\` to install.
 `
 }
 
 function guideOf({ id, hostApi }: PluginTemplateInput): string {
   return `# ${id}
 
-这是一个 iotabox 插件骨架.
+This is an iotabox plugin skeleton.
 
-- 修改 \`manifest.json\` 的 name / capabilities / icon. 宿主版本是 ${hostApi}, \`hostApi\` 保持 \`^${hostApi}\`.
-- 修改 \`src/index.tsx\`, 默认导出的组件就是标签页内容, 通过 \`ctx\` 调用宿主能力.
-- 样式写进 \`${id}.module.css\`, 文件名不要改, 类名会被加上 \`${id}_\` 前缀.
-- 需要完整契约 (capability 清单, 图标清单, 构建规则) 时调用工具 \`iotabox_guide\`.
-- 改完调用 \`iotabox_plugin_build\` 传目录 \`${id}\` 编译, 通过后立即用 \`iotabox_plugin_install\` 安装.
+- Edit name / capabilities / icon in \`manifest.json\`. Host version is ${hostApi}; keep \`hostApi\` at \`^${hostApi}\`.
+- Edit \`src/index.tsx\`; the default export renders the tab content and uses host APIs through \`ctx\`.
+- Put styles in \`${id}.module.css\` and keep the file name, since class names get the \`${id}_\` prefix.
+- Call the \`iotabox_guide\` tool for the full contract (capability list, icon list, build rules).
+- When done, call \`iotabox_plugin_build\` with directory \`${id}\` to compile, then \`iotabox_plugin_install\` to install.
 `
 }
 
 /** 生成插件骨架文件, 供宿主写入 agent 工作区 */
 export function createPluginFiles(input: PluginTemplateInput): PluginTemplateFile[] {
   if (!ID_PATTERN.test(input.id))
-    throw new Error(`插件 id 非法: ${input.id}`)
+    throw new Error(`Invalid plugin id: ${input.id}`)
 
   const manifest = {
     path: `${input.id}/manifest.json`,
