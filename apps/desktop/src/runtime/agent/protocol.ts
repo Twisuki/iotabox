@@ -27,6 +27,8 @@ export interface AgentMessage {
   isError?: boolean
   stopReason?: string
   errorMessage?: string
+  /** 工具执行耗时, 仅 toolResult 消息携带 */
+  durationMs?: number
 }
 
 export interface AgentUsage {
@@ -76,7 +78,7 @@ export type RpcRecord
     | { type: "message_update", usage?: AgentUsage, assistantMessageEvent: StreamEvent }
     | { type: "tool_execution_start", toolCallId: string, toolName: string, args?: unknown }
     | { type: "tool_execution_update", toolCallId: string, partialResult?: unknown }
-    | { type: "tool_execution_end", toolCallId: string, toolName: string, result?: unknown, isError?: boolean }
+    | { type: "tool_execution_end", toolCallId: string, toolName: string, result?: unknown, isError?: boolean, durationMs?: number }
     | { type: "agent_start" | "agent_end" | "turn_start" | "turn_end" }
     | { type: "agent_settled", aborted?: boolean }
     | { type: "queue_update", steering?: string[], followUp?: string[] }

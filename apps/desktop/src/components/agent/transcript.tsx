@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import type { ChatItem } from "@/runtime/agent/chat"
+import type { ChatItem, ChatMessage, ChatPart, ToolPart } from "@/runtime/agent/chat"
 import { Icon } from "@iotabox/icons"
 import { cx, IconButton, TextArea } from "@iotabox/ui"
 import { useEffect, useRef, useState } from "react"
@@ -17,6 +17,13 @@ const TOOL_PHASE = {
   streaming: "生成中",
   running: "执行中",
   done: "已完成",
+}
+
+function formatDuration(ms: number): string {
+  const total = Math.floor(ms / 1000)
+  const minutes = Math.floor(total / 60)
+  const seconds = total % 60
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
 }
 
 function Caret({ open }: Readonly<{ open: boolean }>): ReactNode {
@@ -45,10 +52,23 @@ function ThinkingBlock({ text }: Readonly<{ text: string }>): ReactNode {
   )
 }
 
-function ToolBlock({ part }: Readonly<{ part: Extract<ChatItem, { kind: "message" }>["parts"][number] & { kind: "tool" } }>): ReactNode {
+function ToolBlock({ part }: Readonly<{ part: ToolPart }>): ReactNode {
   const expandDefault = useAgentStore(state => state.expandTools)
   const [override, setOverride] = useState<boolean | null>(null)
+  const [now, setNow] = useState(() => Date.now())
   const open = override ?? (expandDefault || part.phase !== "done")
+  const ticking = part.phase === "running" && part.durationMs === null
+  const elapsed = part.durationMs
+    ?? (part.startedAt === null
+      ? null
+      : Math.max(0, now - part.startedAt))
+
+  useEffect(() => {
+    if (!ticking)
+      return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [ticking])
 
   return (
     <div className={cx(styles.tool, part.isError && styles.toolFailed)}>
@@ -56,6 +76,9 @@ function ToolBlock({ part }: Readonly<{ part: Extract<ChatItem, { kind: "message
         <Caret open={open} />
         <span className={styles.toolName}>{part.name}</span>
         <span>{TOOL_PHASE[part.phase]}</span>
+        {elapsed === null
+          ? null
+          : <span className={styles.toolTime}>{formatDuration(elapsed)}</span>}
       </button>
       {open
         ? (
@@ -85,6 +108,59 @@ function textOf(item: Extract<ChatItem, { kind: "message" }>): string {
       : "")
     .join("")
     .trim()
+}
+
+interface PartSegment {
+  id: string
+  label: "生成中" | "助手" | null
+  parts: ChatPart[]
+}
+
+/** 把消息切成段落, 结论与思考不连在一起 */
+function segmentsOf(item: ChatMessage): PartSegment[] {
+  if (item.parts.length === 0) {
+    return [
+      {
+        id: item.id,
+        label: item.pending ? "生成中" : "助手",
+        parts: [],
+      },
+    ]
+  }
+
+  const groups: { id: string, parts: ChatPart[] }[] = []
+
+  for (const part of item.parts) {
+    const current = groups.at(-1)
+    const isNew = current === undefined
+      || part.kind === "thinking"
+      || (part.kind === "text" && current.parts.some(prev => prev.kind !== "text"))
+
+    if (isNew) {
+      groups.push({
+        id: part.id,
+        parts: [part],
+      })
+    }
+    else {
+      current.parts.push(part)
+    }
+  }
+
+  return groups.map((group): PartSegment => ({
+    ...group,
+    label: group.parts.some(part => part.kind === "text")
+      ? (item.pending ? "生成中" : "助手")
+      : null,
+  }))
+}
+
+function PartBlock({ part }: Readonly<{ part: ChatPart }>): ReactNode {
+  if (part.kind === "text")
+    return <Markdown text={part.text} />
+  if (part.kind === "thinking")
+    return <ThinkingBlock text={part.text} />
+  return <ToolBlock part={part} />
 }
 
 function CopyButton({ text }: Readonly<{ text: string }>): ReactNode {
@@ -232,14 +308,14 @@ export function TranscriptView({ items, onRegenerate, onEdit }: Readonly<{
                 )
               : (
                   <>
-                    <span className={styles.role}>{item.pending ? "生成中" : "助手"}</span>
-                    {item.parts.map((part) => {
-                      if (part.kind === "text")
-                        return <Markdown key={part.id} text={part.text} />
-                      if (part.kind === "thinking")
-                        return <ThinkingBlock key={part.id} text={part.text} />
-                      return <ToolBlock key={part.id} part={part} />
-                    })}
+                    {segmentsOf(item).map(segment => (
+                      <div key={segment.id} className={styles.segment}>
+                        {segment.label === null
+                          ? null
+                          : <span className={styles.role}>{segment.label}</span>}
+                        {segment.parts.map(part => <PartBlock key={part.id} part={part} />)}
+                      </div>
+                    ))}
                     {item.error === null
                       ? null
                       : <p className={styles.noticeError}>{item.error}</p>}

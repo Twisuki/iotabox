@@ -21,6 +21,10 @@ export interface ToolPart {
   result: string | null
   phase: "streaming" | "running" | "done"
   isError: boolean
+  /** 开始执行的本地时间戳, 仅实时会话有 */
+  startedAt: number | null
+  /** 工具自身统计的执行耗时 */
+  durationMs: number | null
 }
 
 export type ChatPart = TextPart | ThinkingPart | ToolPart
@@ -93,6 +97,8 @@ function partsOf(message: AgentMessage, prefix: string): ChatPart[] {
         result: null,
         phase: "running",
         isError: false,
+        startedAt: null,
+        durationMs: null,
       })
     }
   }
@@ -120,6 +126,7 @@ export function toItems(messages: AgentMessage[]): ChatItem[] {
         part.result = textOfContent(message.content)
         part.isError = message.isError === true
         part.phase = "done"
+        part.durationMs = message.durationMs ?? null
         continue
       }
       items.push({
@@ -204,6 +211,7 @@ export class Transcript {
         if (part !== undefined) {
           part.args = stringify(record.args)
           part.phase = "running"
+          part.startedAt = Date.now()
         }
         break
       }
@@ -213,6 +221,10 @@ export class Transcript {
           part.result = stringify(record.result)
           part.isError = record.isError === true
           part.phase = "done"
+          part.durationMs = record.durationMs
+            ?? (part.startedAt === null
+              ? null
+              : Math.max(0, Date.now() - part.startedAt))
         }
         break
       }
@@ -335,6 +347,8 @@ export class Transcript {
           result: null,
           phase: "streaming",
           isError: false,
+          startedAt: null,
+          durationMs: null,
         }
         this.setPart(entry, event.contentIndex, part)
         this.tools.set(event.id, part)
