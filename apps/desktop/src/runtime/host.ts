@@ -2,7 +2,6 @@ import type { ContextBindings } from "@iotabox/context"
 import type { RegistryEntry } from "@iotabox/core"
 import type { Context, HostSettings, PluginInfo, PluginManifest, PluginModule } from "@iotabox/types"
 import type { PageContext } from "./page-context"
-import type { BuiltinPage } from "./pages"
 import type { PluginInstallMode } from "./plugins"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
@@ -21,77 +20,21 @@ import { createPluginFiles } from "./agent/template"
 import { configureAgentTools, installAgentToolBridge } from "./agent/tools"
 import { builtinPlugins } from "./builtin"
 import { confirmHost, confirmPluginInstall, notifHost, notifications, pushNotification } from "./host/notifications"
-import { bridge, getHostVersion, hostPaths, messageOf, nextId, setHostVersion } from "./host/state"
+import { bridge, getHostVersion, hostPaths, setHostVersion } from "./host/state"
 import { loadStore, storeBinding } from "./host/store"
+import { createTabs, tabGuards } from "./host/tabs"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
-import { pageOf } from "./pages"
 import { createPluginManager } from "./plugins"
 import { applySettings, loadSettings, toggleSidebar, updateSettings } from "./settings"
 import { flushSnapshot, initSnapshot, installSnapshot, restoreSnapshot, scheduleSnapshot } from "./snapshot"
 import { createTask, releaseTasks } from "./tasks"
 import { toggleFullscreenWindow } from "./window"
 
-const guards = new Map<string, () => boolean | Promise<boolean>>()
 let agentTaskSequence = 0
 const agentTasks = new Map<string, { handle: ReturnType<typeof createTask>, instanceId: string }>()
-const closedTabs: ClosedTab[] = []
-
-interface ClosedTab {
-  kind: "plugin" | "page"
-  pluginId?: string
-  pageId?: string
-  args?: unknown
-}
-
-const CLOSED_TAB_LIMIT = 10
-
 let globalErrorsWatched = false
 let pluginManager: ReturnType<typeof createPluginManager> | null = null
-
-function createBindings(instanceId: string, controller: AbortController): ContextBindings {
-  return {
-    agent: {
-      start: (owner, opts) => startAgentSession(owner, owner.access, opts),
-      run: (owner, opts) => runAgentSession(owner, owner.access, opts),
-      list: owner => Promise.resolve(listAgentSessions(owner)),
-      focus: (_owner, sessionId) => focusSession(sessionId),
-    },
-    settings: { changed: applySettings },
-    task: {
-      create: options => createTask(instanceId, options),
-    },
-    host: {
-      setEnabled: setPluginEnabled,
-      rescan: rescanPlugins,
-    },
-    tab: {
-      setTitle: (title) => {
-        useWorkbenchStore.getState().updateTab(instanceId, { title })
-      },
-      setBadge: (badge) => {
-        useWorkbenchStore.getState().updateTab(instanceId, { badge })
-      },
-      focus: () => {
-        useWorkbenchStore.getState().selectTab(instanceId)
-      },
-      close: () => {
-        void closeTab(instanceId)
-      },
-      guard: (fn) => {
-        guards.set(instanceId, fn)
-        return () => {
-          guards.delete(instanceId)
-        }
-      },
-    },
-    store: storeBinding,
-    notifications,
-    abort: (reason) => {
-      controller.abort(reason)
-    },
-  }
-}
 
 const loader = createPluginLoader({ bridge })
 
@@ -183,7 +126,7 @@ host.subscribe((event) => {
 
   state.removeInstance(info.instanceId)
   state.removeTab(info.instanceId)
-  guards.delete(info.instanceId)
+  tabGuards.delete(info.instanceId)
   releaseTasks(info.instanceId)
   void releaseOwnerSessions(info.instanceId)
   for (const [id, entry] of agentTasks) {
@@ -240,6 +183,60 @@ const pageContext: PageContext = {
   },
 }
 
+const tabs = createTabs({
+  start: (pluginId, args) => host.start(pluginId, args),
+  stop: instanceId => host.stop(instanceId),
+  argsOf: instanceId => host.listInstances()
+    .find(item => item.instanceId === instanceId)
+    ?.args,
+  pageContext,
+  notifyError: (title, body) => pushNotification("error", title, body),
+})
+
+function createBindings(instanceId: string, controller: AbortController): ContextBindings {
+  return {
+    agent: {
+      start: (owner, opts) => startAgentSession(owner, owner.access, opts),
+      run: (owner, opts) => runAgentSession(owner, owner.access, opts),
+      list: owner => Promise.resolve(listAgentSessions(owner)),
+      focus: (_owner, sessionId) => focusSession(sessionId),
+    },
+    settings: { changed: applySettings },
+    task: {
+      create: options => createTask(instanceId, options),
+    },
+    host: {
+      setEnabled: setPluginEnabled,
+      rescan: rescanPlugins,
+    },
+    tab: {
+      setTitle: (title) => {
+        useWorkbenchStore.getState().updateTab(instanceId, { title })
+      },
+      setBadge: (badge) => {
+        useWorkbenchStore.getState().updateTab(instanceId, { badge })
+      },
+      focus: () => {
+        useWorkbenchStore.getState().selectTab(instanceId)
+      },
+      close: () => {
+        void tabs.closeTab(instanceId)
+      },
+      guard: (fn) => {
+        tabGuards.set(instanceId, fn)
+        return () => {
+          tabGuards.delete(instanceId)
+        }
+      },
+    },
+    store: storeBinding,
+    notifications,
+    abort: (reason) => {
+      controller.abort(reason)
+    },
+  }
+}
+
 function watchGlobalErrors(): void {
   if (globalErrorsWatched)
     return
@@ -261,17 +258,6 @@ function watchGlobalErrors(): void {
   window.addEventListener("error", (event) => {
     log.error("uncaught error", event.error ?? event.message)
   })
-}
-
-function tabOf(owner: { pluginId: string } | null, id: string): { kind: "plugin" | "page", pluginId?: string } | null {
-  const tab = useWorkbenchStore.getState().tabs.find(item => item.id === id)
-  if (tab === undefined)
-    return null
-  if (owner === null)
-    return tab
-  if (tab.kind !== "plugin" || tab.pluginId !== owner.pluginId)
-    return null
-  return tab
 }
 
 export async function initRuntime(): Promise<void> {
@@ -390,16 +376,16 @@ export async function initRuntime(): Promise<void> {
           : "Installed"} ${item.id} ${item.version} (${item.hostApi})`)
         .join("\n")
     },
-    listTabs: owner => useWorkbenchStore.getState().tabs.filter(tab => tabOf(owner, tab.id) !== null).map(tab => ({ id: tab.id, title: tab.title, kind: tab.kind })),
+    listTabs: owner => useWorkbenchStore.getState().tabs.filter(tab => tabs.tabOf(owner, tab.id) !== null).map(tab => ({ id: tab.id, title: tab.title, kind: tab.kind })),
     focusTab: (owner, id) => {
-      if (tabOf(owner, id) === null)
+      if (tabs.tabOf(owner, id) === null)
         throw new Error(`No such tab: ${id}`)
       useWorkbenchStore.getState().selectTab(id)
     },
     closeTab: async (owner, id) => {
-      if (tabOf(owner, id) === null)
+      if (tabs.tabOf(owner, id) === null)
         throw new Error(`No such tab: ${id}`)
-      await closeTab(id)
+      await tabs.closeTab(id)
     },
     taskCreate: (owner, session, options) => {
       const scope = owner?.instanceId ?? `agent-session:${session}`
@@ -498,7 +484,7 @@ export async function initRuntime(): Promise<void> {
     startPlugin: async (pluginId, args) => {
       await host.start(pluginId, args)
     },
-    openPage,
+    openPage: tabs.openPage,
   }).catch((error: unknown) => {
     log.warn("restore snapshot failed", error)
     return {
@@ -645,145 +631,17 @@ export async function quitHost(): Promise<void> {
   await bridge.host.quit()
 }
 
-export async function openPlugin(pluginId: string): Promise<void> {
-  try {
-    await host.start(pluginId)
-  }
-  catch (error) {
-    const message = error instanceof Error
-      ? error.message
-      : String(error)
-    pushNotification("error", "启动失败", message)
-  }
-}
-
-export function openPage(pageId: string): void {
-  const page = pageOf(pageId)
-  if (page === undefined)
-    return
-
-  const state = useWorkbenchStore.getState()
-  if (page.singleton === true) {
-    const existing = state.tabs.find(tab => tab.kind === "page" && tab.pageId === pageId)
-    if (existing !== undefined) {
-      state.selectTab(existing.id)
-      return
-    }
-  }
-
-  const id = page.singleton === true
-    ? pageId
-    : nextId(pageId)
-  state.addTab({
-    kind: "page",
-    id,
-    pageId,
-    title: page.title,
-    badge: null,
-    icon: page.icon,
-  })
-}
-
-export function getPageView(pageId: string): { page: PageContext, component: BuiltinPage["component"] } | undefined {
-  const page = pageOf(pageId)
-  if (page === undefined)
-    return undefined
-  return { page: pageContext, component: page.component }
-}
-
-function rememberClosed(entry: ClosedTab): void {
-  closedTabs.push(entry)
-  if (closedTabs.length > CLOSED_TAB_LIMIT)
-    closedTabs.shift()
-}
-
-export async function reopenClosedTab(): Promise<void> {
-  const entry = closedTabs.pop()
-  if (entry === undefined)
-    return
-
-  if (entry.kind === "page") {
-    if (entry.pageId !== undefined)
-      openPage(entry.pageId)
-    return
-  }
-
-  if (entry.pluginId === undefined)
-    return
-
-  try {
-    await host.start(entry.pluginId, entry.args)
-  }
-  catch (error) {
-    pushNotification("error", "重新打开失败", messageOf(error))
-  }
-}
-
-export async function reloadTab(tabId: string): Promise<void> {
-  const tab = useWorkbenchStore.getState().tabs.find(item => item.id === tabId)
-  if (tab?.kind !== "plugin")
-    return
-
-  const pluginId = tab.pluginId
-  const args = host.listInstances({ pluginId })
-    .find(item => item.instanceId === tabId)
-    ?.args
-
-  await closeTab(tabId)
-  if (useWorkbenchStore.getState().tabs.some(item => item.id === tabId))
-    return
-
-  try {
-    await host.start(pluginId, args)
-  }
-  catch (error) {
-    pushNotification("error", "重启标签失败", messageOf(error))
-  }
-}
-
-export async function closeTab(tabId: string): Promise<void> {
-  const tab = useWorkbenchStore.getState().tabs.find(item => item.id === tabId)
-  if (tab?.kind === "page") {
-    rememberClosed({ kind: "page", pageId: tab.pageId })
-    useWorkbenchStore.getState().removeTab(tabId)
-    return
-  }
-
-  const guard = guards.get(tabId)
-  if (guard !== undefined) {
-    const allowed = await Promise.resolve(guard()).catch(() => false)
-    if (!allowed)
-      return
-  }
-
-  if (tab?.kind === "plugin") {
-    const args = host.listInstances({ pluginId: tab.pluginId })
-      .find(item => item.instanceId === tabId)
-      ?.args
-    rememberClosed({ kind: "plugin", pluginId: tab.pluginId, args })
-  }
-
-  guards.delete(tabId)
-  try {
-    await host.stop(tabId)
-  }
-  catch {
-    useWorkbenchStore.getState().removeTab(tabId)
-    useWorkbenchStore.getState().removeInstance(tabId)
-  }
-}
-
 configureKeyboardActions({
   closeTab: (tabId) => {
-    void closeTab(tabId)
+    void tabs.closeTab(tabId)
   },
   toggleSidebar,
-  openSettings: () => openPage("settings"),
+  openSettings: () => tabs.openPage("settings"),
   reopenTab: () => {
-    void reopenClosedTab()
+    void tabs.reopenClosedTab()
   },
   reloadTab: (tabId) => {
-    void reloadTab(tabId)
+    void tabs.reloadTab(tabId)
   },
   toggleFullscreen: () => {
     void toggleFullscreenWindow()
@@ -801,3 +659,10 @@ configureKeyboardErrorHandler((accelerator, error) => {
 })
 
 export { confirmHost, notifHost, resolveAlert, settlePluginInstall, toastHost } from "./host/notifications"
+
+export const closeTab = (tabId: string): Promise<void> => tabs.closeTab(tabId)
+export const reopenClosedTab = (): Promise<void> => tabs.reopenClosedTab()
+export const reloadTab = (tabId: string): Promise<void> => tabs.reloadTab(tabId)
+export const openPage = (pageId: string): void => tabs.openPage(pageId)
+export const openPlugin = (pluginId: string): Promise<void> => tabs.openPlugin(pluginId)
+export const getPageView = (pageId: string) => tabs.getPageView(pageId)
