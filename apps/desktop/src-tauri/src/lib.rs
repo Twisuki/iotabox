@@ -162,6 +162,7 @@ pub fn run() {
             commands::host::host_open_path,
             commands::host::host_set_hotkey,
             commands::host::host_quit,
+            commands::host::host_restart,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -252,10 +252,13 @@ export function createContext(options: ContextOptions): Context {
         version: paths.version,
         identifier: paths.identifier,
         paths: {
+          root: paths.root,
           data: paths.data,
           plugins: paths.plugins,
           logs: paths.logs,
           temp: paths.temp,
+          agent: paths.agent,
+          workspace: paths.workspace,
         },
       }))),
     setEnabled: (id, enabled) => require("host:manage", "host.setEnabled")
@@ -264,6 +267,7 @@ export function createContext(options: ContextOptions): Context {
     openPath: kind => require("host:manage", "host.openPath")
       .then(() => options.bridge.host.paths()
         .then(paths => options.bridge.host.openPath(paths[kind]))),
+    restart: () => require("host:manage", "host.restart").then(() => options.bridge.host.restart()),
     settings: () => require("host:manage", "host.settings")
       .then(() => options.bridge.host.settings()),
     patchSettings: patch => require("host:manage", "host.patchSettings")

@@ -419,15 +419,20 @@ function PluginsPage({ plugins, onToggle, onOpenPath }: Readonly<{
   )
 }
 
-function AboutPage({ info, onOpenPath, onQuit }: Readonly<{
+function AboutPage({ info, onOpenPath, onRestart, onQuit }: Readonly<{
   info: HostInfo
   onOpenPath: (kind: HostPathKind) => void
+  onRestart: () => void
   onQuit: () => void
 }>): ReactNode {
   const rows: Array<{ key: HostPathKind, title: string, path: string }> = [
+    { key: "root", title: "根目录", path: info.paths.root },
     { key: "data", title: "数据目录", path: info.paths.data },
-    { key: "logs", title: "日志目录", path: info.paths.logs },
     { key: "plugins", title: "插件目录", path: info.paths.plugins },
+    { key: "logs", title: "日志目录", path: info.paths.logs },
+    { key: "temp", title: "临时目录", path: info.paths.temp },
+    { key: "agent", title: "Agent 目录", path: info.paths.agent },
+    { key: "workspace", title: "Agent 工作区", path: info.paths.workspace },
   ]
 
   return (
@@ -448,7 +453,8 @@ function AboutPage({ info, onOpenPath, onQuit }: Readonly<{
       </Panel>
 
       <Panel title="操作">
-        <Flex justify="end">
+        <Flex justify="end" gap={2}>
+          <Button onClick={onRestart}>重启工具箱</Button>
           <Button color="red" onClick={onQuit}>退出工具箱</Button>
         </Flex>
       </Panel>
@@ -542,6 +548,19 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
     void page.host.openPath(kind).catch((caught: unknown) => notifyError(page, "打开目录失败", caught))
   }
 
+  const restart = (): void => {
+    void page.alert({
+      level: "warn",
+      title: "重启工具箱",
+      body: "实例与 agent 会话都会中断, 重启后按快照恢复",
+      confirmText: "重启",
+      danger: true,
+    }).then((confirmed) => {
+      if (confirmed)
+        void page.host.restart()
+    })
+  }
+
   const quit = (): void => {
     void page.alert({
       level: "warn",
@@ -631,6 +650,7 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
                 <AboutPage
                   info={info}
                   onOpenPath={openPath}
+                  onRestart={restart}
                   onQuit={quit}
                 />
               )

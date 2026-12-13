@@ -370,14 +370,18 @@ const pageContext: PageContext = {
         version: paths.version,
         identifier: paths.identifier,
         paths: {
+          root: paths.root,
           data: paths.data,
           plugins: paths.plugins,
           logs: paths.logs,
           temp: paths.temp,
+          agent: paths.agent,
+          workspace: paths.workspace,
         },
       }
     },
-    openPath: kind => bridge.host.openPath(kind),
+    openPath: kind => bridge.host.paths().then(paths => bridge.host.openPath(paths[kind])),
+    restart: () => restartHost(),
     quit: () => quitHost(),
   },
 }
@@ -839,10 +843,19 @@ export function reportInstanceError(instanceId: string, error: unknown): void {
     })
 }
 
-export async function quitHost(): Promise<void> {
+async function flushBeforeExit(): Promise<void> {
   await flushSnapshot().catch((error: unknown) => {
     log.warn("flush snapshot failed", error)
   })
+}
+
+export async function restartHost(): Promise<void> {
+  await flushBeforeExit()
+  await bridge.host.restart()
+}
+
+export async function quitHost(): Promise<void> {
+  await flushBeforeExit()
   await bridge.host.quit()
 }
 

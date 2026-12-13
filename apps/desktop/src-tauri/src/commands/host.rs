@@ -14,6 +14,7 @@ pub struct PathsPayload {
     pub logs: String,
     pub temp: String,
     pub agent: String,
+    pub workspace: String,
     pub extension: String,
     pub version: String,
     pub identifier: String,
@@ -44,6 +45,7 @@ pub fn host_paths(app: AppHandle, state: State<'_, AppState>) -> PathsPayload {
         logs: state.logs.to_string_lossy().to_string(),
         temp: state.temp.to_string_lossy().to_string(),
         agent: state.agent.to_string_lossy().to_string(),
+        workspace: state.agent.join("workspace").to_string_lossy().to_string(),
         extension: crate::commands::agent::extension_path(&app),
         version: app.package_info().version.to_string(),
         identifier: app.config().identifier.clone(),
@@ -75,10 +77,19 @@ pub fn host_set_hotkey(accelerator: String) -> Result<(), AppError> {
 
 #[tauri::command]
 pub fn host_open_path(path: String) -> Result<(), AppError> {
+    if !std::path::Path::new(&path).is_absolute() {
+        return Err(AppError::Invalid(format!("路径必须是绝对路径: {path}")));
+    }
+
     open_with_default(&path)
 }
 
 #[tauri::command]
 pub fn host_quit(app: AppHandle) {
     app.exit(0);
+}
+
+#[tauri::command]
+pub fn host_restart(app: AppHandle) {
+    app.restart();
 }

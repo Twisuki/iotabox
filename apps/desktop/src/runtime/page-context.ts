@@ -10,6 +10,7 @@ export interface PageContext {
     setPluginEnabled: (id: string, enabled: boolean) => Promise<void>
     info: () => Promise<HostInfo>
     openPath: (kind: HostPathKind) => Promise<void>
+    restart: () => Promise<void>
     quit: () => Promise<void>
   }
 }

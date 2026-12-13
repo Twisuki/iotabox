@@ -502,12 +502,20 @@ export interface HostSettingsPatch {
   log?: Partial<HostSettings["log"]>
 }
 
-export type HostPathKind = "plugins" | "data" | "logs"
+export type HostPathKind = "root" | "data" | "plugins" | "logs" | "temp" | "agent" | "workspace"
 
 export interface HostInfo {
   version: string
   identifier: string
-  paths: { data: string, plugins: string, logs: string, temp: string }
+  paths: {
+    root: string
+    data: string
+    plugins: string
+    logs: string
+    temp: string
+    agent: string
+    workspace: string
+  }
 }
 
 export interface HostApi {
@@ -516,6 +524,7 @@ export interface HostApi {
   setEnabled: (id: string, enabled: boolean) => Promise<void>
   rescan: () => Promise<void>
   openPath: (kind: HostPathKind) => Promise<void>
+  restart: () => Promise<void>
   settings: () => Promise<HostSettings>
   patchSettings: (patch: HostSettingsPatch) => Promise<HostSettings>
   quit: () => Promise<void>
