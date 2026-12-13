@@ -468,6 +468,9 @@ export async function initRuntime(): Promise<void> {
     },
     setPluginEnabled,
     rescanPlugins,
+    removePlugin: async (pluginId) => {
+      await requireManager().remove(pluginId)
+    },
     storeGet: (pluginId, key) => storeBinding.get(`plugin:${pluginId}`, key),
     storeSet: (pluginId, key, value) => storeBinding.set(`plugin:${pluginId}`, key, value),
     confirm: (_title, body) => confirmHost({ title: "agent 请求执行操作", body }),

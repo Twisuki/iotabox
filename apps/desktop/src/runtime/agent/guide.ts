@@ -50,7 +50,8 @@ const BUILD_RULES = `构建:
   以下裸标识符保持 external, 不要写进 dependencies: react, react-dom, react/jsx-runtime, react-dom/client, @iotabox/types, @iotabox/ui, @iotabox/icons.
   CSS Module 的类名会被重命名成 <id>_<class>, 因此文件名必须是 <id>.module.css, 否则不同插件的样式会冲突.
   构建失败会返回 esbuild 的 stderr, 直接按提示修源码即可.
-  构建不安装也不弹窗, 可以反复跑直到通过; 安装是单独的一步, 会弹窗让用户确认清单与能力.`
+  构建不安装也不弹窗, 可以反复跑直到通过; 安装是单独的一步, 会弹窗让用户确认清单与能力.
+  每次构建都会先清空 <id>/dist 再写入, 不需要自己清理; 需要排查产物时直接读 dist 下的文件即可.`
 
 const LAUNCHER = `启动外部程序:
   工具 iotabox_launch 直接可用, 参数: command, args, cwd, env, name.

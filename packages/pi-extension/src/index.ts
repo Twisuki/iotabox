@@ -211,6 +211,20 @@ const SPECS: ToolSpec[] = [
     },
   },
   {
+    name: "iotabox_remove_plugin",
+    bridge: "plugins.remove",
+    label: "iotabox remove plugin",
+    description: "移除已安装的外部插件, 需要用户确认. 会终止该插件的全部实例并删除安装记录; 内置插件不可移除",
+    parameters: {
+      type: "object",
+      properties: {
+        plugin: { ...STRING, description: "插件 id" },
+      },
+      required: ["plugin"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "iotabox_rescan_plugins",
     bridge: "plugins.rescan",
     label: "iotabox rescan plugins",

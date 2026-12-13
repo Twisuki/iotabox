@@ -39,6 +39,7 @@ export interface AgentToolDeps {
   toast: (level: "info" | "success" | "warn" | "error", title: string, body?: string) => void
   setPluginEnabled: (pluginId: string, enabled: boolean) => Promise<void>
   rescanPlugins: () => Promise<void>
+  removePlugin: (pluginId: string) => Promise<void>
   storeGet: (pluginId: string, key: string) => unknown
   storeSet: (pluginId: string, key: string, value: unknown) => void
   confirm: (title: string, body: string) => Promise<boolean>
@@ -242,6 +243,15 @@ const TOOLS: Record<string, AgentTool> = {
       const enabled = args.enabled !== false
       await requireDeps().setPluginEnabled(pluginId, enabled)
       return `${enabled ? "已启用" : "已禁用"}插件 ${pluginId}`
+    },
+  },
+  "plugins.remove": {
+    capability: "host:manage",
+    approval: true,
+    run: async (_owner, args) => {
+      const pluginId = text(args.plugin, "plugin")
+      await requireDeps().removePlugin(pluginId)
+      return `已移除插件 ${pluginId}`
     },
   },
   "plugins.rescan": {
