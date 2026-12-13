@@ -219,7 +219,7 @@ const TOOLS: Record<string, AgentTool> = {
   },
   "plugin.build": {
     capability: "host:manage",
-    approval: true,
+    approval: false,
     run: async (_owner, args) => {
       const dir = text(args.dir, "dir")
       return await requireDeps().buildPlugin(dir)

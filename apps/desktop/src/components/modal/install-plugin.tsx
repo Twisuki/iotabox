@@ -3,19 +3,20 @@ import { Icon } from "@iotabox/icons"
 import { capabilityLabel, HIGH_RISK_CAPABILITIES } from "@iotabox/types"
 import { Button, Checkbox, cx, Dialog, Flex, IconButton, List, ListItem, Scroll, Text } from "@iotabox/ui"
 import { useState } from "react"
-import { usePluginImport } from "@/hooks/plugins"
-import styles from "./import-plugin.module.css"
+import { usePluginInstall } from "@/hooks/plugins"
+import styles from "./install-plugin.module.css"
 
 const PLACEHOLDER = "—"
 
-export function ImportPluginDialog(): ReactNode {
-  const { request, busy, pick, cancel, confirm } = usePluginImport()
+export function InstallPluginDialog(): ReactNode {
+  const { request, busy, pick, dismiss, accept } = usePluginInstall()
   const [copy, setCopy] = useState(false)
 
   if (request === null)
     return null
 
   const selected = request.phase === "confirm"
+  const installing = selected && request.variant === "install"
   const dir = selected
     ? request.dir
     : undefined
@@ -27,25 +28,26 @@ export function ImportPluginDialog(): ReactNode {
   return (
     <Dialog
       open
-      title="导入插件"
+      title={installing
+        ? "安装插件"
+        : "导入插件"}
       width={440}
       overlayClose={false}
       onClose={busy
         ? undefined
-        : cancel}
+        : dismiss}
       footer={(
         <>
-          <Button onClick={cancel} disabled={busy}>取消</Button>
+          <Button onClick={dismiss} disabled={busy}>取消</Button>
           <Button
             color="primary"
             disabled={!selected}
             loading={busy}
-            onClick={() => {
-              if (selected)
-                void confirm(copy ? "copied" : "linked")
-            }}
+            onClick={() => void accept(copy)}
           >
-            导入
+            {installing
+              ? "安装"
+              : "导入"}
           </Button>
         </>
       )}
@@ -56,11 +58,13 @@ export function ImportPluginDialog(): ReactNode {
             className={styles.compactItem}
             title="目录"
             description={dir ?? PLACEHOLDER}
-            actions={(
-              <IconButton label="选择插件目录" size="sm" onClick={() => void pick()} disabled={busy}>
-                <Icon name="action.upload" />
-              </IconButton>
-            )}
+            actions={installing
+              ? undefined
+              : (
+                  <IconButton label="选择插件目录" size="sm" onClick={() => void pick()} disabled={busy}>
+                    <Icon name="action.upload" />
+                  </IconButton>
+                )}
           />
           <ListItem className={styles.compactItem} title="名称" description={manifest?.name ?? PLACEHOLDER} />
           <ListItem className={styles.compactItem} title="标识" description={manifest?.id ?? PLACEHOLDER} />
@@ -91,11 +95,15 @@ export function ImportPluginDialog(): ReactNode {
               </Flex>
             )}
 
-        <Checkbox
-          checked={copy}
-          onChange={setCopy}
-          label="复制到插件目录"
-        />
+        {installing
+          ? null
+          : (
+              <Checkbox
+                checked={copy}
+                onChange={setCopy}
+                label="复制到插件目录"
+              />
+            )}
       </Flex>
     </Dialog>
   )

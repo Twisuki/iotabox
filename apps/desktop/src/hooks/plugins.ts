@@ -1,7 +1,6 @@
 import type { PluginInfo } from "@iotabox/types"
-import type { PluginInstallMode } from "@/runtime/plugins"
 import { useCallback, useState } from "react"
-import { confirmHost, inspectPlugin, installPlugin, notifHost, pickPluginFolder, removePlugin, toastHost, updatePlugin } from "@/runtime/host"
+import { confirmHost, inspectPlugin, installPlugin, notifHost, pickPluginFolder, removePlugin, settlePluginInstall, toastHost, updatePlugin } from "@/runtime/host"
 import { useWorkbenchStore } from "@/stores/workbench"
 
 function messageOf(error: unknown): string {
@@ -10,9 +9,9 @@ function messageOf(error: unknown): string {
     : String(error)
 }
 
-export function usePluginImport() {
-  const request = useWorkbenchStore(state => state.importRequest)
-  const setRequest = useWorkbenchStore(state => state.setImportRequest)
+export function usePluginInstall() {
+  const request = useWorkbenchStore(state => state.installRequest)
+  const setRequest = useWorkbenchStore(state => state.setInstallRequest)
   const [busy, setBusy] = useState(false)
 
   const start = useCallback((): void => {
@@ -26,24 +25,39 @@ export function usePluginImport() {
 
     try {
       const manifest = await inspectPlugin(dir)
-      setRequest({ phase: "confirm", dir, manifest })
+      setRequest({
+        phase: "confirm",
+        variant: "import",
+        dir,
+        manifest,
+      })
     }
     catch (error) {
       notifHost("error", "无法导入插件", messageOf(error))
     }
   }, [setRequest])
 
-  const cancel = useCallback((): void => {
-    setRequest(null)
-  }, [setRequest])
+  const dismiss = useCallback((): void => {
+    if (request?.phase === "confirm" && request.variant === "install") {
+      settlePluginInstall(request.id, false)
+      return
+    }
 
-  const confirm = useCallback(async (mode: PluginInstallMode): Promise<void> => {
+    setRequest(null)
+  }, [request, setRequest])
+
+  const accept = useCallback(async (copy: boolean): Promise<void> => {
     if (request === null || request.phase !== "confirm")
       return
 
+    if (request.variant === "install") {
+      settlePluginInstall(request.id, true)
+      return
+    }
+
     setBusy(true)
     try {
-      await installPlugin(`dir:${request.dir}`, mode)
+      await installPlugin(`dir:${request.dir}`, copy ? "copied" : "linked")
       setRequest(null)
       toastHost("success", `已导入 ${request.manifest.name}`)
     }
@@ -60,8 +74,8 @@ export function usePluginImport() {
     busy,
     start,
     pick,
-    cancel,
-    confirm,
+    dismiss,
+    accept,
   }
 }
 

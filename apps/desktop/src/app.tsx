@@ -7,7 +7,7 @@ import { ErrorBoundary } from "@/components/error-boundary"
 import { TabBar } from "@/components/layout/tab-bar"
 import { TopBar } from "@/components/layout/top-bar"
 import { AlertDialog } from "@/components/modal/alert-dialog"
-import { ImportPluginDialog } from "@/components/modal/import-plugin"
+import { InstallPluginDialog } from "@/components/modal/install-plugin"
 import { PeekHost } from "@/components/notice/peek-host"
 import { ToastHost } from "@/components/notice/toast-host"
 import { useWorkbench } from "@/hooks/workbench"
@@ -92,7 +92,7 @@ export function App(): ReactNode {
       <PeekHost />
       <ToastHost />
       <AlertDialog />
-      <ImportPluginDialog />
+      <InstallPluginDialog />
     </div>
   )
 }

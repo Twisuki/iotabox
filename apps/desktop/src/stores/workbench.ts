@@ -75,17 +75,29 @@ export interface AlertView {
   danger: boolean
 }
 
-export interface ImportPickRequest {
+export interface InstallPickRequest {
   phase: "picking"
 }
 
 export interface ImportConfirmRequest {
   phase: "confirm"
+  variant: "import"
   dir: string
   manifest: PluginManifest
 }
 
-export type ImportRequest = ImportPickRequest | ImportConfirmRequest
+export interface AgentInstallConfirmRequest {
+  phase: "confirm"
+  variant: "install"
+  /** 安装请求 id, 用于把弹窗结果回传给发起方 */
+  id: string
+  dir: string
+  manifest: PluginManifest
+}
+
+export type InstallConfirmRequest = ImportConfirmRequest | AgentInstallConfirmRequest
+
+export type InstallRequest = InstallPickRequest | InstallConfirmRequest
 
 interface WorkbenchStore {
   tabs: TabView[]
@@ -93,7 +105,7 @@ interface WorkbenchStore {
   sidebarCollapsed: boolean
   instances: InstanceView[]
   plugins: PluginInfo[]
-  importRequest: ImportRequest | null
+  installRequest: InstallRequest | null
   notifications: NotificationView[]
   tasks: TaskView[]
   unread: number
@@ -109,7 +121,7 @@ interface WorkbenchStore {
   upsertInstance: (view: InstanceView) => void
   removeInstance: (instanceId: string) => void
   setPlugins: (plugins: PluginInfo[]) => void
-  setImportRequest: (request: ImportRequest | null) => void
+  setInstallRequest: (request: InstallRequest | null) => void
   upsertTask: (view: TaskView) => void
   patchTask: (id: string, patch: Partial<Pick<TaskView, "detail" | "phase" | "progress" | "title">>) => void
   removeTask: (id: string) => void
@@ -130,7 +142,7 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
   sidebarCollapsed: false,
   instances: [],
   plugins: [],
-  importRequest: null,
+  installRequest: null,
   notifications: [],
   tasks: [],
   unread: 0,
@@ -185,7 +197,7 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
 
   setPlugins: plugins => set({ plugins }),
 
-  setImportRequest: importRequest => set({ importRequest }),
+  setInstallRequest: installRequest => set({ installRequest }),
 
   upsertTask: view => set((state) => {
     const exists = state.tasks.some(item => item.id === view.id)

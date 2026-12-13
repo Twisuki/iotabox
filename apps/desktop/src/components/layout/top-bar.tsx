@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
 import { cx, IconButton, Text } from "@iotabox/ui"
 import logo from "@/assets/logo.png"
-import { usePluginImport } from "@/hooks/plugins"
+import { usePluginInstall } from "@/hooks/plugins"
 import { useWorkbench } from "@/hooks/workbench"
 import { openPage } from "@/runtime/host"
 import { NotificationCenter } from "./notification-center"
@@ -13,7 +13,7 @@ import { WindowControls } from "./window-controls"
 
 export function TopBar({ className }: Readonly<{ className?: string }>): ReactNode {
   const { sidebarCollapsed, toggleSidebar } = useWorkbench()
-  const { start: startImport } = usePluginImport()
+  const { start: startInstall } = usePluginInstall()
 
   return (
     <header className={cx(styles.bar, className)} data-tauri-drag-region="">
@@ -46,7 +46,7 @@ export function TopBar({ className }: Readonly<{ className?: string }>): ReactNo
             <Icon name="plugin.settings" />
           </IconButton>
           <PluginCenter />
-          <IconButton label="导入插件" onClick={() => void startImport()}>
+          <IconButton label="导入插件" onClick={() => void startInstall()}>
             <Icon name="action.plus" />
           </IconButton>
         </div>

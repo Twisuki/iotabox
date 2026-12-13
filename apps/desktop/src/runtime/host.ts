@@ -54,6 +54,7 @@ interface ClosedTab {
 
 const CLOSED_TAB_LIMIT = 10
 const pendingAlerts = new Map<string, (value: boolean) => void>()
+const pendingInstalls = new Map<string, (value: boolean) => void>()
 const persistTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 const PERSIST_DELAY_MS = 300
@@ -497,7 +498,10 @@ export async function initRuntime(): Promise<void> {
         throw new Error("插件管理器未就绪")
 
       const dist = `${hostPaths.root}/agent/workspace/${dir}/dist`
-      const manifest = JSON.parse(await bridge.fs.readText(`${dist}/manifest.json`)) as { id?: string }
+      const manifest = await inspectPlugin(dist)
+      if (!await confirmPluginInstall({ dir: dist, manifest }))
+        throw new Error("用户取消了安装")
+
       const plugins = await pluginManager.install({ source: `dir:${dist}`, mode: "copied" })
       const installed = plugins.filter(item => item.loaded && item.id === manifest.id)
       if (installed.length === 0) {
@@ -720,6 +724,32 @@ export async function inspectPlugin(dir: string): Promise<PluginManifest> {
 
 export function installPlugin(source: string, mode: PluginInstallMode): Promise<PluginInfo[]> {
   return requireManager().install({ source, mode })
+}
+
+/** 回传 agent 安装弹窗的结果 */
+export function settlePluginInstall(id: string, accepted: boolean): void {
+  const resolve = pendingInstalls.get(id)
+  if (resolve === undefined)
+    return
+
+  pendingInstalls.delete(id)
+  useWorkbenchStore.getState().setInstallRequest(null)
+  resolve(accepted)
+}
+
+/** 用与导入相同的弹窗请求用户确认安装, 附上清单与申请的能力 */
+export function confirmPluginInstall(input: { dir: string, manifest: PluginManifest }): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    const id = nextId("install")
+    pendingInstalls.set(id, resolve)
+    useWorkbenchStore.getState().setInstallRequest({
+      phase: "confirm",
+      variant: "install",
+      id,
+      dir: input.dir,
+      manifest: input.manifest,
+    })
+  })
 }
 
 export function updatePlugin(pluginId: string): Promise<PluginInfo[]> {
