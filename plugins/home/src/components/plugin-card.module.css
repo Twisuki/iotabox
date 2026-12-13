@@ -1,38 +1,3 @@
-.group {
-  min-width: 0;
-}
-
-.groupHeader {
-  min-height: var(--iotabox-control-height-md);
-}
-
-.groupActions {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--iotabox-space-1);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--iotabox-duration-fast) var(--iotabox-ease);
-}
-
-.group:hover .groupActions,
-.group:focus-within .groupActions {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.groupActionsVisible {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: var(--iotabox-space-3);
-}
-
 .card {
   position: relative;
   display: flex;
