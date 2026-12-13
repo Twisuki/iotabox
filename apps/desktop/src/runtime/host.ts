@@ -1,7 +1,6 @@
 import type { ContextBindings } from "@iotabox/context"
 import type { RegistryEntry } from "@iotabox/core"
 import type { Context, HostSettings, PluginModule } from "@iotabox/types"
-import type { PageContext } from "./page-context"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
 import {
@@ -11,12 +10,12 @@ import {
 } from "@iotabox/types"
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
-import { loadCredentials, openAgentDir, probeActiveProviders, removeCredential, saveCredential } from "./agent/credentials"
 import { focusSession, listAgentSessions, releaseOwnerSessions, runAgentSession, startAgentSession } from "./agent/manager"
 import { configureAgentTools, installAgentToolBridge } from "./agent/tools"
 import { builtinPlugins } from "./builtin"
 import { createAgentTools, releaseAgentTasks } from "./host/agent-tools"
-import { confirmHost, notifHost, notifications, pushNotification } from "./host/notifications"
+import { notifications, pushNotification } from "./host/notifications"
+import { createPageContext } from "./host/page-context"
 import { bindPluginManager, currentManager, inspectPlugin, rescanPlugins, setPluginEnabled as setPluginEnabledOn } from "./host/plugin-admin"
 import { bridge, getHostVersion, hostPaths, setHostVersion } from "./host/state"
 import { loadStore, storeBinding } from "./host/store"
@@ -24,7 +23,7 @@ import { createTabs, tabGuards } from "./host/tabs"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
 import { createPluginManager } from "./plugins"
-import { applySettings, loadSettings, toggleSidebar, updateSettings } from "./settings"
+import { applySettings, loadSettings, toggleSidebar } from "./settings"
 import { flushSnapshot, initSnapshot, installSnapshot, restoreSnapshot, scheduleSnapshot } from "./snapshot"
 import { createTask, releaseTasks } from "./tasks"
 import { toggleFullscreenWindow } from "./window"
@@ -127,53 +126,11 @@ host.subscribe((event) => {
   releaseAgentTasks(info.instanceId)
 })
 
-const pageContext: PageContext = {
-  notify: opts => notifHost(opts.level ?? "info", opts.title, opts.body),
-  alert: opts => confirmHost({
-    title: opts.title,
-    body: opts.body,
-    confirmText: opts.confirmText,
-    cancelText: opts.cancelText,
-    danger: opts.danger,
-  }),
-  host: {
-    settings: loadSettings,
-    patchSettings: updateSettings,
-    plugins: async () => host.listPlugins().map(entry => ({
-      ...entry.manifest,
-      source: entry.source,
-      enabled: entry.enabled,
-      loaded: true,
-    })),
-    setPluginEnabled: (pluginId, enabled) => setPluginEnabledOn(host, pluginId, enabled),
-    info: async () => {
-      const paths = await bridge.host.paths()
-      return {
-        version: paths.version,
-        identifier: paths.identifier,
-        paths: {
-          root: paths.root,
-          data: paths.data,
-          plugins: paths.plugins,
-          logs: paths.logs,
-          temp: paths.temp,
-          agent: paths.agent,
-          workspace: paths.workspace,
-        },
-      }
-    },
-    openPath: kind => bridge.host.paths().then(paths => bridge.host.openPath(paths[kind])),
-    restart: () => restartHost(),
-    quit: () => quitHost(),
-  },
-  credentials: {
-    load: () => loadCredentials(),
-    save: (provider, key) => saveCredential(provider, key),
-    remove: provider => removeCredential(provider),
-    probe: () => probeActiveProviders(),
-    open: () => openAgentDir(),
-  },
-}
+const pageContext = createPageContext({
+  host,
+  restart: restartHost,
+  quit: quitHost,
+})
 
 const tabs = createTabs({
   start: (pluginId, args) => host.start(pluginId, args),
