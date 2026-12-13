@@ -1,11 +1,9 @@
 import type { ContextBindings } from "@iotabox/context"
 import type { RegistryEntry } from "@iotabox/core"
-import type { Context, HostSettings, PluginInfo, PluginManifest, PluginModule } from "@iotabox/types"
+import type { Context, HostSettings, PluginModule } from "@iotabox/types"
 import type { PageContext } from "./page-context"
-import type { PluginInstallMode } from "./plugins"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
-import { auditManifest, checkHostApi, parseManifest } from "@iotabox/plugin"
 import {
 
   ContextError,
@@ -19,6 +17,7 @@ import { configureAgentTools, installAgentToolBridge } from "./agent/tools"
 import { builtinPlugins } from "./builtin"
 import { createAgentTools, releaseAgentTasks } from "./host/agent-tools"
 import { confirmHost, notifHost, notifications, pushNotification } from "./host/notifications"
+import { bindPluginManager, currentManager, inspectPlugin, rescanPlugins, setPluginEnabled as setPluginEnabledOn } from "./host/plugin-admin"
 import { bridge, getHostVersion, hostPaths, setHostVersion } from "./host/state"
 import { loadStore, storeBinding } from "./host/store"
 import { createTabs, tabGuards } from "./host/tabs"
@@ -31,7 +30,6 @@ import { createTask, releaseTasks } from "./tasks"
 import { toggleFullscreenWindow } from "./window"
 
 let globalErrorsWatched = false
-let pluginManager: ReturnType<typeof createPluginManager> | null = null
 
 const loader = createPluginLoader({ bridge })
 
@@ -147,7 +145,7 @@ const pageContext: PageContext = {
       enabled: entry.enabled,
       loaded: true,
     })),
-    setPluginEnabled,
+    setPluginEnabled: (pluginId, enabled) => setPluginEnabledOn(host, pluginId, enabled),
     info: async () => {
       const paths = await bridge.host.paths()
       return {
@@ -200,7 +198,7 @@ function createBindings(instanceId: string, controller: AbortController): Contex
       create: options => createTask(instanceId, options),
     },
     host: {
-      setEnabled: setPluginEnabled,
+      setEnabled: (pluginId, enabled) => setPluginEnabledOn(host, pluginId, enabled),
       rescan: rescanPlugins,
     },
     tab: {
@@ -261,10 +259,10 @@ export async function initRuntime(): Promise<void> {
     host,
     tabOf: tabs.tabOf,
     closeTab: id => tabs.closeTab(id),
-    setPluginEnabled,
+    setPluginEnabled: (pluginId, enabled) => setPluginEnabledOn(host, pluginId, enabled),
     rescanPlugins,
     inspectPlugin,
-    manager: () => pluginManager,
+    manager: currentManager,
     storeBinding,
   }))
 
@@ -301,7 +299,7 @@ export async function initRuntime(): Promise<void> {
       useWorkbenchStore.getState().setPlugins(plugins)
     },
   })
-  pluginManager = manager
+  bindPluginManager(manager)
 
   let settings: HostSettings | null = null
   try {
@@ -379,75 +377,6 @@ export async function initRuntime(): Promise<void> {
   }
 }
 
-async function setPluginEnabled(pluginId: string, enabled: boolean): Promise<void> {
-  const entry = host.getPlugin(pluginId)
-  if (entry === undefined)
-    throw new ContextError("ENOENT", `plugin ${pluginId} is not registered`)
-
-  if (!enabled) {
-    for (const info of host.listInstances({ pluginId }))
-      await host.stop(info.instanceId, true).catch(() => undefined)
-  }
-
-  const current = await bridge.host.settings()
-  const disabled = new Set(current.plugins.disabled)
-  if (enabled)
-    disabled.delete(pluginId)
-  else
-    disabled.add(pluginId)
-
-  const autostart = enabled
-    ? current.startup.autostart
-    : current.startup.autostart.filter(id => id !== pluginId)
-
-  const settings = await bridge.host.patchSettings({
-    plugins: {
-      disabled: [...disabled],
-    },
-    startup: { autostart },
-  })
-
-  host.setPluginEnabled(pluginId, enabled)
-  applySettings(settings)
-  await pluginManager?.rescan()
-}
-
-function requireManager(): ReturnType<typeof createPluginManager> {
-  if (pluginManager === null)
-    throw new ContextError("EUNAVAILABLE", "plugin manager is not ready")
-  return pluginManager
-}
-
-export async function rescanPlugins(): Promise<void> {
-  await requireManager().rescan()
-}
-
-export function pickPluginFolder(): Promise<string | null> {
-  return bridge.dialog.pickFolder("选择插件目录")
-}
-
-export async function inspectPlugin(dir: string): Promise<PluginManifest> {
-  const raw = await bridge.fs.readText(`${dir}/manifest.json`)
-  const manifest = parseManifest(JSON.parse(raw))
-  const audit = auditManifest(manifest, "external")
-  if (audit.errors.length > 0)
-    throw new ContextError("EINVAL", audit.errors.join("; "))
-  checkHostApi(manifest, getHostVersion())
-  return manifest
-}
-
-export function installPlugin(source: string, mode: PluginInstallMode): Promise<PluginInfo[]> {
-  return requireManager().install({ source, mode })
-}
-
-export function updatePlugin(pluginId: string): Promise<PluginInfo[]> {
-  return requireManager().update(pluginId)
-}
-
-export function removePlugin(pluginId: string): Promise<PluginInfo[]> {
-  return requireManager().remove(pluginId)
-}
-
 export function getInstance(instanceId: string): { ctx: Context, component?: PluginModule["default"] } | undefined {
   const ctx = host.getContext(instanceId)
   const module = host.getModule(instanceId)
@@ -509,6 +438,7 @@ configureKeyboardErrorHandler((accelerator, error) => {
 })
 
 export { confirmHost, notifHost, resolveAlert, settlePluginInstall, toastHost } from "./host/notifications"
+export { inspectPlugin, installPlugin, pickPluginFolder, removePlugin, rescanPlugins, updatePlugin } from "./host/plugin-admin"
 
 export const closeTab = (tabId: string): Promise<void> => tabs.closeTab(tabId)
 export const reopenClosedTab = (): Promise<void> => tabs.reopenClosedTab()
