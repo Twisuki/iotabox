@@ -186,13 +186,14 @@ function CopyButton({ text }: Readonly<{ text: string }>): ReactNode {
   )
 }
 
-function MessageActions({ role, text, userIndex, pending, onRegenerate, onEdit }: Readonly<{
+function MessageActions({ role, text, userIndex, pending, onRegenerate, onEdit, onFork }: Readonly<{
   role: "user" | "assistant"
   text: string
   userIndex: number
   pending: boolean
   onRegenerate: (userIndex: number) => void
   onEdit: (userIndex: number, text: string) => void
+  onFork: (userIndex: number) => void
 }>): ReactNode {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(text)
@@ -232,6 +233,14 @@ function MessageActions({ role, text, userIndex, pending, onRegenerate, onEdit }
         >
           <Icon name="action.pencil" />
         </IconButton>
+        <IconButton
+          size="sm"
+          label="从这里分叉"
+          disabled={blocked}
+          onClick={() => onFork(userIndex)}
+        >
+          <Icon name="plugin.git-branch" />
+        </IconButton>
       </div>
     )
   }
@@ -261,10 +270,11 @@ function MessageActions({ role, text, userIndex, pending, onRegenerate, onEdit }
   )
 }
 
-export function TranscriptView({ items, onRegenerate, onEdit }: Readonly<{
+export function TranscriptView({ items, onRegenerate, onEdit, onFork }: Readonly<{
   items: ChatItem[]
   onRegenerate: (userIndex: number) => void
   onEdit: (userIndex: number, text: string) => void
+  onFork: (userIndex: number) => void
 }>): ReactNode {
   const endRef = useRef<HTMLDivElement>(null)
   const pending = items.some(item => item.kind === "message" && item.pending)
@@ -303,6 +313,7 @@ export function TranscriptView({ items, onRegenerate, onEdit }: Readonly<{
                       pending={pending}
                       onRegenerate={onRegenerate}
                       onEdit={onEdit}
+                      onFork={onFork}
                     />
                   </>
                 )
@@ -326,6 +337,7 @@ export function TranscriptView({ items, onRegenerate, onEdit }: Readonly<{
                       pending={pending}
                       onRegenerate={onRegenerate}
                       onEdit={onEdit}
+                      onFork={onFork}
                     />
                   </>
                 )}

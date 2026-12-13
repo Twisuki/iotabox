@@ -7,6 +7,7 @@ import {
   deleteSession,
   editUserMessage,
   exportSession,
+  forkSession,
   initializeAgent,
   interruptSession,
   openSession,
@@ -97,6 +98,10 @@ export function useAgent() {
     void editUserMessage(userIndex, text).catch(() => undefined)
   }, [])
 
+  const fork = useCallback((userIndex: number) => {
+    void forkSession(userIndex).catch(() => undefined)
+  }, [])
+
   const clone = useCallback((id: string) => {
     void cloneSession(id).catch(() => undefined)
   }, [])
@@ -143,6 +148,7 @@ export function useAgent() {
     chooseThinking,
     regenerate,
     editUser,
+    fork,
     clone,
     exportHtml,
     takeover,

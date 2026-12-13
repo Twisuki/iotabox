@@ -1,15 +1,34 @@
 import type { KeyboardEvent, ReactNode } from "react"
 import type { AgentCommand } from "@/runtime/agent/protocol"
 import { Icon } from "@iotabox/icons"
-import { cx, IconButton, Scroll } from "@iotabox/ui"
+import { cx, IconButton, Progress, Scroll } from "@iotabox/ui"
 import { useState } from "react"
 import styles from "./agent.module.css"
 
 const PALETTE_HEIGHT = 200
 
-export function Composer({ busy, commands, onSend, onStop }: Readonly<{
+export interface ComposerUsage {
+  /** 上下文占用百分比, 0 到 100 */
+  percent: number
+  /** 当前上下文 token 数 */
+  tokens: number
+  /** 模型上下文窗口 */
+  contextWindow: number
+  /** 会话累计花费, 美元 */
+  cost: number
+}
+
+function formatTokens(value: number): string {
+  return value >= 1000
+    ? `${Math.round(value / 1000)}k`
+    : String(value)
+}
+
+export function Composer({ busy, commands, usage, model, onSend, onStop }: Readonly<{
   busy: boolean
   commands: AgentCommand[]
+  usage: ComposerUsage | null
+  model: string | null
   onSend: (text: string) => void
   onStop: () => void
 }>): ReactNode {
@@ -99,6 +118,37 @@ export function Composer({ busy, commands, onSend, onStop }: Readonly<{
           onChange={event => setText(event.target.value)}
         />
         <div className={styles.inputFooter}>
+          <div className={styles.composerStatus}>
+            {usage === null
+              ? null
+              : (
+                  <>
+                    <span className={styles.statusChip}>{`$${usage.cost.toFixed(2)}`}</span>
+                    <span className={styles.statusSeparator} aria-hidden="true">|</span>
+                    <span className={styles.contextGauge}>
+                      <Progress
+                        value={usage.percent / 100}
+                        className={cx(
+                          styles.contextBar,
+                          usage.percent >= 90 && styles.contextBarDanger,
+                          usage.percent >= 80 && usage.percent < 90 && styles.contextBarWarn,
+                        )}
+                      />
+                      <span className={styles.statusChip}>{`${formatTokens(usage.tokens)} / ${formatTokens(usage.contextWindow)}`}</span>
+                      <span className={styles.statusChip}>{`${usage.percent}%`}</span>
+                    </span>
+                  </>
+                )}
+            {model === null
+              ? null
+              : (
+                  <>
+                    <span className={styles.statusSeparator} aria-hidden="true">|</span>
+                    <span className={cx(styles.statusChip, styles.statusModel)}>{model}</span>
+                  </>
+                )}
+          </div>
+
           {busy
             ? (
                 <IconButton

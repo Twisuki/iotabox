@@ -1,18 +1,25 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { Box, Button, Empty, Field, Flex, IconButton, Input, Popover, Select, Spinner, Text } from "@iotabox/ui"
-import { useState } from "react"
+import { Button, Empty, Flex, IconButton, Spinner, Text } from "@iotabox/ui"
 import styles from "@/components/agent/agent.module.css"
 import { Composer } from "@/components/agent/composer"
 import { SessionList } from "@/components/agent/session-list"
+import { SessionMenu } from "@/components/agent/session-menu"
 import { TranscriptView } from "@/components/agent/transcript"
 import { UiRequestDialog } from "@/components/agent/ui-request"
 import { useAgent } from "@/hooks/agent"
 
+/** 预览数据, 接线时换成 get_session_stats 与队列状态 */
+const PREVIEW_USAGE = {
+  percent: 32,
+  tokens: 64000,
+  contextWindow: 200000,
+  cost: 0.03,
+}
+
 export function AgentPage(): ReactNode {
   const agent = useAgent()
-  const [editing, setEditing] = useState(false)
-  const [titleDraft, setTitleDraft] = useState("")
+  const activeId = agent.active?.id ?? null
 
   const models = agent.runtime?.models ?? []
   const levels = agent.runtime?.levels ?? []
@@ -71,74 +78,25 @@ export function AgentPage(): ReactNode {
               : <span className={styles.chatPath}>{agent.active.cwd}</span>}
           </div>
 
-          {agent.active === null
+          {activeId === null
             ? null
             : (
                 <Flex gap={1} align="center">
-                  <Popover
-                    open={editing}
-                    onOpenChange={(open) => {
-                      setEditing(open)
-                      if (open) {
-                        setTitleDraft(agent.active?.title ?? "")
-                        void agent.reload()
-                      }
-                    }}
-                    trigger={(
-                      <IconButton label="会话设置">
-                        <Icon name="action.dots" />
-                      </IconButton>
-                    )}
-                    width={300}
-                  >
-                    <div className={styles.editor}>
-                      <Field label="名称">
-                        <Flex gap={2} align="center">
-                          <Box grow>
-                            <Input
-                              value={titleDraft}
-                              placeholder="会话名称"
-                              onChange={setTitleDraft}
-                              onKeyDown={(key) => {
-                                if (key === "Enter")
-                                  agent.rename(titleDraft)
-                              }}
-                            />
-                          </Box>
-                          <IconButton label="保存名称" onClick={() => agent.rename(titleDraft)}>
-                            <Icon name="action.check" />
-                          </IconButton>
-                        </Flex>
-                      </Field>
-
-                      <Field label="模型">
-                        <Flex gap={2} align="center">
-                          <Box grow>
-                            <Select
-                              value={agent.active.model ?? ""}
-                              options={modelOptions}
-                              placeholder="选择模型"
-                              onChange={agent.chooseModel}
-                            />
-                          </Box>
-                          <IconButton label="刷新模型列表" onClick={() => void agent.reload()}>
-                            <Icon name="nav.refresh" />
-                          </IconButton>
-                        </Flex>
-                      </Field>
-                      {levels.length <= 1
-                        ? null
-                        : (
-                            <Field label="思考强度">
-                              <Select
-                                value={agent.runtime?.thinking ?? "off"}
-                                options={levels.map(level => ({ value: level, label: level }))}
-                                onChange={agent.chooseThinking}
-                              />
-                            </Field>
-                          )}
-                    </div>
-                  </Popover>
+                  <SessionMenu
+                    title={agent.active?.title ?? ""}
+                    model={agent.active?.model ?? null}
+                    modelOptions={modelOptions}
+                    thinking={agent.runtime?.thinking ?? "off"}
+                    levels={levels}
+                    busy={agent.busy}
+                    onRename={agent.rename}
+                    onModel={agent.chooseModel}
+                    onThinking={agent.chooseThinking}
+                    onRefresh={() => void agent.reload()}
+                    onToggleAutoCompaction={() => undefined}
+                    onToggleAutoRetry={() => undefined}
+                    onCompact={() => undefined}
+                  />
                   {agent.busy
                     ? (
                         <IconButton label="中断" onClick={agent.interrupt}>
@@ -162,10 +120,13 @@ export function AgentPage(): ReactNode {
                   items={agent.messages}
                   onRegenerate={agent.regenerate}
                   onEdit={agent.editUser}
+                  onFork={agent.fork}
                 />
                 <Composer
                   busy={agent.busy}
                   commands={agent.runtime?.commands ?? []}
+                  usage={PREVIEW_USAGE}
+                  model={agent.active?.model ?? null}
                   onSend={agent.send}
                   onStop={agent.interrupt}
                 />
