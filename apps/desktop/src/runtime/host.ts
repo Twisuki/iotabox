@@ -1,10 +1,9 @@
-import type { ContextBindings, StoreBinding } from "@iotabox/context"
+import type { ContextBindings } from "@iotabox/context"
 import type { RegistryEntry } from "@iotabox/core"
-import type { AlertOptions, Context, HostSettings, NotificationLevel, NotifyHandle, NotifyOptions, PluginInfo, PluginManifest, PluginModule, ToastHandle, ToastOptions } from "@iotabox/types"
+import type { Context, HostSettings, PluginInfo, PluginManifest, PluginModule } from "@iotabox/types"
 import type { PageContext } from "./page-context"
 import type { BuiltinPage } from "./pages"
 import type { PluginInstallMode } from "./plugins"
-import { createBridge } from "@iotabox/bridge"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
 import { auditManifest, checkHostApi, parseManifest } from "@iotabox/plugin"
@@ -21,6 +20,9 @@ import { focusSession, listAgentSessions, releaseOwnerSessions, runAgentSession,
 import { createPluginFiles } from "./agent/template"
 import { configureAgentTools, installAgentToolBridge } from "./agent/tools"
 import { builtinPlugins } from "./builtin"
+import { confirmHost, confirmPluginInstall, notifHost, notifications, pushNotification } from "./host/notifications"
+import { bridge, getHostVersion, hostPaths, messageOf, nextId, setHostVersion } from "./host/state"
+import { loadStore, storeBinding } from "./host/store"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
 import { pageOf } from "./pages"
@@ -30,17 +32,6 @@ import { flushSnapshot, initSnapshot, installSnapshot, restoreSnapshot, schedule
 import { createTask, releaseTasks } from "./tasks"
 import { toggleFullscreenWindow } from "./window"
 
-const bridge = createBridge()
-
-const hostPaths = {
-  root: "",
-  data: "",
-  plugins: "",
-  logs: "",
-  temp: "",
-}
-const storeData = new Map<string, Map<string, unknown>>()
-const storeWatchers = new Map<string, Set<(value: unknown) => void>>()
 const guards = new Map<string, () => boolean | Promise<boolean>>()
 let agentTaskSequence = 0
 const agentTasks = new Map<string, { handle: ReturnType<typeof createTask>, instanceId: string }>()
@@ -54,154 +45,9 @@ interface ClosedTab {
 }
 
 const CLOSED_TAB_LIMIT = 10
-const pendingAlerts = new Map<string, (value: boolean) => void>()
-const pendingInstalls = new Map<string, (value: boolean) => void>()
-const persistTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
-const PERSIST_DELAY_MS = 300
-const PEEK_DURATION = 6000
-
-let sequence = 0
-let hostVersion = "0.0.0"
 let globalErrorsWatched = false
 let pluginManager: ReturnType<typeof createPluginManager> | null = null
-
-function messageOf(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : String(error)
-}
-
-function nextId(prefix: string): string {
-  sequence += 1
-  return `${prefix}-${sequence}`
-}
-
-function scopeData(scope: string): Map<string, unknown> {
-  const existing = storeData.get(scope)
-  if (existing !== undefined)
-    return existing
-
-  const created = new Map<string, unknown>()
-  storeData.set(scope, created)
-  return created
-}
-
-function watchKey(scope: string, key: string): string {
-  return `${scope}:${key}`
-}
-
-function persistScope(scope: string): void {
-  if (scope.includes("#") || hostPaths.data === "")
-    return
-
-  const existing = persistTimers.get(scope)
-  if (existing !== undefined)
-    clearTimeout(existing)
-
-  persistTimers.set(scope, setTimeout(() => {
-    persistTimers.delete(scope)
-    const value = Object.fromEntries(scopeData(scope))
-    void bridge.store.write(scope, value).catch((error: unknown) => {
-      log.warn("store persist failed", scope, error)
-    })
-  }, PERSIST_DELAY_MS))
-}
-
-const storeBinding: StoreBinding = {
-  get: (scope, key) => scopeData(scope).get(key),
-  set: (scope, key, value) => {
-    scopeData(scope).set(key, value)
-    persistScope(scope)
-    storeWatchers.get(watchKey(scope, key))?.forEach(cb => cb(value))
-  },
-  delete: (scope, key) => {
-    scopeData(scope).delete(key)
-    persistScope(scope)
-  },
-  keys: scope => [
-    ...scopeData(scope).keys(),
-  ],
-  watch: (scope, key, cb) => {
-    const composite = watchKey(scope, key)
-    let watchers = storeWatchers.get(composite)
-    if (watchers === undefined) {
-      watchers = new Set()
-      storeWatchers.set(composite, watchers)
-    }
-    watchers.add(cb)
-    return () => {
-      watchers.delete(cb)
-    }
-  },
-}
-
-function pushNotification(level: NotificationLevel, title: string, body?: string): string {
-  const id = nextId("notice")
-  useWorkbenchStore.getState().pushNotification({ id, level, title, body })
-  return id
-}
-
-function dismissNotification(id: string): void {
-  useWorkbenchStore.getState().dismissNotification(id)
-}
-
-const notifications = {
-  toast: (opts: ToastOptions): ToastHandle => {
-    const id = nextId("toast")
-    const remove = (): void => {
-      useWorkbenchStore.getState().removeToast(id)
-    }
-
-    useWorkbenchStore.getState().pushToast({
-      id,
-      level: opts.level ?? "info",
-      title: opts.title,
-      body: opts.body,
-    })
-
-    const timer = setTimeout(remove, opts.timeout ?? 3000)
-    return {
-      dismiss: () => {
-        clearTimeout(timer)
-        remove()
-      },
-    }
-  },
-  notify: (opts: NotifyOptions): NotifyHandle => {
-    const level = opts.level ?? "info"
-    const id = pushNotification(level, opts.title, opts.body)
-
-    if (opts.silent !== true && !useWorkbenchStore.getState().notificationsOpen) {
-      useWorkbenchStore.getState().pushPeek({
-        id,
-        level,
-        title: opts.title,
-        body: opts.body,
-      })
-      setTimeout(() => {
-        useWorkbenchStore.getState().removePeek(id)
-      }, PEEK_DURATION)
-    }
-
-    return {
-      id,
-      dismiss: () => dismissNotification(id),
-    }
-  },
-  alert: (opts: AlertOptions): Promise<boolean> => new Promise<boolean>((resolve) => {
-    const id = nextId("alert")
-    pendingAlerts.set(id, resolve)
-    useWorkbenchStore.getState().pushAlert({
-      id,
-      title: opts.title,
-      body: opts.body,
-      confirmText: opts.confirmText ?? "确定",
-      cancelText: opts.cancelText ?? "取消",
-      danger: opts.danger === true,
-    })
-  }),
-}
 
 function createBindings(instanceId: string, controller: AbortController): ContextBindings {
   return {
@@ -394,19 +240,6 @@ const pageContext: PageContext = {
   },
 }
 
-async function loadStore(): Promise<void> {
-  const entries = await bridge.fs.list(hostPaths.data).catch(() => [])
-  for (const entry of entries) {
-    if (entry.kind !== "file" || !entry.name.endsWith(".json"))
-      continue
-    const scope = entry.name.slice(0, -5)
-    if (scope === "")
-      continue
-    const value = await bridge.store.read(scope).catch(() => ({}))
-    storeData.set(scope, new Map(Object.entries(value)))
-  }
-}
-
 function watchGlobalErrors(): void {
   if (globalErrorsWatched)
     return
@@ -486,9 +319,14 @@ export async function initRuntime(): Promise<void> {
     storeGet: (pluginId, key) => storeBinding.get(`plugin:${pluginId}`, key),
     storeSet: (pluginId, key, value) => storeBinding.set(`plugin:${pluginId}`, key, value),
     confirm: (_title, body) => confirmHost({ title: "agent 请求执行操作", body }),
-    guide: () => pluginGuide(hostVersion),
+    guide: () => pluginGuide(getHostVersion()),
     createTemplate: async (id, name, ui) => {
-      const files = createPluginFiles({ id, name, hostApi: hostVersion, ui })
+      const files = createPluginFiles({
+        id,
+        name,
+        hostApi: getHostVersion(),
+        ui,
+      })
       const base = `${hostPaths.root}/agent/workspace`
 
       for (const file of files) {
@@ -601,7 +439,7 @@ export async function initRuntime(): Promise<void> {
 
   try {
     const paths = await bridge.host.paths()
-    hostVersion = paths.version
+    setHostVersion(paths.version)
     Object.assign(hostPaths, {
       root: paths.root,
       data: paths.data,
@@ -621,7 +459,7 @@ export async function initRuntime(): Promise<void> {
     bridge,
     rootPath: hostPaths.root,
     pluginsPath: hostPaths.plugins,
-    hostVersion,
+    hostVersion: getHostVersion(),
     release: loader.release,
     onChange: (plugins) => {
       useWorkbenchStore.getState().setPlugins(plugins)
@@ -758,39 +596,12 @@ export async function inspectPlugin(dir: string): Promise<PluginManifest> {
   const audit = auditManifest(manifest, "external")
   if (audit.errors.length > 0)
     throw new ContextError("EINVAL", audit.errors.join("; "))
-  checkHostApi(manifest, hostVersion)
+  checkHostApi(manifest, getHostVersion())
   return manifest
 }
 
 export function installPlugin(source: string, mode: PluginInstallMode): Promise<PluginInfo[]> {
   return requireManager().install({ source, mode })
-}
-
-/** 回传 agent 安装弹窗的结果 */
-export function settlePluginInstall(id: string, accepted: boolean): void {
-  const resolve = pendingInstalls.get(id)
-  if (resolve === undefined)
-    return
-
-  pendingInstalls.delete(id)
-  useWorkbenchStore.getState().setInstallRequest(null)
-  resolve(accepted)
-}
-
-/** 用与导入相同的弹窗请求用户确认安装, 附上清单与申请的能力 */
-export function confirmPluginInstall(input: { dir: string, manifest: PluginManifest, action: "install" | "update" }): Promise<boolean> {
-  return new Promise<boolean>((resolve) => {
-    const id = nextId("install")
-    pendingInstalls.set(id, resolve)
-    useWorkbenchStore.getState().setInstallRequest({
-      phase: "confirm",
-      variant: "install",
-      id,
-      action: input.action,
-      dir: input.dir,
-      manifest: input.manifest,
-    })
-  })
 }
 
 export function updatePlugin(pluginId: string): Promise<PluginInfo[]> {
@@ -801,45 +612,12 @@ export function removePlugin(pluginId: string): Promise<PluginInfo[]> {
   return requireManager().remove(pluginId)
 }
 
-export function toastHost(level: NotificationLevel, title: string, body?: string): void {
-  notifications.toast({ level, title, body })
-}
-
-export function notifHost(level: NotificationLevel, title: string, body?: string): void {
-  pushNotification(level, title, body)
-}
-
-export function confirmHost(input: { title: string, body?: string, confirmText?: string, cancelText?: string, danger?: boolean }): Promise<boolean> {
-  return new Promise<boolean>((resolve) => {
-    const id = nextId("alert")
-    pendingAlerts.set(id, resolve)
-    useWorkbenchStore.getState().pushAlert({
-      id,
-      title: input.title,
-      body: input.body,
-      confirmText: input.confirmText ?? "确定",
-      cancelText: input.cancelText ?? "取消",
-      danger: input.danger === true,
-    })
-  })
-}
-
 export function getInstance(instanceId: string): { ctx: Context, component?: PluginModule["default"] } | undefined {
   const ctx = host.getContext(instanceId)
   const module = host.getModule(instanceId)
   if (ctx === undefined || module === undefined)
     return undefined
   return { ctx, component: module.default }
-}
-
-export function resolveAlert(id: string, confirmed: boolean): void {
-  const resolve = pendingAlerts.get(id)
-  if (resolve === undefined)
-    return
-
-  pendingAlerts.delete(id)
-  useWorkbenchStore.getState().removeAlert(id)
-  resolve(confirmed)
 }
 
 export function reportInstanceError(instanceId: string, error: unknown): void {
@@ -1021,3 +799,5 @@ configureKeyboardErrorHandler((accelerator, error) => {
       : String(error)}`,
   })
 })
+
+export { confirmHost, notifHost, resolveAlert, settlePluginInstall, toastHost } from "./host/notifications"
