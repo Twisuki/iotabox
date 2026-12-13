@@ -6,7 +6,7 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_instances",
     bridge: "instances.list",
     label: "iotabox instances",
-    description: "列出当前运行中的实例 (插件 id 与实例 id). 没有运行中的实例不等于没有插件, 插件清单用 iotabox_plugins 查",
+    description: "List running instances (plugin id and instance id). No running instance does not mean no plugin; use iotabox_plugins for the plugin list",
     parameters: { type: "object", properties: {}, additionalProperties: false },
   },
 
@@ -14,14 +14,14 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_start_instance",
     bridge: "instances.start",
     label: "iotabox start instance",
-    description: "启动一个 iotabox 插件实例, 插件 id 从 iotabox_plugins 获取, 需要用户确认. 启动结果异步, 成败以通知告知, 不要轮询进程. 启动外部程序请用 iotabox_launch",
+    description: "Start an iotabox plugin instance. Get the plugin id from iotabox_plugins. Asks the user to confirm. Startup is asynchronous: success or failure arrives as a notification, so do not poll the process. Use iotabox_launch to start external programs",
     parameters: {
       type: "object",
       properties: {
-        plugin: { ...STRING, description: "插件 id" },
+        plugin: { ...STRING, description: "Plugin id" },
         payload: {
           type: ["object", "null"],
-          description: "传给插件的启动参数, 可省略",
+          description: "Startup payload passed to the plugin, optional",
         },
       },
       required: ["plugin"],
@@ -33,11 +33,11 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_stop_instance",
     bridge: "instances.stop",
     label: "iotabox stop instance",
-    description: "停止一个运行中的实例, 需要用户确认",
+    description: "Stop a running instance. Asks the user to confirm",
     parameters: {
       type: "object",
       properties: {
-        instance: { ...STRING, description: "实例 id" },
+        instance: { ...STRING, description: "Instance id" },
       },
       required: ["instance"],
       additionalProperties: false,

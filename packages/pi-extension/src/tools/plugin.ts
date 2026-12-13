@@ -6,7 +6,7 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_plugins",
     bridge: "plugins.list",
     label: "iotabox plugins",
-    description: "列出 iotabox 已安装的插件 (id, 名称, 版本, 来源, 是否启用). builtin 表示编译进宿主, 磁盘上没有目录, 不要去文件系统里找它; 启动插件前先用它确认插件 id",
+    description: "List installed iotabox plugins (id, name, version, source, enabled). A source of builtin means the plugin is compiled into the host and has no directory on disk, so do not look for it in the filesystem; confirm the plugin id here before starting it",
     parameters: { type: "object", properties: {}, additionalProperties: false },
   },
 
@@ -14,12 +14,12 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_set_plugin",
     bridge: "plugins.setEnabled",
     label: "iotabox set plugin",
-    description: "启用或禁用插件, 需要用户确认",
+    description: "Enable or disable a plugin. Asks the user to confirm",
     parameters: {
       type: "object",
       properties: {
-        plugin: { ...STRING, description: "插件 id" },
-        enabled: { type: "boolean", description: "省略表示启用" },
+        plugin: { ...STRING, description: "Plugin id" },
+        enabled: { type: "boolean", description: "Omitted means enabled" },
       },
       required: ["plugin"],
       additionalProperties: false,
@@ -30,11 +30,11 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_remove_plugin",
     bridge: "plugins.remove",
     label: "iotabox remove plugin",
-    description: "移除已安装的外部插件, 需要用户确认. 会终止该插件的全部实例并删除安装记录; 内置插件不可移除",
+    description: "Remove an installed external plugin. Asks the user to confirm. Stops all of its instances and deletes the install record; builtin plugins cannot be removed",
     parameters: {
       type: "object",
       properties: {
-        plugin: { ...STRING, description: "插件 id" },
+        plugin: { ...STRING, description: "Plugin id" },
       },
       required: ["plugin"],
       additionalProperties: false,
@@ -45,7 +45,7 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_rescan_plugins",
     bridge: "plugins.rescan",
     label: "iotabox rescan plugins",
-    description: "重扫插件目录, 需要用户确认",
+    description: "Rescan the plugin directory. Asks the user to confirm",
     parameters: { type: "object", properties: {}, additionalProperties: false },
   },
 
@@ -53,13 +53,13 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_plugin_template",
     bridge: "plugin.template",
     label: "iotabox plugin template",
-    description: "在 agent 工作区生成插件骨架. 默认生成无界面的服务型插件 (ui: false); 需要常驻界面时传 ui: true",
+    description: "Create a plugin skeleton in the agent workspace. Defaults to a headless service plugin (ui: false); pass ui: true for a plugin that keeps a view open",
     parameters: {
       type: "object",
       properties: {
-        id: { ...STRING, description: "插件 id, 小写字母数字与连字符" },
-        name: { ...STRING, description: "展示名, 省略时用 id" },
-        ui: { type: "boolean", description: "true 生成带界面的插件, 省略或 false 生成服务型插件" },
+        id: { ...STRING, description: "Plugin id: lowercase letters, digits and hyphens" },
+        name: { ...STRING, description: "Display name, defaults to the id" },
+        ui: { type: "boolean", description: "true creates a plugin with a view, omitted or false creates a service plugin" },
       },
       required: ["id"],
       additionalProperties: false,
@@ -70,11 +70,11 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_plugin_build",
     bridge: "plugin.build",
     label: "iotabox plugin build",
-    description: "编译 agent 工作区目录里的插件, 不安装. 目录内需有 manifest.json 与 src/index.tsx, 样式文件必须是 <id>.module.css; 编译失败时返回 esbuild 的错误输出, 可反复调用以修错. 产物就绪后用 iotabox_plugin_install 安装",
+    description: "Compile the plugin in an agent workspace directory without installing it. The directory needs manifest.json and src/index.tsx, and style files must be named <id>.module.css. On failure it returns the esbuild stderr; call it again after fixing the source. Install the artifact with iotabox_plugin_install",
     parameters: {
       type: "object",
       properties: {
-        dir: { ...STRING, description: "相对 agent 工作区的目录名" },
+        dir: { ...STRING, description: "Directory name relative to the agent workspace" },
       },
       required: ["dir"],
       additionalProperties: false,
@@ -85,11 +85,11 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_plugin_install",
     bridge: "plugin.install",
     label: "iotabox plugin install",
-    description: "把编译好的插件安装到宿主, 需要用户确认. 会弹窗展示清单与申请的能力; 同 id 已安装时改为更新并重载实例. 编译用 iotabox_plugin_build",
+    description: "Install a compiled plugin into the host. Asks the user to confirm with a dialog that shows the manifest and requested capabilities; when the same id is already installed it updates instead and reloads instances. Compile with iotabox_plugin_build first",
     parameters: {
       type: "object",
       properties: {
-        dir: { ...STRING, description: "相对 agent 工作区的目录名" },
+        dir: { ...STRING, description: "Directory name relative to the agent workspace" },
       },
       required: ["dir"],
       additionalProperties: false,
