@@ -1,6 +1,6 @@
 import type { AgentAccess, AgentEvent, AgentPromptOptions, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions } from "@iotabox/types"
 import type { AgentCommand, AgentMessage, ModelInfo, RpcRecord } from "./protocol"
-import type { AgentSessionStatus, AgentSessionView } from "@/stores/agent"
+import type { AgentSessionStatus, AgentSessionView, AgentUsage } from "@/stores/agent"
 import { createBridge } from "@iotabox/bridge"
 import { ContextError } from "@iotabox/types"
 import { log } from "@/logger"
@@ -21,6 +21,7 @@ const KEEP_SESSIONS = 100
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000
 const SWEEP_INTERVAL_MS = 60 * 1000
 const MAX_PROCESSES = 4
+const COMPACT_TIMEOUT_MS = 5 * 60 * 1000
 const BRIDGE_TOOLS = [
   "iotabox_plugins",
   "iotabox_instances",
@@ -296,8 +297,11 @@ async function start(session: LiveSession, resume: boolean): Promise<void> {
         setStatus(session, "running")
       if (record.type === "agent_settled") {
         setStatus(session, "idle")
+        void refreshStats(session)
         void writeIndex()
       }
+      if (record.type === "compaction_end")
+        void refreshStats(session)
 
       session.transcript.apply(record)
       dispatch(session, toAgentEvent(record))
@@ -339,11 +343,7 @@ async function start(session: LiveSession, resume: boolean): Promise<void> {
 }
 
 async function prepare(session: LiveSession, client: AgentClient, resume: boolean): Promise<void> {
-  const state = await client.command<{
-    sessionFile?: string
-    thinkingLevel?: string
-    model?: { id?: string, provider?: string }
-  }>("get_state")
+  const state = await client.command<SessionState>("get_state")
   if (state.sessionFile !== undefined)
     session.sessionFile = state.sessionFile
   if (state.model?.id !== undefined) {
@@ -368,23 +368,79 @@ async function prepare(session: LiveSession, client: AgentClient, resume: boolea
   }
 }
 
+interface SessionState {
+  sessionFile?: string
+  thinkingLevel?: string
+  model?: { id?: string, provider?: string }
+  autoCompactionEnabled?: boolean
+}
+
+interface SessionStats {
+  cost?: number
+  contextUsage?: {
+    tokens: number | null
+    contextWindow: number
+    percent: number | null
+  }
+}
+
+function usageOf(stats: SessionStats): AgentUsage | null {
+  const context = stats.contextUsage
+  if (context === undefined)
+    return null
+
+  return {
+    // 压缩刚结束时 pi 还拿不到新的上下文数, 按 0 处理, 下一轮会恢复
+    percent: context.percent === null
+      ? 0
+      : Math.round(context.percent),
+    tokens: context.tokens ?? 0,
+    contextWindow: context.contextWindow,
+    cost: stats.cost ?? 0,
+  }
+}
+
+/** 拉取 token 与花费统计, 没有可用上下文时保留上一次的值 */
+async function refreshStats(session: LiveSession): Promise<void> {
+  const client = session.client
+  if (client === null)
+    return
+
+  try {
+    const stats = await client.command<SessionStats>("get_session_stats")
+    const usage = usageOf(stats)
+    if (usage !== null)
+      store().setRuntime(session.id, { usage })
+  }
+  catch {
+  }
+}
+
 async function loadRuntime(session: LiveSession): Promise<void> {
   const client = session.client
   if (client === null)
     return
 
-  const [models, levels, commands, state] = await Promise.all([
+  const [models, levels, commands, state, stats] = await Promise.all([
     client.command<{ models?: ModelInfo[] }>("get_available_models").catch(() => ({ models: [] })),
     client.command<{ levels?: string[] }>("get_available_thinking_levels").catch(() => ({ levels: [] })),
     client.command<{ commands?: AgentCommand[] }>("get_commands").catch(() => ({ commands: [] })),
-    client.command<{ thinkingLevel?: string }>("get_state").catch(() => ({ thinkingLevel: undefined })),
+    client.command<SessionState>("get_state").catch((): SessionState => ({})),
+    client.command<SessionStats>("get_session_stats").catch((): SessionStats => ({})),
   ])
+
+  const current = store().runtime[session.id]
+  const autoRetry = current?.autoRetry ?? true
+  void client.command("set_auto_retry", { enabled: autoRetry }).catch(() => undefined)
 
   store().setRuntime(session.id, {
     models: models.models ?? [],
     levels: levels.levels ?? [],
     commands: commands.commands ?? [],
     thinking: state.thinkingLevel ?? null,
+    usage: usageOf(stats),
+    autoCompaction: state.autoCompactionEnabled ?? true,
+    autoRetry,
   })
 }
 
@@ -1141,6 +1197,40 @@ export async function setModel(provider: string, modelId: string): Promise<void>
   publish(session)
   await loadRuntime(session)
   await writeIndex()
+}
+
+/** 压缩当前会话的上下文 */
+export async function compactSession(): Promise<void> {
+  const session = findLive(store().activeId)
+  if (session === null)
+    return
+
+  const client = await ensureProcess(session)
+  await client.command("compact", {}, COMPACT_TIMEOUT_MS)
+  await reloadHistory(session, client)
+  await refreshStats(session)
+}
+
+/** 开关自动压缩 */
+export async function setAutoCompaction(enabled: boolean): Promise<void> {
+  const session = findLive(store().activeId)
+  if (session === null)
+    return
+
+  const client = await ensureProcess(session)
+  await client.command("set_auto_compaction", { enabled })
+  store().setRuntime(session.id, { autoCompaction: enabled })
+}
+
+/** 开关自动重试 */
+export async function setAutoRetry(enabled: boolean): Promise<void> {
+  const session = findLive(store().activeId)
+  if (session === null)
+    return
+
+  const client = await ensureProcess(session)
+  await client.command("set_auto_retry", { enabled })
+  store().setRuntime(session.id, { autoRetry: enabled })
 }
 
 /** 切换当前会话的思考档位 */

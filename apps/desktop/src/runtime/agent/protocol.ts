@@ -80,6 +80,8 @@ export type RpcRecord
     | { type: "tool_execution_update", toolCallId: string, partialResult?: unknown }
     | { type: "tool_execution_end", toolCallId: string, toolName: string, result?: unknown, isError?: boolean, durationMs?: number }
     | { type: "agent_start" | "agent_end" | "turn_start" | "turn_end" }
+    | { type: "compaction_start", reason?: string }
+    | { type: "compaction_end", reason?: string, aborted?: boolean, errorMessage?: string }
     | { type: "agent_settled", aborted?: boolean }
     | { type: "queue_update", steering?: string[], followUp?: string[] }
     | { type: "thinking_level_changed", level?: string }

@@ -3,6 +3,7 @@ import {
   answerUiRequest,
   cancelUiRequest,
   cloneSession,
+  compactSession,
   createSession,
   deleteSession,
   editUserMessage,
@@ -16,11 +17,20 @@ import {
   regenerateFrom,
   renameSession,
   sendMessage,
+  setAutoCompaction,
+  setAutoRetry,
   setModel,
   setThinkingLevel,
   takeoverSession,
 } from "@/runtime/agent/manager"
+import { notifHost, toastHost } from "@/runtime/host"
 import { useAgentStore } from "@/stores/agent"
+
+function messageOf(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : String(error)
+}
 
 export function useAgent() {
   const probe = useAgentStore(state => state.probe)
@@ -125,6 +135,26 @@ export function useAgent() {
     void setThinkingLevel(level)
   }, [])
 
+  const compact = useCallback(() => {
+    void compactSession()
+      .then(() => toastHost("success", "已压缩上下文"))
+      .catch((error: unknown) => {
+        notifHost("warn", "压缩失败", messageOf(error))
+      })
+  }, [])
+
+  const toggleAutoCompaction = useCallback((enabled: boolean) => {
+    void setAutoCompaction(enabled).catch((error: unknown) => {
+      notifHost("warn", "切换自动压缩失败", messageOf(error))
+    })
+  }, [])
+
+  const toggleAutoRetry = useCallback((enabled: boolean) => {
+    void setAutoRetry(enabled).catch((error: unknown) => {
+      notifHost("warn", "切换自动重试失败", messageOf(error))
+    })
+  }, [])
+
   return {
     probe,
     sessions,
@@ -146,6 +176,9 @@ export function useAgent() {
     cancel,
     chooseModel,
     chooseThinking,
+    compact,
+    toggleAutoCompaction,
+    toggleAutoRetry,
     regenerate,
     editUser,
     fork,

@@ -7,11 +7,25 @@ export type AgentSessionStatus = "starting" | "idle" | "running" | "stopped"
 
 export type AgentUiRequest = UiRequest & { sessionId: string }
 
+export interface AgentUsage {
+  /** 上下文占用百分比, 0 到 100 */
+  percent: number
+  /** 当前上下文 token 数 */
+  tokens: number
+  /** 模型上下文窗口 */
+  contextWindow: number
+  /** 会话累计花费, 美元 */
+  cost: number
+}
+
 export interface AgentRuntime {
   models: ModelInfo[]
   levels: string[]
   commands: AgentCommand[]
   thinking: string | null
+  usage: AgentUsage | null
+  autoCompaction: boolean
+  autoRetry: boolean
 }
 
 export interface AgentSessionView {
@@ -89,6 +103,9 @@ export const useAgentStore = create<AgentStore>(set => ({
         levels: [],
         commands: [],
         thinking: null,
+        usage: null,
+        autoCompaction: true,
+        autoRetry: true,
         ...state.runtime[id],
         ...patch,
       },

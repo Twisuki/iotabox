@@ -30,6 +30,8 @@ export interface SessionMenuProps {
   modelOptions: readonly SelectOption[]
   thinking: string
   levels: readonly string[]
+  autoCompaction: boolean
+  autoRetry: boolean
   busy: boolean
   onRename: (title: string) => void
   onModel: (value: string) => void
@@ -40,11 +42,9 @@ export interface SessionMenuProps {
   onCompact: () => void
 }
 
-export function SessionMenu({ title, model, modelOptions, thinking, levels, busy, onRename, onModel, onThinking, onRefresh, onToggleAutoCompaction, onToggleAutoRetry, onCompact }: Readonly<SessionMenuProps>): ReactNode {
+export function SessionMenu({ title, model, modelOptions, thinking, levels, autoCompaction, autoRetry, busy, onRename, onModel, onThinking, onRefresh, onToggleAutoCompaction, onToggleAutoRetry, onCompact }: Readonly<SessionMenuProps>): ReactNode {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(title)
-  const [autoCompaction, setAutoCompaction] = useState(true)
-  const [autoRetry, setAutoRetry] = useState(true)
 
   function pick(action: () => void): void {
     setOpen(false)
@@ -120,18 +120,12 @@ export function SessionMenu({ title, model, modelOptions, thinking, levels, busy
           <Checkbox
             checked={autoCompaction}
             label="自动压缩上下文"
-            onChange={(next) => {
-              setAutoCompaction(next)
-              onToggleAutoCompaction(next)
-            }}
+            onChange={onToggleAutoCompaction}
           />
           <Checkbox
             checked={autoRetry}
             label="自动重试"
-            onChange={(next) => {
-              setAutoRetry(next)
-              onToggleAutoRetry(next)
-            }}
+            onChange={onToggleAutoRetry}
           />
         </Flex>
 

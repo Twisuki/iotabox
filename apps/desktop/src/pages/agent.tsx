@@ -9,14 +9,6 @@ import { TranscriptView } from "@/components/agent/transcript"
 import { UiRequestDialog } from "@/components/agent/ui-request"
 import { useAgent } from "@/hooks/agent"
 
-/** 预览数据, 接线时换成 get_session_stats 与队列状态 */
-const PREVIEW_USAGE = {
-  percent: 32,
-  tokens: 64000,
-  contextWindow: 200000,
-  cost: 0.03,
-}
-
 export function AgentPage(): ReactNode {
   const agent = useAgent()
   const activeId = agent.active?.id ?? null
@@ -88,14 +80,16 @@ export function AgentPage(): ReactNode {
                     modelOptions={modelOptions}
                     thinking={agent.runtime?.thinking ?? "off"}
                     levels={levels}
+                    autoCompaction={agent.runtime?.autoCompaction ?? true}
+                    autoRetry={agent.runtime?.autoRetry ?? true}
                     busy={agent.busy}
                     onRename={agent.rename}
                     onModel={agent.chooseModel}
                     onThinking={agent.chooseThinking}
                     onRefresh={() => void agent.reload()}
-                    onToggleAutoCompaction={() => undefined}
-                    onToggleAutoRetry={() => undefined}
-                    onCompact={() => undefined}
+                    onToggleAutoCompaction={agent.toggleAutoCompaction}
+                    onToggleAutoRetry={agent.toggleAutoRetry}
+                    onCompact={agent.compact}
                   />
                   {agent.busy
                     ? (
@@ -125,7 +119,7 @@ export function AgentPage(): ReactNode {
                 <Composer
                   busy={agent.busy}
                   commands={agent.runtime?.commands ?? []}
-                  usage={PREVIEW_USAGE}
+                  usage={agent.runtime?.usage ?? null}
                   model={agent.active?.model ?? null}
                   onSend={agent.send}
                   onStop={agent.interrupt}
