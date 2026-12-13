@@ -1149,6 +1149,16 @@ export async function refreshRuntime(): Promise<void> {
   await loadRuntime(session)
 }
 
+/** 关闭全部会话进程, 保留会话记录 (凭据等配置变更后调用) */
+export async function closeAllProcesses(): Promise<void> {
+  for (const session of [
+    ...live.values(),
+  ]) {
+    if (session.client !== null)
+      await closeProcess(session)
+  }
+}
+
 /** 关闭会话进程, 保留历史 */
 export async function closeSession(id: string): Promise<void> {
   const session = findLive(id)

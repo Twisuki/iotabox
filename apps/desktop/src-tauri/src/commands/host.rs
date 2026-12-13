@@ -15,9 +15,24 @@ pub struct PathsPayload {
     pub temp: String,
     pub agent: String,
     pub workspace: String,
+    #[serde(rename = "piAgent")]
+    pub pi_agent: String,
     pub extension: String,
     pub version: String,
     pub identifier: String,
+}
+
+fn pi_agent_dir() -> Option<std::path::PathBuf> {
+    if let Ok(dir) = std::env::var("PI_CODING_AGENT_DIR") {
+        if !dir.is_empty() {
+            return Some(std::path::PathBuf::from(dir));
+        }
+    }
+
+    std::env::var("USERPROFILE")
+        .or_else(|_| std::env::var("HOME"))
+        .ok()
+        .map(|home| std::path::PathBuf::from(home).join(".pi").join("agent"))
 }
 
 fn merge_json(target: &mut Value, patch: &Value) {
@@ -46,6 +61,9 @@ pub fn host_paths(app: AppHandle, state: State<'_, AppState>) -> PathsPayload {
         temp: state.temp.to_string_lossy().to_string(),
         agent: state.agent.to_string_lossy().to_string(),
         workspace: state.agent.join("workspace").to_string_lossy().to_string(),
+        pi_agent: pi_agent_dir()
+            .map(|path| path.to_string_lossy().to_string())
+            .unwrap_or_default(),
         extension: crate::commands::agent::extension_path(&app),
         version: app.package_info().version.to_string(),
         identifier: app.config().identifier.clone(),

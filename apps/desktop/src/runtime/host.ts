@@ -15,6 +15,7 @@ import {
 } from "@iotabox/types"
 import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
+import { loadCredentials, openAgentDir, probeActiveProviders, removeCredential, saveCredential } from "./agent/credentials"
 import { pluginGuide } from "./agent/guide"
 import { focusSession, listAgentSessions, releaseOwnerSessions, runAgentSession, startAgentSession } from "./agent/manager"
 import { createPluginFiles } from "./agent/template"
@@ -383,6 +384,13 @@ const pageContext: PageContext = {
     openPath: kind => bridge.host.paths().then(paths => bridge.host.openPath(paths[kind])),
     restart: () => restartHost(),
     quit: () => quitHost(),
+  },
+  credentials: {
+    load: () => loadCredentials(),
+    save: (provider, key) => saveCredential(provider, key),
+    remove: provider => removeCredential(provider),
+    probe: () => probeActiveProviders(),
+    open: () => openAgentDir(),
   },
 }
 

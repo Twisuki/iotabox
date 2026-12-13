@@ -1,9 +1,10 @@
 import type { HostInfo, HostPathKind, HostSettings, HostSettingsPatch, KeyboardSettings, PluginInfo } from "@iotabox/types"
 import type { SelectOption } from "@iotabox/ui"
 import type { ReactNode } from "react"
+import type { CredentialSnapshot } from "@/runtime/agent/credentials"
 import type { PageContext } from "@/runtime/page-context"
 import { Icon } from "@iotabox/icons"
-import { Box, Button, Checkbox, cx, Divider, Empty, Flex, Heading, hueBaseColor, hueSlots, List, ListItem, Panel, Select, Spinner, Text } from "@iotabox/ui"
+import { Box, Button, Checkbox, cx, Dialog, Divider, Empty, Field, Flex, Heading, hueBaseColor, hueSlots, Input, List, ListItem, Panel, Select, Spinner, Text, TextArea } from "@iotabox/ui"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { acceleratorOf, isSafeAccelerator, setShortcutRecording } from "@/runtime/keyboard"
 import { applyPrimary } from "@/runtime/theme"
@@ -11,6 +12,7 @@ import styles from "./pages.module.css"
 
 const PAGES = [
   { id: "general", label: "通用" },
+  { id: "agent", label: "Agent" },
   { id: "keyboard", label: "快捷键" },
   { id: "plugins", label: "插件" },
   { id: "about", label: "关于" },
@@ -390,6 +392,257 @@ function GeneralPage({ settings, plugins, onPatch, onToggleAutostart }: Readonly
   )
 }
 
+function AgentSettingsPage({ page, settings, onPatch }: Readonly<{
+  page: PageContext
+  settings: HostSettings
+  onPatch: (patch: HostSettingsPatch) => void
+}>): ReactNode {
+  const [prompt, setPrompt] = useState(settings.agent?.appendPrompt ?? "")
+  const [credentials, setCredentials] = useState<CredentialSnapshot | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [provider, setProvider] = useState("")
+  const [secret, setSecret] = useState("")
+
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      setCredentials(await page.credentials.load())
+      setError(null)
+    }
+    catch (caught) {
+      setError(messageOf(caught))
+    }
+  }, [page])
+
+  const probe = useCallback(async (): Promise<void> => {
+    const active = await page.credentials.probe().catch(() => null)
+    setCredentials(current => current === null
+      ? current
+      : { ...current, active })
+  }, [page])
+
+  const statusOf = (name: string): string => {
+    if (credentials === null || credentials.active === null)
+      return "状态未知"
+    return credentials.active.includes(name)
+      ? "可用"
+      : "未生效"
+  }
+
+  const save = (): void => {
+    void page.credentials.save(provider, secret)
+      .then(async () => {
+        setAdding(false)
+        setProvider("")
+        setSecret("")
+        await load()
+        await probe()
+        await page.notify({
+          level: "success",
+          title: "已保存凭据",
+          body: "现有 agent 进程已关闭, 新会话生效",
+        })
+      })
+      .catch((caught: unknown) => page.notify({
+        level: "error",
+        title: "保存凭据失败",
+        body: messageOf(caught),
+      }))
+  }
+
+  const remove = (name: string): void => {
+    void page.alert({
+      level: "warn",
+      title: `移除 ${name}`,
+      body: "会删除 pi 的 auth.json 里的这条凭据",
+      confirmText: "移除",
+      danger: true,
+    }).then(async (confirmed) => {
+      if (!confirmed)
+        return
+
+      await page.credentials.remove(name)
+      await load()
+      await probe()
+    }).catch((caught: unknown) => page.notify({
+      level: "error",
+      title: "移除凭据失败",
+      body: messageOf(caught),
+    }))
+  }
+
+  useEffect(() => {
+    void load().then(probe)
+  }, [load, probe])
+
+  return (
+    <Flex direction="column" gap={4}>
+      <Panel title="会话展示">
+        <Flex direction="column" gap={4}>
+          <SettingRow title="展开思考" description="会话里的思考内容默认展开, 每个块仍可单独切换">
+            <Flex justify="end">
+              <Checkbox
+                checked={settings.agent?.expandThinking === true}
+                onChange={expanded => onPatch({
+                  agent: { expandThinking: expanded },
+                })}
+              />
+            </Flex>
+          </SettingRow>
+
+          <Divider />
+
+          <SettingRow title="展开工具调用" description="会话里的工具调用默认展开, 每个块仍可单独切换">
+            <Flex justify="end">
+              <Checkbox
+                checked={settings.agent?.expandTools === true}
+                onChange={expanded => onPatch({
+                  agent: { expandTools: expanded },
+                })}
+              />
+            </Flex>
+          </SettingRow>
+        </Flex>
+      </Panel>
+
+      <Panel title="附加提示词">
+        <Flex direction="column" gap={3}>
+          <TextArea
+            rows={6}
+            mono
+            value={prompt}
+            placeholder="追加到 agent 系统提示词末尾的说明"
+            onChange={setPrompt}
+          />
+          <Flex justify="end" gap={2}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setPrompt(settings.agent?.appendPrompt ?? "")}
+            >
+              重置
+            </Button>
+            <Button
+              size="sm"
+              color="primary"
+              onClick={() => onPatch({
+                agent: { appendPrompt: prompt },
+              })}
+            >
+              保存
+            </Button>
+          </Flex>
+          <Text size="sm" tone="muted">对新拉起的 agent 进程生效</Text>
+        </Flex>
+      </Panel>
+
+      <Panel
+        title="凭据"
+        actions={<Button size="sm" onClick={() => setAdding(true)}>添加凭据</Button>}
+      >
+        <Flex direction="column" gap={3}>
+          {error === null
+            ? null
+            : <Text size="sm" color="red">{error}</Text>}
+
+          {credentials === null
+            ? (
+                <Flex justify="center">
+                  <Spinner />
+                </Flex>
+              )
+            : credentials.entries.length === 0
+              ? <Empty title="还没有凭据" description="添加 API key 后, 会话里即可选择该 provider 的模型" />
+              : (
+                  <List dividers>
+                    {credentials.entries.map(item => (
+                      <ListItem
+                        key={item.provider}
+                        title={item.provider}
+                        description={`${item.kind === "key"
+                          ? "API key"
+                          : item.kind} · ${statusOf(item.provider)}`}
+                        actions={(
+                          <Button size="sm" variant="outline" color="red" onClick={() => remove(item.provider)}>
+                            移除
+                          </Button>
+                        )}
+                      />
+                    ))}
+                  </List>
+                )}
+
+          <Divider />
+
+          <SettingRow title="pi 配置目录" description={credentials?.dir ?? "未解析到 pi 的 agent 目录"}>
+            <Flex justify="end">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void page.credentials.open().catch((caught: unknown) => page.notify({
+                  level: "error",
+                  title: "打开目录失败",
+                  body: messageOf(caught),
+                }))}
+              >
+                打开
+              </Button>
+            </Flex>
+          </SettingRow>
+
+          <Text size="sm" tone="muted">
+            这里只写入 API key. 需要浏览器跳转的 OAuth 登录 (订阅类账号) 请在终端运行 pi 后用 /login.
+          </Text>
+          <Text size="sm" tone="muted">
+            改动凭据会关闭现有 agent 进程, 新会话生效.
+          </Text>
+        </Flex>
+      </Panel>
+
+      <Dialog
+        open={adding}
+        title="添加凭据"
+        width={420}
+        onClose={() => setAdding(false)}
+        footer={(
+          <>
+            <Button onClick={() => setAdding(false)}>取消</Button>
+            <Button
+              color="primary"
+              disabled={provider.trim() === "" || secret.trim() === ""}
+              onClick={save}
+            >
+              保存
+            </Button>
+          </>
+        )}
+      >
+        <Flex direction="column" gap={3}>
+          <Field label="Provider">
+            <Input
+              value={provider}
+              mono
+              placeholder="例如 anthropic, openai, openrouter"
+              onChange={setProvider}
+            />
+          </Field>
+          <Field label="API Key">
+            <Input
+              value={secret}
+              mono
+              placeholder="sk-..."
+              onChange={setSecret}
+            />
+          </Field>
+          <Text size="sm" tone="muted">
+            写入 pi 的 auth.json. 自定义端点请先在 pi 的 models.json 里声明 provider.
+          </Text>
+        </Flex>
+      </Dialog>
+    </Flex>
+  )
+}
+
 function PluginsPage({ plugins, onToggle, onOpenPath }: Readonly<{
   plugins: PluginInfo[]
   onToggle: (id: string, enabled: boolean) => void
@@ -625,6 +878,15 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
                   plugins={plugins}
                   onPatch={patch}
                   onToggleAutostart={toggleAutostart}
+                />
+              )
+            : null}
+          {section === "agent"
+            ? (
+                <AgentSettingsPage
+                  page={page}
+                  settings={settings}
+                  onPatch={patch}
                 />
               )
             : null}

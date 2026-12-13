@@ -58,6 +58,7 @@ export interface HostPaths {
   temp: string
   agent: string
   workspace: string
+  piAgent: string
   extension: string
   version: string
   identifier: string
