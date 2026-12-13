@@ -1,11 +1,11 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
 import { Empty, Flex } from "@iotabox/ui"
-import styles from "./pages.module.css"
+import styles from "./new-tab.module.css"
 
 export function NewTabPage(): ReactNode {
   return (
-    <Flex direction="column" justify="center" align="center" className={styles.placeholder}>
+    <Flex direction="column" justify="center" align="center" className={styles.page}>
       <Empty
         icon={<Icon name="plugin.puzzle" />}
         title="新标签页"
