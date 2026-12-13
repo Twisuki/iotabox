@@ -1,215 +1,23 @@
 import type { AgentAccess, AgentEvent, AgentPromptOptions, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions } from "@iotabox/types"
-import type { AgentClientHandlers } from "./client"
-import type { SessionState } from "./manager/runtime"
+import type { AgentClient } from "./client"
 import type { LiveSession } from "./manager/state"
 import type { AgentMessage } from "./protocol"
 import type { AgentSessionStatus } from "@/stores/agent"
 import { createBridge } from "@iotabox/bridge"
 import { ContextError } from "@iotabox/types"
-import { log } from "@/logger"
-import { releaseTasks } from "@/runtime/tasks"
-import { toItems, Transcript } from "./chat"
-import { AgentClient } from "./client"
-import { dispatch, toAgentEvent } from "./manager/events"
+import { Transcript } from "./chat"
 import { reloadHistory } from "./manager/history"
 import { hasIndexLoaded, markIndexLoaded, readIndex, writeIndex } from "./manager/index-file"
-import { DEFAULT_APPEND_PROMPT, DIALOG_METHODS, exists, resolvePaths, spawnArgs, writePromptFile } from "./manager/paths"
+import { startAgentLifecycle } from "./manager/lifecycle"
+import { exists, resolvePaths } from "./manager/paths"
+import { closeProcess, ensureProcess, start } from "./manager/process"
 import { loadRuntime, refreshStats } from "./manager/runtime"
-import { createId, createLive, DEFAULT_TITLE, findLive, KEEP_SESSIONS, live, publish, pushNotice, scheduleFlush, setStatus, store, TITLE_LIMIT, viewOf } from "./manager/state"
+import { createId, createLive, DEFAULT_TITLE, findLive, KEEP_SESSIONS, live, publish, pushNotice, setStatus, store, TITLE_LIMIT, viewOf } from "./manager/state"
 import { probePi } from "./probe"
 
 const bridge = createBridge()
 
-const IDLE_TIMEOUT_MS = 5 * 60 * 1000
-const SWEEP_INTERVAL_MS = 60 * 1000
-const MAX_PROCESSES = 4
 const COMPACT_TIMEOUT_MS = 5 * 60 * 1000
-const ATTACH_PROBE_MS = 5000
-
-async function start(session: LiveSession, resume: boolean, retried = false): Promise<void> {
-  const target = await resolvePaths()
-  const settings = await bridge.host.settings()
-  const promptPath = await writePromptFile(settings.agent?.appendPrompt ?? DEFAULT_APPEND_PROMPT)
-
-  await bridge.fs.mkdir(target.workspace, { recursive: true })
-
-  const env: Record<string, string> = {
-    IOTABOX_AGENT_SESSION: session.id,
-    IOTABOX_AGENT_TOKEN: session.token,
-  }
-  if (target.bridge !== "")
-    env.IOTABOX_BRIDGE_URL = target.bridge
-
-  const handlers: AgentClientHandlers = {
-    onRecord: (record) => {
-      session.lastActiveAt = Date.now()
-
-      if (record.type === "agent_start")
-        setStatus(session, "running")
-      if (record.type === "agent_settled") {
-        setStatus(session, "idle")
-        void refreshStats(session)
-        void writeIndex()
-      }
-      if (record.type === "compaction_end")
-        void refreshStats(session)
-
-      session.transcript.apply(record)
-      dispatch(session, toAgentEvent(record))
-      scheduleFlush(session)
-    },
-    onUiRequest: (request) => {
-      if (!DIALOG_METHODS.has(request.method))
-        return
-      store().pushRequest({ ...request, sessionId: session.id })
-    },
-    onStderr: line => log.debug(`agent ${session.id} stderr`, line),
-    onExit: (payload) => {
-      session.client = null
-      if (session.status !== "stopped")
-        pushNotice(session, "error", `pi 进程退出 (code ${payload.code})`)
-      for (const line of payload.stderrTail.slice(-5))
-        session.transcript.notice("warn", line)
-      store().setItems(session.id, session.transcript.snapshot())
-      setStatus(session, "stopped")
-      dispatch(session, { type: "stopped" })
-      void writeIndex()
-    },
-  }
-
-  let client = await AgentClient.attach(session.id, handlers)
-  const takeover = client !== null
-
-  if (client === null) {
-    client = await AgentClient.start({
-      id: session.id,
-      cwd: session.cwd,
-      args: spawnArgs(target, session, promptPath, resume),
-      env,
-    }, handlers)
-  }
-
-  session.client = client
-  session.status = "idle"
-
-  try {
-    if (takeover)
-      await client.command("get_state", {}, ATTACH_PROBE_MS)
-    await prepare(session, client, resume || takeover)
-  }
-  catch (error) {
-    session.client = null
-    await client.dispose().catch(() => undefined)
-    if (takeover && !retried)
-      return start(session, resume, true)
-    throw error
-  }
-
-  publish(session)
-  void writeIndex()
-}
-
-async function prepare(session: LiveSession, client: AgentClient, resume: boolean): Promise<void> {
-  const state = await client.command<SessionState>("get_state")
-  if (state.sessionFile !== undefined)
-    session.sessionFile = state.sessionFile
-  if (state.model?.id !== undefined) {
-    session.model = state.model.provider === undefined
-      ? state.model.id
-      : `${state.model.provider}/${state.model.id}`
-  }
-
-  session.status = state.isStreaming === true
-    ? "running"
-    : "idle"
-  store().setRuntime(session.id, { thinking: state.thinkingLevel ?? null })
-  void loadRuntime(session)
-
-  if (!resume)
-    return
-
-  try {
-    const payload = await client.command<{ messages?: AgentMessage[] }>("get_messages")
-    session.transcript.reset(toItems(payload.messages ?? []))
-    store().setItems(session.id, session.transcript.snapshot())
-  }
-  catch {
-    pushNotice(session, "warn", "历史恢复失败, 会话已重新开始")
-  }
-}
-
-function aliveCount(): number {
-  let count = 0
-  for (const session of live.values()) {
-    if (session.client !== null && session.client.alive)
-      count += 1
-  }
-  return count
-}
-
-async function recycleIdle(): Promise<boolean> {
-  let oldest: LiveSession | null = null
-
-  for (const session of live.values()) {
-    if (session.client === null || session.status === "running" || session.subscribers.size > 0)
-      continue
-    if (oldest === null || session.lastActiveAt < oldest.lastActiveAt)
-      oldest = session
-  }
-
-  if (oldest === null)
-    return false
-
-  await closeProcess(oldest)
-  return true
-}
-
-async function closeProcess(session: LiveSession): Promise<void> {
-  if (session.client !== null) {
-    const client = session.client
-    session.client = null
-    session.status = "stopped"
-    await client.dispose()
-    publish(session)
-  }
-
-  dispatch(session, { type: "stopped" })
-  releaseTasks(`agent-session:${session.id}`)
-
-  if (session.ephemeral) {
-    live.delete(session.id)
-    store().removeSession(session.id)
-    return
-  }
-
-  void writeIndex()
-}
-
-async function ensureProcess(session: LiveSession): Promise<AgentClient> {
-  if (session.client !== null && session.client.alive)
-    return session.client
-
-  while (aliveCount() >= MAX_PROCESSES) {
-    if (!await recycleIdle())
-      throw new ContextError("EUNAVAILABLE", "agent 进程数已达上限")
-  }
-
-  session.starting = true
-  setStatus(session, "starting")
-
-  try {
-    await start(session, !session.ephemeral && session.sessionFile !== null)
-  }
-  finally {
-    session.starting = false
-  }
-
-  if (session.client === null)
-    throw new ContextError("EUNAVAILABLE", "agent 会话启动失败")
-
-  return session.client
-}
-
 async function promptSession(session: LiveSession, text: string, opts?: AgentPromptOptions): Promise<"started" | "queued" | "handled"> {
   const client = await ensureProcess(session)
   const payload: Record<string, unknown> = { message: text }
@@ -554,31 +362,6 @@ export async function releaseOwnerSessions(instanceId: string): Promise<void> {
       await session.client.command("abort").catch(() => undefined)
     await closeProcess(session)
   }
-}
-
-function sweep(): void {
-  const now = Date.now()
-
-  for (const session of live.values()) {
-    if (session.client === null || session.status === "running" || session.subscribers.size > 0)
-      continue
-    if (session.ephemeral)
-      continue
-    if (now - session.lastActiveAt < IDLE_TIMEOUT_MS)
-      continue
-    if (store().activeId === session.id)
-      continue
-
-    void closeProcess(session)
-  }
-}
-
-let sweeper: ReturnType<typeof setInterval> | null = null
-
-function startAgentLifecycle(): void {
-  if (sweeper !== null)
-    return
-  sweeper = setInterval(sweep, SWEEP_INTERVAL_MS)
 }
 
 export async function initializeAgent(): Promise<void> {
