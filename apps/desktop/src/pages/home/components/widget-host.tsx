@@ -1,7 +1,7 @@
 import type { Context, ViewComponent, WidgetEntry, WidgetPlacement } from "@iotabox/types"
 import type { ReactNode } from "react"
 import { Button, Flex, Spinner, Text } from "@iotabox/ui"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { closeWidget, getInstance, openWidget } from "@/runtime/host"
 import styles from "./widget-host.module.css"
@@ -26,7 +26,9 @@ function messageOf(error: unknown): string {
 function WidgetMount({ placement, entry, onRetry }: Readonly<MountProps>): ReactNode {
   const [mounted, setMounted] = useState<Mounted | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [visible, setVisible] = useState(true)
   const [token, setToken] = useState(0)
+  const frameRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -48,8 +50,25 @@ function WidgetMount({ placement, entry, onRetry }: Readonly<MountProps>): React
   }, [placement, entry.id])
 
   useEffect(() => {
+    const node = frameRef.current
+    if (node === null)
+      return
+
+    const observer = new IntersectionObserver((records) => {
+      const record = records[0]
+      if (record !== undefined)
+        setVisible(record.isIntersecting)
+    })
+    observer.observe(node)
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [])
+
+  useEffect(() => {
     const interval = entry.interval
-    if (interval === undefined)
+    if (!visible || interval === undefined)
       return
 
     const timer = setInterval(() => {
@@ -59,34 +78,37 @@ function WidgetMount({ placement, entry, onRetry }: Readonly<MountProps>): React
     return () => {
       clearInterval(timer)
     }
-  }, [entry.interval])
+  }, [entry.interval, visible])
 
-  if (error !== null) {
-    return (
-      <Flex direction="column" align="center" justify="center" gap={2} className={styles.state}>
-        <Text size="sm" tone="muted">{error}</Text>
-        <Button size="sm" variant="outline" onClick={onRetry}>重试</Button>
-      </Flex>
-    )
-  }
-
-  if (mounted === null) {
-    return (
-      <Flex justify="center" align="center" className={styles.state}>
-        <Spinner size="sm" />
-      </Flex>
-    )
-  }
-
-  const View = mounted.view as (props: { ctx: Context }) => ReactNode
+  const content = error !== null
+    ? (
+        <Flex direction="column" align="center" justify="center" gap={2} className={styles.state}>
+          <Text size="sm" tone="muted">{error}</Text>
+          <Button size="sm" variant="outline" onClick={onRetry}>重试</Button>
+        </Flex>
+      )
+    : mounted === null
+      ? (
+          <Flex justify="center" align="center" className={styles.state}>
+            <Spinner size="sm" />
+          </Flex>
+        )
+      : (
+          <ErrorBoundary onError={caught => setError(caught.message)}>
+            <View key={token} ctx={mounted.ctx} view={mounted.view} />
+          </ErrorBoundary>
+        )
 
   return (
-    <div className={styles.frame}>
-      <ErrorBoundary onError={caught => setError(caught.message)}>
-        <View key={token} ctx={mounted.ctx} />
-      </ErrorBoundary>
+    <div ref={frameRef} className={styles.frame}>
+      {content}
     </div>
   )
+}
+
+function View({ ctx, view }: Readonly<{ ctx: Context, view: ViewComponent }>): ReactNode {
+  const Component = view as (props: { ctx: Context }) => ReactNode
+  return <Component ctx={ctx} />
 }
 
 /** 挂载一个小组件实例; 失败或主动重试时整体重建, 顺手停掉旧实例 */

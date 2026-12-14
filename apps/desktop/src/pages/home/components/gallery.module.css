@@ -1,0 +1,33 @@
+.item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--iotabox-space-3);
+  width: 100%;
+  padding: var(--iotabox-space-2) var(--iotabox-space-3);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+  background: var(--iotabox-color-bg);
+  color: var(--iotabox-color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.item:hover {
+  background: var(--iotabox-color-hover);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  flex-shrink: 0;
+  font-family: var(--iotabox-font-mono);
+  font-size: var(--iotabox-font-size-xs);
+  color: var(--iotabox-color-text-muted);
+}

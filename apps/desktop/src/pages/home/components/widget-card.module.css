@@ -1,0 +1,107 @@
+.card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-lg);
+  background: var(--iotabox-color-surface);
+}
+
+.dragging {
+  z-index: 2;
+  border-color: var(--iotabox-color-primary);
+  box-shadow: var(--iotabox-shadow-md);
+  opacity: 0.6;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tools {
+  position: absolute;
+  top: var(--iotabox-space-1);
+  right: var(--iotabox-space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  padding: calc(var(--iotabox-space-1) / 2);
+  border-radius: var(--iotabox-radius-sm);
+  background: var(--iotabox-color-surface);
+  box-shadow: var(--iotabox-shadow-sm);
+}
+
+.grip {
+  display: inline-flex;
+  align-items: center;
+  padding: calc(var(--iotabox-space-1) / 2);
+  border: 0;
+  border-radius: var(--iotabox-radius-sm);
+  background: transparent;
+  color: var(--iotabox-color-text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.grip:active {
+  cursor: grabbing;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: calc(var(--iotabox-space-unit) * 32);
+}
+
+.menuItem {
+  width: 100%;
+  padding: var(--iotabox-space-1) var(--iotabox-space-2);
+  border: 0;
+  border-radius: var(--iotabox-radius-sm);
+  background: transparent;
+  color: var(--iotabox-color-text);
+  font: inherit;
+  font-size: var(--iotabox-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem:hover:not(:disabled) {
+  background: var(--iotabox-color-hover);
+}
+
+.menuItem:disabled {
+  opacity: var(--iotabox-opacity-disabled);
+  cursor: default;
+}
+
+.sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding-bottom: var(--iotabox-space-1);
+  margin-bottom: var(--iotabox-space-1);
+  border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border-subtle);
+}
+
+.size {
+  padding: 2px var(--iotabox-space-2);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-sm);
+  background: transparent;
+  color: var(--iotabox-color-text-muted);
+  font-family: var(--iotabox-font-mono);
+  font-size: var(--iotabox-font-size-xs);
+  cursor: pointer;
+}
+
+.sizeActive {
+  border-color: var(--iotabox-color-primary);
+  color: var(--iotabox-color-primary-text);
+}
