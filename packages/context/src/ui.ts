@@ -1,11 +1,22 @@
 import type { UiApi } from "@iotabox/types"
 import type { ContextOptions, Guard } from "./types"
-import { notReady } from "./guard"
 
 export function createUiApi(options: ContextOptions, guard: Guard): UiApi {
+  const { ui } = options.bindings
+
   return {
-    setThemeSource: () => notReady("ui.setThemeSource"),
-    resize: opts => guard.require("ui:window", "ui.resize")
-      .then(() => options.bridge.window.setSize(opts.width, opts.height)),
+    setTitle: title => guard.require("ui:control", "ui.setTitle").then(() => {
+      ui.setTitle(title)
+    }),
+    setBadge: text => guard.require("ui:control", "ui.setBadge").then(() => {
+      ui.setBadge(text)
+    }),
+    focus: () => guard.require("ui:control", "ui.focus").then(() => {
+      ui.focus()
+    }),
+    close: () => guard.require("ui:control", "ui.close").then(() => {
+      ui.close()
+    }),
+    guard: fn => guard.require("ui:control", "ui.guard").then(() => ui.guard(fn)),
   }
 }

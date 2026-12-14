@@ -39,7 +39,7 @@ export function useDebugState(ctx: Context): DebugState {
     const next = count + 1
     setCount(next)
     void ctx.store.plugin.set("count", next)
-    void ctx.tab.setTitle(`调试 ${next}`)
+    void ctx.ui.setTitle(`调试 ${next}`)
   }
 
   return { count, peers, bump }

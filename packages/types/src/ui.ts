@@ -1,5 +1,3 @@
-import type { ThemeSource } from "./theme"
-
 export type NotificationLevel = "info" | "success" | "warn" | "error"
 
 export interface ToastOptions {
@@ -31,6 +29,9 @@ export interface NotifyHandle extends ToastHandle {
 }
 
 export interface UiApi {
-  setThemeSource: (source: ThemeSource) => Promise<void>
-  resize: (opts: { width: number, height: number }) => Promise<void>
+  setTitle: (title: string) => Promise<void>
+  setBadge: (text: string | null) => Promise<void>
+  focus: () => Promise<void>
+  close: () => Promise<void>
+  guard: (guard: () => boolean | Promise<boolean>) => Promise<() => void>
 }

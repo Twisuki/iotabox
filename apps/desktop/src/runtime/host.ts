@@ -23,7 +23,7 @@ import { createPageContext } from "./host/page-context"
 import { currentManager, inspectPlugin, rescanPlugins, setPluginEnabled as setPluginEnabledOn } from "./host/plugin-admin"
 import { bridge, hostPaths } from "./host/state"
 import { storeBinding } from "./host/store"
-import { createTabs, tabGuards } from "./host/tabs"
+import { createTabs, uiGuards } from "./host/tabs"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
 import { toggleSidebar } from "./settings"
@@ -122,7 +122,7 @@ host.subscribe((event) => {
 
   state.removeInstance(info.instanceId)
   state.removeTab(info.instanceId)
-  tabGuards.delete(info.instanceId)
+  uiGuards.delete(info.instanceId)
   releaseTasks(info.instanceId)
   void releaseOwnerSessions(info.instanceId)
   releaseAgentTasks(info.instanceId)

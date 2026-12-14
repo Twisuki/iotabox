@@ -36,7 +36,7 @@ const API_CAPABILITIES = `Common APIs and the capability each needs (calling one
   ctx.process.spawn                            process:spawn
   ctx.process.open                             process:open
   ctx.task.create                              task:control
-  ctx.tab.setTitle / setBadge / focus / close  tab:control
+  ctx.ui.setTitle / setBadge / focus / close   ui:control
   ctx.store.plugin                             store:plugin
   ctx.store.instance                           store:instance
   ctx.fs.*                                     fs:data / fs:temp / fs:cwd / fs:abs respectively`

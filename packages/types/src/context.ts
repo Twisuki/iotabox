@@ -9,7 +9,6 @@ import type { ProcessApi } from "./process"
 import type { RegistryApi } from "./registry"
 import type { PathsApi, SelfApi } from "./self"
 import type { StoreApi } from "./store"
-import type { TabApi } from "./tab"
 import type { TaskApi } from "./task"
 import type { AlertOptions, NotifyHandle, NotifyOptions, ToastHandle, ToastOptions, UiApi } from "./ui"
 
@@ -23,7 +22,6 @@ export interface Context {
   readonly endpoints: EndpointApi
   readonly registry: RegistryApi
   readonly host: HostApi
-  readonly tab: TabApi
   readonly task: TaskApi
   readonly toast: (opts: ToastOptions) => Promise<ToastHandle>
   readonly notify: (opts: NotifyOptions) => Promise<NotifyHandle>

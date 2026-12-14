@@ -21,8 +21,8 @@ export interface TabsDeps {
   notifyError: (title: string, body: string) => void
 }
 
-/** tab 关闭前的确认门闩, 由插件通过 ctx.tab.guard 注册 */
-export const tabGuards = new Map<string, () => boolean | Promise<boolean>>()
+/** 关闭前的确认门闩, 由插件通过 ctx.ui.guard 注册 */
+export const uiGuards = new Map<string, () => boolean | Promise<boolean>>()
 
 export function createTabs(deps: TabsDeps) {
   const closedTabs: ClosedTab[] = []
@@ -121,7 +121,7 @@ export function createTabs(deps: TabsDeps) {
       return
     }
 
-    const guard = tabGuards.get(tabId)
+    const guard = uiGuards.get(tabId)
     if (guard !== undefined) {
       const allowed = await Promise.resolve(guard()).catch(() => false)
       if (!allowed)
@@ -136,7 +136,7 @@ export function createTabs(deps: TabsDeps) {
       })
     }
 
-    tabGuards.delete(tabId)
+    uiGuards.delete(tabId)
     try {
       await deps.stop(tabId)
     }

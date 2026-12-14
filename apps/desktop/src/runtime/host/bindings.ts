@@ -7,7 +7,7 @@ import { createTask } from "../tasks"
 import { notifications } from "./notifications"
 import { rescanPlugins, setPluginEnabled } from "./plugin-admin"
 import { storeBinding } from "./store"
-import { tabGuards } from "./tabs"
+import { uiGuards } from "./tabs"
 
 export function createBindings(host: Host, instanceId: string, controller: AbortController, closeTab: (id: string) => Promise<void>): ContextBindings {
   return {
@@ -25,7 +25,7 @@ export function createBindings(host: Host, instanceId: string, controller: Abort
       setEnabled: (pluginId, enabled) => setPluginEnabled(host, pluginId, enabled),
       rescan: rescanPlugins,
     },
-    tab: {
+    ui: {
       setTitle: (title) => {
         useWorkbenchStore.getState().updateTab(instanceId, { title })
       },
@@ -39,9 +39,9 @@ export function createBindings(host: Host, instanceId: string, controller: Abort
         void closeTab(instanceId)
       },
       guard: (fn) => {
-        tabGuards.set(instanceId, fn)
+        uiGuards.set(instanceId, fn)
         return () => {
-          tabGuards.delete(instanceId)
+          uiGuards.delete(instanceId)
         }
       },
     },

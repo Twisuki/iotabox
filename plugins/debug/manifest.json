@@ -14,7 +14,7 @@
     "registry:self",
     "store:instance",
     "store:plugin",
-    "tab:control",
+    "ui:control",
     "task:control",
     "toast"
   ],

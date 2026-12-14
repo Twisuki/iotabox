@@ -2,7 +2,7 @@ import type { Bridge } from "@iotabox/bridge"
 import type { Host } from "@iotabox/core"
 import type { AgentAccess, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions, AlertOptions, DeclaredCapability, HostSettings, NotifyHandle, NotifyOptions, StoreNamespace, TaskHandle, TaskOptions, ToastHandle, ToastOptions } from "@iotabox/types"
 
-export interface TabBinding {
+export interface UiBinding {
   setTitle: (title: string) => void
   setBadge: (text: string | null) => void
   focus: () => void
@@ -52,7 +52,7 @@ export interface HostManageBinding {
 
 export interface ContextBindings {
   agent: AgentBinding
-  tab: TabBinding
+  ui: UiBinding
   task: TaskBinding
   store: StoreBinding
   notifications: NotificationBinding

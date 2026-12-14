@@ -12,7 +12,6 @@ import { createProcessApi } from "./process"
 import { createRegistryApi } from "./registry"
 import { createSelfApi } from "./self"
 import { createStoreApi } from "./store"
-import { createTabApi } from "./tab"
 import { createTaskApi } from "./task"
 import { createUiApi } from "./ui"
 
@@ -30,10 +29,9 @@ export function createContext(options: ContextOptions): Context {
     endpoints: createEndpointsApi(guard),
     registry: createRegistryApi(options, guard),
     host: createHostApi(options, guard),
-    tab: createTabApi(options, guard),
+    ui: createUiApi(options, guard),
     task: createTaskApi(options, guard),
     ...createNotifications(options, guard),
-    ui: createUiApi(options, guard),
     agent,
     store: createStoreApi(guard, options.instanceId, options.pluginId),
     can: guard.can,

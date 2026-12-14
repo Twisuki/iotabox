@@ -170,7 +170,7 @@ export const TOOLS: Record<string, AgentTool> = {
     },
   },
   "tabs.list": {
-    capability: "tab:control",
+    capability: "ui:control",
     approval: false,
     run: async (owner) => {
       const tabs = requireDeps().listTabs(owner)
@@ -182,7 +182,7 @@ export const TOOLS: Record<string, AgentTool> = {
     },
   },
   "tab.focus": {
-    capability: "tab:control",
+    capability: "ui:control",
     approval: false,
     run: async (owner, args) => {
       const id = text(args.tab, "tab")
@@ -191,7 +191,7 @@ export const TOOLS: Record<string, AgentTool> = {
     },
   },
   "tab.close": {
-    capability: "tab:control",
+    capability: "ui:control",
     approval: true,
     run: async (owner, args) => {
       const id = text(args.tab, "tab")
