@@ -29,8 +29,3 @@ export interface InstanceHooks {
   onStop?: (ctx: Context) => void | Promise<void>
   onError?: (ctx: Context, error: unknown) => void | Promise<void>
 }
-
-export interface PluginModule {
-  default?: (props: { ctx: Context }) => unknown
-  hooks?: InstanceHooks
-}

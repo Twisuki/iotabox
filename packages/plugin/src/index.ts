@@ -1,8 +1,8 @@
 import type { PluginManifest } from "@iotabox/types"
 import { ContextError } from "@iotabox/types"
 
-export type { ManifestAudit } from "./audit"
-export { auditManifest, checkHostApi } from "./audit"
+export type { DefinitionAudit, ManifestAudit } from "./audit"
+export { auditDefinition, auditManifest, checkHostApi } from "./audit"
 
 const ID_PATTERN = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)*$/
 
