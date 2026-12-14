@@ -5,6 +5,7 @@ import { DEFAULT_WIDGET_SIZE } from "@iotabox/types"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { collectWidgets, keyOf, resolveEntries } from "../lib/catalog"
 import { MAX_PER_PLUGIN, MAX_TOTAL, newPlacement, readPlacements, writePlacements } from "../lib/config"
+import { defaultPlacements } from "../lib/defaults"
 
 function messageOf(error: unknown): string {
   return error instanceof Error
@@ -38,7 +39,7 @@ export function useHome(page: PageContext): HomeState {
   useEffect(() => {
     let cancelled = false
 
-    readPlacements()
+    readPlacements(defaultPlacements)
       .then(async (next) => {
         const map = await resolveEntries(next)
         if (cancelled)

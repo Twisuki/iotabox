@@ -58,9 +58,18 @@ function configPath(): string {
   return `${hostPaths.root.replace(/[\\/]+$/u, "")}/${FILE}`
 }
 
-export async function readPlacements(): Promise<WidgetPlacement[]> {
-  const parsed = await bridge.fs.readText(configPath()).then(text => JSON.parse(text) as unknown).catch(() => null)
-  return normalize(parsed)
+/** 读取摆放; 配置文件不存在时用 fallback 铺首次布局, 存在则以其为准 */
+export async function readPlacements(fallback: () => WidgetPlacement[]): Promise<WidgetPlacement[]> {
+  const text = await bridge.fs.readText(configPath()).catch(() => null)
+  if (text === null)
+    return fallback()
+
+  try {
+    return normalize(JSON.parse(text))
+  }
+  catch {
+    return []
+  }
 }
 
 let timer: ReturnType<typeof setTimeout> | null = null

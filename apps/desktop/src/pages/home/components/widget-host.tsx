@@ -4,6 +4,7 @@ import { Button, Flex, Spinner, Text } from "@iotabox/ui"
 import { useEffect, useRef, useState } from "react"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { closeWidget, getInstance, openWidget } from "@/runtime/host"
+import { BUILTIN_PLUGIN_ID } from "@/runtime/widgets"
 import styles from "./widget-host.module.css"
 
 interface Mounted {
@@ -111,9 +112,25 @@ function View({ ctx, view }: Readonly<{ ctx: Context, view: ViewComponent }>): R
   return <Component ctx={ctx} />
 }
 
+/** 内置小组件不接实例, 直接用宿主组件渲染 */
+function BuiltinMount({ entry }: Readonly<{ entry: WidgetEntry }>): ReactNode {
+  const View = entry.view as () => ReactNode
+
+  return (
+    <div className={styles.frame}>
+      <ErrorBoundary>
+        <View />
+      </ErrorBoundary>
+    </div>
+  )
+}
+
 /** 挂载一个小组件实例; 失败或主动重试时整体重建, 顺手停掉旧实例 */
 export function WidgetHost({ placement, entry }: Readonly<{ placement: WidgetPlacement, entry: WidgetEntry }>): ReactNode {
   const [attempt, setAttempt] = useState(0)
+
+  if (placement.pluginId === BUILTIN_PLUGIN_ID)
+    return <BuiltinMount entry={entry} />
 
   return (
     <WidgetMount
