@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import type { HomeGroup, HomeGroupView } from "../config"
+import type { LibraryGroup, LibraryGroupView } from "../config"
 import { Icon } from "@iotabox/icons"
 import { Badge, Box, cx, Divider, Flex, Heading, IconButton, Input, List, ListItem, Popover, Text } from "@iotabox/ui"
 import { useState } from "react"
@@ -7,15 +7,15 @@ import styles from "./group-section.module.css"
 import { PluginCard } from "./plugin-card"
 
 export function GroupSection({ view, groups, locked, onLaunch, onAssign, onMove, onRename, onSetDefault, onDelete }: Readonly<{
-  view: HomeGroupView
-  groups: readonly HomeGroup[]
+  view: LibraryGroupView
+  groups: readonly LibraryGroup[]
   locked: boolean
   onLaunch: (pluginId: string) => void
   onAssign: (pluginId: string, groupId: string) => void
   onMove: (groupId: string, delta: number) => void
   onRename: (groupId: string, name: string) => void
   onSetDefault: (groupId: string) => void
-  onDelete: (group: HomeGroup) => void
+  onDelete: (group: LibraryGroup) => void
 }>): ReactNode {
   const [menuOpen, setMenuOpen] = useState(false)
   const [renaming, setRenaming] = useState(false)

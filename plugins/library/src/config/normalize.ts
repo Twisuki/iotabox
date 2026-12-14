@@ -1,8 +1,8 @@
-import type { HomeConfig, HomeGroup } from "./types"
+import type { LibraryConfig, LibraryGroup } from "./types"
 import { createDefaultGroup, newGroupId, pluginIds } from "./base"
 import { CONFIG_VERSION, RECENT_LIMIT } from "./types"
 
-export function normalizeConfig(value: unknown): HomeConfig {
+export function normalizeConfig(value: unknown): LibraryConfig {
   if (typeof value !== "object" || value === null) {
     return {
       version: CONFIG_VERSION,
@@ -14,7 +14,7 @@ export function normalizeConfig(value: unknown): HomeConfig {
   }
 
   const raw = value as Record<string, unknown>
-  const groups: HomeGroup[] = []
+  const groups: LibraryGroup[] = []
   const groupIds = new Set<string>()
   const assigned = new Set<string>()
   let hasDefault = false

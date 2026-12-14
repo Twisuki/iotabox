@@ -1,6 +1,6 @@
 {
-  "id": "home",
-  "name": "主页",
+  "id": "library",
+  "name": "插件库",
   "version": "0.0.0",
   "hostApi": "^0.4.0",
   "entry": "index.js",
@@ -14,5 +14,5 @@
     "store:plugin"
   ],
   "autostart": true,
-  "icon": "plugin.house"
+  "icon": "plugin.layout-grid"
 }

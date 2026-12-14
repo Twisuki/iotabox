@@ -1,5 +1,5 @@
 import type { Context, PluginInfo } from "@iotabox/types"
-import type { HomeConfig, HomeGroup } from "../config"
+import type { LibraryConfig, LibraryGroup } from "../config"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { assignPlugin, CONFIG_STORE_KEY, createGroup, deleteGroup, moveGroup, normalizeConfig, renameGroup, setDefaultGroup } from "../config"
 
@@ -19,31 +19,31 @@ async function notifyError(ctx: Context, title: string, error: unknown): Promise
   })
 }
 
-export interface HomeState {
-  config: HomeConfig | null
+export interface LibraryState {
+  config: LibraryConfig | null
   catalog: PluginInfo[] | null
   locked: boolean
   error: string | null
   reload: () => Promise<void>
   launch: (pluginId: string) => void
   createGroup: () => void
-  removeGroup: (group: HomeGroup) => Promise<void>
+  removeGroup: (group: LibraryGroup) => Promise<void>
   moveGroup: (groupId: string, delta: number) => void
   renameGroup: (groupId: string, name: string) => void
   setDefaultGroup: (groupId: string) => void
   assign: (pluginId: string, groupId: string) => void
 }
 
-export function useHomeConfig(ctx: Context): HomeState {
-  const [config, setConfig] = useState<HomeConfig | null>(null)
+export function useLibraryConfig(ctx: Context): LibraryState {
+  const [config, setConfig] = useState<LibraryConfig | null>(null)
   const [catalog, setCatalog] = useState<PluginInfo[] | null>(null)
   const [locked, setLocked] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const latestConfigRef = useRef<HomeConfig | null>(null)
+  const latestConfigRef = useRef<LibraryConfig | null>(null)
   const lockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingScrollRef = useRef<string | null>(null)
 
-  const applySnapshot = useCallback((value: unknown): HomeConfig => {
+  const applySnapshot = useCallback((value: unknown): LibraryConfig => {
     const next = normalizeConfig(value)
     latestConfigRef.current = next
     setConfig(next)
@@ -59,7 +59,7 @@ export function useHomeConfig(ctx: Context): HomeState {
       const next = applySnapshot(stored)
 
       if (JSON.stringify(next) !== JSON.stringify(stored)) {
-        await ctx.store.plugin.set(CONFIG_STORE_KEY, next).catch((caught: unknown) => notifyError(ctx, "初始化主页配置失败", caught))
+        await ctx.store.plugin.set(CONFIG_STORE_KEY, next).catch((caught: unknown) => notifyError(ctx, "初始化插件库配置失败", caught))
       }
 
       setCatalog(plugins)
@@ -67,17 +67,17 @@ export function useHomeConfig(ctx: Context): HomeState {
     }
     catch (caught) {
       setError(messageOf(caught))
-      await notifyError(ctx, "加载主页失败", caught)
+      await notifyError(ctx, "加载插件库失败", caught)
     }
   }, [ctx, applySnapshot])
 
-  const commit = useCallback((update: (current: HomeConfig) => HomeConfig): void => {
+  const commit = useCallback((update: (current: LibraryConfig) => LibraryConfig): void => {
     const current = latestConfigRef.current
     if (current === null)
       return
 
     void ctx.store.plugin.set(CONFIG_STORE_KEY, update(current))
-      .catch((caught: unknown) => notifyError(ctx, "保存主页配置失败", caught))
+      .catch((caught: unknown) => notifyError(ctx, "保存插件库配置失败", caught))
   }, [ctx])
 
   useEffect(() => {
@@ -133,7 +133,7 @@ export function useHomeConfig(ctx: Context): HomeState {
     commit(() => next)
   }, [commit])
 
-  const remove = useCallback(async (group: HomeGroup): Promise<void> => {
+  const remove = useCallback(async (group: LibraryGroup): Promise<void> => {
     const confirmed = await ctx.alert({
       level: "warn",
       title: `删除分组 ${group.name}`,

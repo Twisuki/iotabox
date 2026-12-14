@@ -1,19 +1,19 @@
 import type { PluginInfo } from "@iotabox/types"
 
-export interface HomeGroup {
+export interface LibraryGroup {
   id: string
   name: string
   plugins: string[]
   default: boolean
 }
 
-export interface HomeConfig {
+export interface LibraryConfig {
   version: 1
-  groups: HomeGroup[]
+  groups: LibraryGroup[]
   recent: string[]
 }
 
-export interface HomeGroupView {
+export interface LibraryGroupView {
   id: string
   name: string
   plugins: PluginInfo[]

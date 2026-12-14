@@ -1,7 +1,7 @@
 import type { PluginInfo } from "@iotabox/types"
-import type { HomeConfig, HomeGroupView } from "./types"
+import type { LibraryConfig, LibraryGroupView } from "./types"
 
-export function groupOf(config: HomeConfig, pluginId: string): string | null {
+export function groupOf(config: LibraryConfig, pluginId: string): string | null {
   for (const group of config.groups) {
     if (group.plugins.includes(pluginId))
       return group.id
@@ -10,11 +10,11 @@ export function groupOf(config: HomeConfig, pluginId: string): string | null {
   return null
 }
 
-export function resolveView(config: HomeConfig, catalog: PluginInfo[]): HomeGroupView[] {
+export function resolveView(config: LibraryConfig, catalog: PluginInfo[]): LibraryGroupView[] {
   const enabled = catalog.filter(item => item.enabled)
   const byId = new Map(enabled.map(item => [item.id, item]))
   const assigned = new Set<string>()
-  const views: HomeGroupView[] = []
+  const views: LibraryGroupView[] = []
   let defaultIndex = -1
 
   for (const group of config.groups) {

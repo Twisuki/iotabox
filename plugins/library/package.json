@@ -1,5 +1,5 @@
 {
-  "name": "@iotabox/plugin-home",
+  "name": "@iotabox/plugin-library",
   "type": "module",
   "version": "0.0.0",
   "private": true,

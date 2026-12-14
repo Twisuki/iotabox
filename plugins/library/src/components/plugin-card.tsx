@@ -1,6 +1,6 @@
 import type { PluginInfo } from "@iotabox/types"
 import type { ReactNode } from "react"
-import type { HomeGroup } from "../config"
+import type { LibraryGroup } from "../config"
 import { Icon } from "@iotabox/icons"
 import { cx, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
 import { useState } from "react"
@@ -8,7 +8,7 @@ import styles from "./plugin-card.module.css"
 
 export function PluginCard({ plugin, groups, currentGroup, onLaunch, onAssign }: Readonly<{
   plugin: PluginInfo
-  groups: readonly HomeGroup[]
+  groups: readonly LibraryGroup[]
   currentGroup: string
   onLaunch: () => void
   onAssign: (groupId: string) => void

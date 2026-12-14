@@ -2,10 +2,10 @@ import type { PluginDefinition, PluginManifest } from "@iotabox/types"
 import { auditDefinition, parseManifest } from "@iotabox/plugin"
 import * as debug from "@iotabox/plugin-debug"
 import debugManifest from "@iotabox/plugin-debug/manifest.json"
-import * as home from "@iotabox/plugin-home"
-import homeManifest from "@iotabox/plugin-home/manifest.json"
 import * as launcher from "@iotabox/plugin-launcher"
 import launcherManifest from "@iotabox/plugin-launcher/manifest.json"
+import * as library from "@iotabox/plugin-library"
+import libraryManifest from "@iotabox/plugin-library/manifest.json"
 import { ContextError } from "@iotabox/types"
 import { log } from "@/logger"
 
@@ -34,6 +34,6 @@ function define(manifest: unknown, mod: ModuleNamespace): BuiltinPlugin {
 
 export const builtinPlugins: BuiltinPlugin[] = [
   define(debugManifest, debug),
-  define(homeManifest, home),
+  define(libraryManifest, library),
   define(launcherManifest, launcher),
 ]

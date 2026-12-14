@@ -1,4 +1,4 @@
-import type { HomeGroup } from "./types"
+import type { LibraryGroup } from "./types"
 import { DEFAULT_GROUP_NAME, NEW_GROUP_NAME } from "./types"
 
 export function newGroupId(): string {
@@ -12,7 +12,7 @@ export function pluginIds(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === "string" && item !== "")
 }
 
-export function createDefaultGroup(): HomeGroup {
+export function createDefaultGroup(): LibraryGroup {
   return {
     id: newGroupId(),
     name: DEFAULT_GROUP_NAME,
@@ -21,7 +21,7 @@ export function createDefaultGroup(): HomeGroup {
   }
 }
 
-export function nextGroupName(groups: readonly HomeGroup[]): string {
+export function nextGroupName(groups: readonly LibraryGroup[]): string {
   const names = new Set(groups.map(group => group.name))
   if (!names.has(NEW_GROUP_NAME))
     return NEW_GROUP_NAME

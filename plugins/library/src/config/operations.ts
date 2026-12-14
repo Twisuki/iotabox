@@ -1,7 +1,7 @@
-import type { HomeConfig } from "./types"
+import type { LibraryConfig } from "./types"
 import { createDefaultGroup, newGroupId, nextGroupName } from "./base"
 
-export function createGroup(config: HomeConfig, name?: string): HomeConfig {
+export function createGroup(config: LibraryConfig, name?: string): LibraryConfig {
   const trimmed = name?.trim() ?? ""
   const groupName = trimmed === ""
     ? nextGroupName(config.groups)
@@ -21,7 +21,7 @@ export function createGroup(config: HomeConfig, name?: string): HomeConfig {
   }
 }
 
-export function renameGroup(config: HomeConfig, id: string, name: string): HomeConfig {
+export function renameGroup(config: LibraryConfig, id: string, name: string): LibraryConfig {
   const next = name.trim()
   if (next === "")
     return config
@@ -34,7 +34,7 @@ export function renameGroup(config: HomeConfig, id: string, name: string): HomeC
   }
 }
 
-export function deleteGroup(config: HomeConfig, id: string): HomeConfig {
+export function deleteGroup(config: LibraryConfig, id: string): LibraryConfig {
   const removed = config.groups.find(group => group.id === id)
   const groups = config.groups.filter(group => group.id !== id)
 
@@ -51,7 +51,7 @@ export function deleteGroup(config: HomeConfig, id: string): HomeConfig {
   return { ...config, groups }
 }
 
-export function setDefaultGroup(config: HomeConfig, id: string): HomeConfig {
+export function setDefaultGroup(config: LibraryConfig, id: string): LibraryConfig {
   if (!config.groups.some(group => group.id === id))
     return config
 
@@ -61,7 +61,7 @@ export function setDefaultGroup(config: HomeConfig, id: string): HomeConfig {
   }
 }
 
-export function moveGroup(config: HomeConfig, id: string, delta: number): HomeConfig {
+export function moveGroup(config: LibraryConfig, id: string, delta: number): LibraryConfig {
   const index = config.groups.findIndex(group => group.id === id)
   const target = index + delta
   if (index < 0 || target < 0 || target >= config.groups.length)
@@ -76,7 +76,7 @@ export function moveGroup(config: HomeConfig, id: string, delta: number): HomeCo
   return { ...config, groups }
 }
 
-export function assignPlugin(config: HomeConfig, pluginId: string, groupId: string): HomeConfig {
+export function assignPlugin(config: LibraryConfig, pluginId: string, groupId: string): LibraryConfig {
   const groups = config.groups.map(group => ({
     ...group,
     plugins: group.plugins.filter(item => item !== pluginId),
