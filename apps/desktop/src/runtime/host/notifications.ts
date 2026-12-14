@@ -79,7 +79,7 @@ export function toastHost(level: NotificationLevel, title: string, body?: string
 }
 
 export function notifHost(level: NotificationLevel, title: string, body?: string): void {
-  pushNotification(level, title, body)
+  void notifications.notify({ level, title, body })
 }
 
 export function confirmHost(input: { title: string, body?: string, confirmText?: string, cancelText?: string, danger?: boolean }): Promise<boolean> {

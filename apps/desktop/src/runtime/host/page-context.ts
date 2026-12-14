@@ -2,7 +2,7 @@ import type { Host } from "@iotabox/core"
 import type { PageContext } from "../page-context"
 import { loadCredentials, openAgentDir, probeActiveProviders, removeCredential, saveCredential } from "../agent/credentials"
 import { loadSettings, updateSettings } from "../settings"
-import { confirmHost, notifHost } from "./notifications"
+import { confirmHost, notifications } from "./notifications"
 import { setPluginEnabled } from "./plugin-admin"
 import { bridge } from "./state"
 
@@ -14,7 +14,9 @@ export interface PageContextDeps {
 
 export function createPageContext({ host, restart, quit }: PageContextDeps): PageContext {
   return {
-    notify: opts => notifHost(opts.level ?? "info", opts.title, opts.body),
+    notify: (opts) => {
+      void notifications.notify(opts)
+    },
     alert: opts => confirmHost({
       title: opts.title,
       body: opts.body,
