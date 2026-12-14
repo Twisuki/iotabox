@@ -9,6 +9,8 @@ import { ToolBlock } from "./components/tool-block"
 import { segmentsOf, textOf } from "./lib/segments"
 import { Markdown } from "./markdown"
 
+const STICK_THRESHOLD = 32
+
 const NOTICE_CLASS = {
   info: styles.notice,
   warn: cx(styles.notice, styles.noticeWarn),
@@ -29,16 +31,26 @@ export function TranscriptView({ items, onRegenerate, onEdit, onFork }: Readonly
   onEdit: (userIndex: number, text: string) => void
   onFork: (userIndex: number) => void
 }>): ReactNode {
-  const endRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const stickRef = useRef(true)
   const pending = items.some(item => item.kind === "message" && item.pending)
   let userCount = -1
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" })
+    const list = listRef.current
+    if (list !== null && stickRef.current)
+      list.scrollTop = list.scrollHeight
   }, [items, pending])
 
   return (
-    <div className={styles.transcript}>
+    <div
+      ref={listRef}
+      className={styles.transcript}
+      onScroll={(event) => {
+        const list = event.currentTarget
+        stickRef.current = list.scrollHeight - list.scrollTop - list.clientHeight < STICK_THRESHOLD
+      }}
+    >
       {items.map((item) => {
         if (item.kind === "notice") {
           return (
@@ -97,7 +109,6 @@ export function TranscriptView({ items, onRegenerate, onEdit, onFork }: Readonly
           </div>
         )
       })}
-      <div ref={endRef} />
     </div>
   )
 }

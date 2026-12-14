@@ -111,6 +111,7 @@ export function AgentPage(): ReactNode {
           : (
               <div className={styles.chatBody}>
                 <TranscriptView
+                  key={activeId ?? "none"}
                   items={agent.messages}
                   onRegenerate={agent.regenerate}
                   onEdit={agent.editUser}
