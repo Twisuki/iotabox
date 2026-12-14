@@ -181,7 +181,7 @@ pub fn extension_path(app: &AppHandle) -> String {
     }
 
     if let Ok(resources) = app.path().resource_dir() {
-        for name in ["pi-extension.ts", "pi-extension.mjs"] {
+        for name in ["pi-extension.mjs", "pi-extension.ts"] {
             let candidate = resources.join(name);
             if candidate.is_file() {
                 return candidate.to_string_lossy().to_string();
