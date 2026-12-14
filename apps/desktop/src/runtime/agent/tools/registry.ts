@@ -1,5 +1,6 @@
 import type { AgentTool } from "./types"
 import { requireDeps, text } from "./deps"
+import { toProgress } from "./progress"
 
 export const TOOLS: Record<string, AgentTool> = {
   "plugins.list": {
@@ -207,9 +208,7 @@ export const TOOLS: Record<string, AgentTool> = {
         detail: typeof args.detail === "string"
           ? args.detail
           : undefined,
-        progress: typeof args.progress === "number"
-          ? { value: args.progress }
-          : undefined,
+        progress: toProgress(args.progress) ?? undefined,
       })
       return `Created task ${id}`
     },
@@ -219,11 +218,6 @@ export const TOOLS: Record<string, AgentTool> = {
     approval: false,
     run: async (_owner, args) => {
       const id = text(args.task, "task")
-      const progress = typeof args.progress === "number"
-        ? { value: args.progress }
-        : args.progress === null
-          ? null
-          : undefined
       requireDeps().taskPatch(id, {
         title: typeof args.title === "string"
           ? args.title
@@ -231,7 +225,7 @@ export const TOOLS: Record<string, AgentTool> = {
         detail: typeof args.detail === "string" || args.detail === null
           ? args.detail as string | null
           : undefined,
-        progress,
+        progress: toProgress(args.progress),
       })
       return `Updated task ${id}`
     },

@@ -22,7 +22,7 @@ export function TasksSection({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
           </Button>
         </Flex>
         <Text size="sm" tone="muted">
-          进度任务 5 秒完成并改一次标题; 不确定进度 3 秒完成; 失败任务 2 秒后标红; 常驻任务只在任务列表里关闭
+          进度任务 5 秒完成并改一次标题; 不确定进度常驻, 手动关闭; 失败任务 2 秒后标红; 常驻任务只在任务列表里关闭
         </Text>
       </Flex>
     </Panel>
