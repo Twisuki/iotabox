@@ -1,28 +1,21 @@
 import type { HostInfo, HostSettings, HostSettingsPatch, PluginInfo } from "@iotabox/types"
 import type { ReactNode } from "react"
+import type { Section } from "./sections"
 import type { PageContext } from "@/runtime/page-context"
-import { Box, Button, Empty, Flex, Heading, List, ListItem, Panel, Spinner, Text } from "@iotabox/ui"
+import { Button, Empty, Flex, Spinner, Text } from "@iotabox/ui"
 import { useCallback, useEffect, useState } from "react"
 import { AboutPage } from "./about"
 import { AgentSettingsPage } from "./agent"
+import { SectionNav } from "./components/section-nav"
 import { GeneralPage } from "./general"
 import { KeyboardPage } from "./keyboard"
 import { messageOf, notifyError } from "./lib"
 import { PluginsPage } from "./plugins"
+import { sectionMeta } from "./sections"
 import styles from "./settings.module.css"
 
-const PAGES = [
-  { id: "general", label: "通用" },
-  { id: "agent", label: "Agent" },
-  { id: "keyboard", label: "快捷键" },
-  { id: "plugins", label: "插件" },
-  { id: "about", label: "关于" },
-] as const
-
-type Page = (typeof PAGES)[number]["id"]
-
 export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNode {
-  const [section, setSection] = useState<Page>("general")
+  const [section, setSection] = useState<Section>("general")
   const [settings, setSettings] = useState<HostSettings | null>(null)
   const [plugins, setPlugins] = useState<PluginInfo[] | null>(null)
   const [info, setInfo] = useState<HostInfo | null>(null)
@@ -64,48 +57,37 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
 
   if (settings === null || plugins === null || info === null) {
     return (
-      <Flex direction="column" gap={4} className={styles.page}>
-        <Heading level={1}>设置</Heading>
+      <Flex justify="center" align="center" className={styles.state}>
         {error === null
           ? (
-              <Flex align="center" justify="center" gap={2}>
+              <Flex align="center" gap={2}>
                 <Spinner />
                 <Text tone="muted">加载中</Text>
               </Flex>
             )
           : (
-              <Flex direction="column" gap={3}>
+              <Flex direction="column" align="center" gap={3}>
                 <Empty title="加载设置失败" description={error} />
-                <Flex justify="center">
-                  <Button onClick={() => void load()}>重试</Button>
-                </Flex>
+                <Button onClick={() => void load()}>重试</Button>
               </Flex>
             )}
       </Flex>
     )
   }
 
+  const meta = sectionMeta(section)
+
   return (
-    <Flex direction="column" gap={4} className={styles.page}>
-      <Heading level={1}>设置</Heading>
+    <div className={styles.page}>
+      <SectionNav active={section} onChange={setSection} />
 
-      <Flex gap={4} align="start" wrap>
-        <Box width={160}>
-          <Panel padding={2}>
-            <List gap={1}>
-              {PAGES.map(item => (
-                <ListItem
-                  key={item.id}
-                  title={item.label}
-                  selected={item.id === section}
-                  onClick={() => setSection(item.id)}
-                />
-              ))}
-            </List>
-          </Panel>
-        </Box>
+      <section className={styles.content}>
+        <header className={styles.contentHeader}>
+          <Text strong>{meta.label}</Text>
+          <Text size="sm" tone="muted">{meta.description}</Text>
+        </header>
 
-        <Box grow>
+        <div className={styles.contentBody}>
           {section === "general"
             ? <GeneralPage settings={settings} plugins={plugins} onPatch={patch} />
             : null}
@@ -121,8 +103,8 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
           {section === "about"
             ? <AboutPage page={page} info={info} />
             : null}
-        </Box>
-      </Flex>
-    </Flex>
+        </div>
+      </section>
+    </div>
   )
 }

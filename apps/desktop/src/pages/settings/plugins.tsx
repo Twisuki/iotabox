@@ -15,7 +15,7 @@ export function PluginsPage({ page, plugins, onToggle }: Readonly<{
 
   return (
     <Panel
-      title="插件"
+      title="已安装"
       actions={<Button size="sm" onClick={openPath}>打开插件目录</Button>}
     >
       <List dividers>

@@ -78,7 +78,7 @@ export function AboutPage({ page, info }: Readonly<{
 
   return (
     <Flex direction="column" gap={4}>
-      <Panel title="关于">
+      <Panel title="版本与路径">
         <List dividers>
           <ListItem title="版本" description={info.version} />
           <ListItem title="标识" description={info.identifier} />

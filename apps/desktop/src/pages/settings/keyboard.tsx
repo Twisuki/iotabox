@@ -50,7 +50,7 @@ export function KeyboardPage({ page, settings, onPatch }: Readonly<{
   }
 
   return (
-    <Panel title="快捷键">
+    <Panel title="组合键">
       <Flex direction="column" gap={4}>
         {SHORTCUT_ROWS.map(row => (
           <SettingRow key={row.key} title={row.title} description={row.description}>
