@@ -10,7 +10,7 @@
     "check": "tsc --noEmit",
     "tauri": "tauri",
     "prebuild": "node ../../scripts/build-extension.mjs && node ../../scripts/prepare-esbuild.mjs",
-    "predev": "node ../../scripts/build-extension.mjs"
+    "predev": "node ../../scripts/build-extension.mjs && node ../../scripts/prepare-esbuild.mjs"
   },
   "dependencies": {
     "@iotabox/bridge": "workspace:*",
