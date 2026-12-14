@@ -1,4 +1,4 @@
-import type { Context, InstanceInfo, PluginManifest, PluginModule, PluginSource } from "@iotabox/types"
+import type { Context, InstanceInfo, PluginDefinition, PluginManifest, PluginSource } from "@iotabox/types"
 import type { Host } from "./host"
 
 export interface RegistryEntry {
@@ -26,6 +26,6 @@ export interface HostEvent {
 }
 
 export interface InstanceFactory {
-  createModule: (entry: RegistryEntry) => Promise<PluginModule>
-  createContext: (input: { record: InstanceRecord, module: PluginModule, controller: AbortController, host: Host }) => Context
+  createDefinition: (entry: RegistryEntry) => Promise<PluginDefinition>
+  createContext: (input: { record: InstanceRecord, definition: PluginDefinition, controller: AbortController, host: Host }) => Context
 }

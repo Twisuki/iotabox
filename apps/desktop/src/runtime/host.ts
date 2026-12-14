@@ -1,5 +1,5 @@
 import type { RegistryEntry } from "@iotabox/core"
-import type { Context, PluginModule } from "@iotabox/types"
+import type { Context, PluginDefinition } from "@iotabox/types"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
 import {
@@ -35,7 +35,7 @@ let closeTabLater: (id: string) => Promise<void> = () => Promise.resolve()
 const loader = createPluginLoader({ bridge })
 
 const host = new Host({
-  async createModule(entry: RegistryEntry): Promise<PluginModule> {
+  async createDefinition(entry: RegistryEntry): Promise<PluginDefinition> {
     if (entry.source === "external") {
       if (entry.baseUrl === undefined)
         throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no artifact`)
@@ -50,7 +50,7 @@ const host = new Host({
     const plugin = builtinPlugins.find(item => item.manifest.id === entry.manifest.id)
     if (plugin === undefined)
       throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no module`)
-    return plugin.module
+    return plugin.definition
   },
   createContext({ record, controller, host: owner }): Context {
     const entry = owner.getPlugin(record.info.pluginId)

@@ -1,14 +1,17 @@
 import type { Host } from "@iotabox/core"
-import type { Context, PluginModule } from "@iotabox/types"
+import type { Context, ViewComponent } from "@iotabox/types"
 import { log } from "@/logger"
 
 export function createAccess(host: Host) {
-  function getInstance(instanceId: string): { ctx: Context, component?: PluginModule["default"] } | undefined {
+  function getInstance(instanceId: string): { ctx: Context, ui?: ViewComponent } | undefined {
     const ctx = host.getContext(instanceId)
-    const module = host.getModule(instanceId)
-    if (ctx === undefined || module === undefined)
+    const definition = host.getDefinition(instanceId)
+    if (ctx === undefined || definition === undefined)
       return undefined
-    return { ctx, component: module.default }
+    return {
+      ctx,
+      ui: definition.ui ?? undefined,
+    }
   }
 
   function reportInstanceError(instanceId: string, error: unknown): void {

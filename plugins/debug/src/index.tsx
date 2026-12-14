@@ -1,4 +1,4 @@
-import type { Context } from "@iotabox/types"
+import type { Context, PluginDefinition } from "@iotabox/types"
 import type { ReactNode } from "react"
 import { Flex, Heading } from "@iotabox/ui"
 import { useDebugState } from "./hooks/use-debug-state"
@@ -8,7 +8,7 @@ import { InstancesSection } from "./sections/instances"
 import { LauncherSection } from "./sections/launcher"
 import { TasksSection } from "./sections/tasks"
 
-export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
+function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const { count, peers, bump } = useDebugState(ctx)
 
   return (
@@ -23,3 +23,5 @@ export default function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
     </Flex>
   )
 }
+
+export default { ui: Debug } satisfies PluginDefinition

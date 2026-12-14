@@ -17,13 +17,13 @@ import styles from "./app.module.css"
 
 function PluginView({ tabId }: Readonly<{ tabId: string }>): ReactNode {
   const instance = getInstance(tabId)
-  const Component = instance?.component as ((props: { ctx: Context }) => ReactNode) | undefined
-  if (instance === undefined || Component === undefined)
+  const View = instance?.ui as ((props: { ctx: Context }) => ReactNode) | undefined
+  if (instance === undefined || View === undefined)
     return null
 
   return (
     <div className={styles.framed}>
-      <Component ctx={instance.ctx} />
+      <View ctx={instance.ctx} />
     </div>
   )
 }

@@ -1,15 +1,20 @@
 import { ICON_NAMES as ICONS } from "@iotabox/icons"
 import { CAPABILITIES, HIGH_RISK_CAPABILITIES } from "@iotabox/types"
 
-const SHAPE = `Decide the shape first:
-  Needs a persistent view (shows content and stays open while the user interacts with it) -> ui: true, default-export a React component
-  Does one thing (calls another plugin, starts or stops instances, sends notifications, writes data) -> ui: false, do the work in hooks.onInit and call ctx.self.stop() when done
-  A ui: false plugin needs no entry point of its own: the user starts it from the plugin list or the home card and it exits right after.
-  "Click once to do something" in a request usually means the second shape; do not build a view for it.`
+const SHAPE = `The module default-exports one definition object; the host reads it when the plugin loads:
+  { hooks?: InstanceHooks, ui?: ViewComponent | null, widget?: WidgetEntry[] }
+  Anything you export outside the default is ignored.
+
+Decide the shape first:
+  Needs a persistent view (shows content and stays open while the user interacts with it) -> ui: ({ ctx }) => <View />, and manifest ui: true
+  Needs home page widgets -> widget: [{ id, name, sizes, view }], one entry per widget; manifest ui may stay false
+  Does one thing (calls another plugin, starts or stops instances, sends notifications, writes data) -> only hooks.onInit, manifest ui: false, call ctx.self.stop() when done
+  A shape without ui needs no view: the user starts it from the plugin list or a widget and it exits right after.
+  "Click once to do something" in a request usually means the hooks-only shape; do not build a view for it.`
 
 const FILE_LAYOUT = `Layout (relative to the agent workspace):
   <id>/manifest.json        required
-  <id>/src/index.tsx        required; default-export a React component when ui is true
+  <id>/src/index.tsx        required; default-export the definition object (ui / widget / hooks)
   <id>/<id>.module.css      optional; the style file must be named <id>.module.css
 Build output goes to <id>/dist, produced by iotabox_plugin_build and installed by iotabox_plugin_install.`
 
@@ -37,6 +42,7 @@ const API_CAPABILITIES = `Common APIs and the capability each needs (calling one
   ctx.process.open                             process:open
   ctx.task.create                              task:control
   ctx.ui.setTitle / setBadge / focus / close   ui:control
+  widget interval below 30s                    ui:fast-refresh
   ctx.store.plugin                             store:plugin
   ctx.store.instance                           store:instance
   ctx.fs.*                                     fs:data / fs:temp / fs:cwd / fs:abs respectively`

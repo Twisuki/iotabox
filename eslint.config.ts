@@ -17,4 +17,9 @@ export default antfu({
   rules: {
     "react-refresh/only-export-components": "off",
   },
+}, {
+  files: ["plugins/*/src/index.tsx"],
+  rules: {
+    "react-refresh/only-export-components": "off",
+  },
 })

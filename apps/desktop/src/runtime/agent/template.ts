@@ -30,26 +30,28 @@ function manifestOf({ id, name, hostApi, ui = false }: PluginTemplateInput): str
 }
 
 function serviceOf({ name }: PluginTemplateInput): string {
-  return `import type { Context, InstanceHooks } from "@iotabox/types"
+  return `import type { Context, PluginDefinition } from "@iotabox/types"
 
 async function run(ctx: Context): Promise<void> {
   await ctx.toast({ level: "success", title: "${name} started" })
   await ctx.self.stop()
 }
 
-export const hooks: InstanceHooks = {
-  onInit: run,
-}
+export default {
+  hooks: {
+    onInit: run,
+  },
+} satisfies PluginDefinition
 `
 }
 
 function componentOf({ id, name }: PluginTemplateInput): string {
-  return `import type { Context } from "@iotabox/types"
+  return `import type { Context, PluginDefinition } from "@iotabox/types"
 import type { ReactNode } from "react"
 import { Button, Flex, Panel } from "@iotabox/ui"
 import styles from "../${id}.module.css"
 
-export default function Plugin({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
+function Plugin({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   return (
     <Flex direction="column" gap={4}>
       <Panel title="${name}">
@@ -63,6 +65,8 @@ export default function Plugin({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
     </Flex>
   )
 }
+
+export default { ui: Plugin } satisfies PluginDefinition
 `
 }
 

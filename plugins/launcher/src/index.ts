@@ -1,4 +1,4 @@
-import type { AbortResult, Context, InstanceHooks } from "@iotabox/types"
+import type { AbortResult, Context, PluginDefinition } from "@iotabox/types"
 import type { LaunchRequest } from "./request"
 import { ContextError } from "@iotabox/types"
 import { parseRequest } from "./request"
@@ -71,7 +71,9 @@ async function handle(ctx: Context): Promise<void> {
   await ctx.self.stop()
 }
 
-export const hooks: InstanceHooks = {
-  onInit: prepare,
-  onMount: handle,
-}
+export default {
+  hooks: {
+    onInit: prepare,
+    onMount: handle,
+  },
+} satisfies PluginDefinition

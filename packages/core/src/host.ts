@@ -1,10 +1,10 @@
-import type { Context, InstanceInfo, InstanceState, PluginModule, StartResult } from "@iotabox/types"
+import type { Context, InstanceInfo, InstanceState, PluginDefinition, StartResult } from "@iotabox/types"
 import type { HostEvent, HostEventType, InstanceFactory, InstanceRecord, RegistryEntry } from "./types"
 import { ContextError } from "@iotabox/types"
 
 interface LiveInstance {
   record: InstanceRecord
-  module: PluginModule
+  definition: PluginDefinition
   ctx: Context
   controller: AbortController
 }
@@ -81,8 +81,8 @@ export class Host {
     return this.live.get(instanceId)?.ctx
   }
 
-  getModule(instanceId: string): PluginModule | undefined {
-    return this.live.get(instanceId)?.module
+  getDefinition(instanceId: string): PluginDefinition | undefined {
+    return this.live.get(instanceId)?.definition
   }
 
   subscribe(listener: (event: HostEvent) => void): () => void {
@@ -108,7 +108,7 @@ export class Host {
         existing.record.info.args = args
 
         try {
-          await existing.module.hooks?.onReactivate?.(existing.ctx, args)
+          await existing.definition.hooks?.onReactivate?.(existing.ctx, args)
         }
         catch (error) {
           await this.fail(existing.record.info.instanceId, error)
@@ -135,17 +135,17 @@ export class Host {
     }
 
     const controller = new AbortController()
-    const module = await this.factory.createModule(entry)
+    const definition = await this.factory.createDefinition(entry)
     const ctx = this.factory.createContext({
       record,
-      module,
+      definition,
       controller,
       host: this,
     })
-    this.live.set(instanceId, { record, module, ctx, controller })
+    this.live.set(instanceId, { record, definition, ctx, controller })
 
     try {
-      const init = await module.hooks?.onInit?.(ctx)
+      const init = await definition.hooks?.onInit?.(ctx)
       if (typeof init === "object" && init !== null && "abort" in init) {
         if (this.live.has(instanceId)) {
           this.live.delete(instanceId)
@@ -159,7 +159,7 @@ export class Host {
 
       record.info.state = "running"
       this.emit("start", record.info)
-      await module.hooks?.onMount?.(ctx)
+      await definition.hooks?.onMount?.(ctx)
     }
     catch (error) {
       await this.fail(instanceId, error)
@@ -187,7 +187,7 @@ export class Host {
     this.emit("update", live.record.info, messageOf(error))
 
     try {
-      await live.module.hooks?.onError?.(live.ctx, error)
+      await live.definition.hooks?.onError?.(live.ctx, error)
     }
     catch {
     }
@@ -205,7 +205,7 @@ export class Host {
 
     if (!force) {
       try {
-        const task = live.module.hooks?.onStop?.(live.ctx)
+        const task = live.definition.hooks?.onStop?.(live.ctx)
         await settle(Promise.resolve(task), STOP_TIMEOUT)
       }
       catch {
@@ -225,7 +225,7 @@ export class Host {
     live.record.info.args = args
 
     try {
-      await live.module.hooks?.onReactivate?.(live.ctx, args)
+      await live.definition.hooks?.onReactivate?.(live.ctx, args)
     }
     catch (error) {
       await this.fail(instanceId, error)

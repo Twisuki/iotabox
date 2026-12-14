@@ -1,4 +1,4 @@
-import type { Context } from "@iotabox/types"
+import type { Context, PluginDefinition } from "@iotabox/types"
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
 import { Button, Empty, Flex, Heading, IconButton, Spinner, Text } from "@iotabox/ui"
@@ -6,7 +6,7 @@ import { GroupSection } from "./components/group-section"
 import { resolveView } from "./config"
 import { useHomeConfig } from "./hooks/use-home-config"
 
-export default function Home({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
+function Home({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const home = useHomeConfig(ctx)
 
   if (home.config === null || home.catalog === null) {
@@ -68,3 +68,5 @@ export default function Home({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
     </Flex>
   )
 }
+
+export default { ui: Home } satisfies PluginDefinition
