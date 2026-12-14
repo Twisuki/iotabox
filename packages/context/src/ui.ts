@@ -5,6 +5,8 @@ export function createUiApi(options: ContextOptions, guard: Guard): UiApi {
   const { ui } = options.bindings
 
   return {
+    surface: options.surface,
+    widgetId: options.widgetId,
     setTitle: title => guard.require("ui:control", "ui.setTitle").then(() => {
       ui.setTitle(title)
     }),

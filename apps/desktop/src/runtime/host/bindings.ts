@@ -1,5 +1,7 @@
 import type { ContextBindings } from "@iotabox/context"
 import type { Host } from "@iotabox/core"
+import type { InstanceInfo } from "@iotabox/types"
+import { log } from "@/logger"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { focusSession, listAgentSessions, runAgentSession, startAgentSession } from "../agent/manager"
 import { applySettings } from "../settings"
@@ -9,7 +11,10 @@ import { rescanPlugins, setPluginEnabled } from "./plugin-admin"
 import { storeBinding } from "./store"
 import { uiGuards } from "./tabs"
 
-export function createBindings(host: Host, instanceId: string, controller: AbortController, closeTab: (id: string) => Promise<void>): ContextBindings {
+export function createBindings(host: Host, info: InstanceInfo, controller: AbortController, closeTab: (id: string) => Promise<void>): ContextBindings {
+  const { instanceId, pluginId, surface } = info
+  const widget = surface === "widget"
+
   return {
     agent: {
       start: (owner, opts) => startAgentSession(owner, owner.access, opts),
@@ -27,18 +32,37 @@ export function createBindings(host: Host, instanceId: string, controller: Abort
     },
     ui: {
       setTitle: (title) => {
+        if (widget) {
+          log.warn("小组件标题暂未接线", instanceId, title)
+          return
+        }
         useWorkbenchStore.getState().updateTab(instanceId, { title })
       },
       setBadge: (badge) => {
+        if (widget) {
+          log.warn("小组件没有角标", instanceId, badge)
+          return
+        }
         useWorkbenchStore.getState().updateTab(instanceId, { badge })
       },
       focus: () => {
+        if (widget) {
+          void host.start(pluginId).catch(() => undefined)
+          return
+        }
         useWorkbenchStore.getState().selectTab(instanceId)
       },
       close: () => {
+        if (widget) {
+          void host.stop(instanceId).catch(() => undefined)
+          return
+        }
         void closeTab(instanceId)
       },
       guard: (fn) => {
+        if (widget)
+          return () => undefined
+
         uiGuards.set(instanceId, fn)
         return () => {
           uiGuards.delete(instanceId)

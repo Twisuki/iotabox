@@ -1,3 +1,5 @@
+import type { InstanceSurface } from "./instance"
+
 export type NotificationLevel = "info" | "success" | "warn" | "error"
 
 export interface ToastOptions {
@@ -29,6 +31,9 @@ export interface NotifyHandle extends ToastHandle {
 }
 
 export interface UiApi {
+  readonly surface: InstanceSurface
+  /** 小组件实例的 widget id, 标签页实例为 null */
+  readonly widgetId: string | null
   setTitle: (title: string) => Promise<void>
   setBadge: (text: string | null) => Promise<void>
   focus: () => Promise<void>

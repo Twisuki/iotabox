@@ -1,6 +1,6 @@
 import type { Bridge } from "@iotabox/bridge"
 import type { Host } from "@iotabox/core"
-import type { AgentAccess, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions, AlertOptions, DeclaredCapability, HostSettings, NotifyHandle, NotifyOptions, StoreNamespace, TaskHandle, TaskOptions, ToastHandle, ToastOptions } from "@iotabox/types"
+import type { AgentAccess, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions, AlertOptions, DeclaredCapability, HostSettings, InstanceSurface, NotifyHandle, NotifyOptions, StoreNamespace, TaskHandle, TaskOptions, ToastHandle, ToastOptions } from "@iotabox/types"
 
 export interface UiBinding {
   setTitle: (title: string) => void
@@ -64,6 +64,8 @@ export interface ContextBindings {
 export interface ContextOptions {
   instanceId: string
   pluginId: string
+  surface: InstanceSurface
+  widgetId: string | null
   args: unknown
   source: "builtin" | "external"
   capabilities: DeclaredCapability[]

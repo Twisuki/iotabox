@@ -1,5 +1,5 @@
 import type { RegistryEntry } from "@iotabox/core"
-import type { Context, PluginDefinition } from "@iotabox/types"
+import type { Context, PluginDefinition, WidgetPlacement } from "@iotabox/types"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
 import {
@@ -60,6 +60,8 @@ const host = new Host({
     return createInstanceContext({
       instanceId: record.info.instanceId,
       pluginId: record.info.pluginId,
+      surface: record.info.surface,
+      widgetId: record.info.widgetId,
       args: record.info.args,
       source: entry.source,
       capabilities: entry.manifest.capabilities ?? [],
@@ -67,7 +69,7 @@ const host = new Host({
       paths: { data: hostPaths.data, temp: hostPaths.temp, cwd: null },
       bridge,
       host: owner,
-      bindings: createBindings(owner, record.info.instanceId, controller, closeTabLater),
+      bindings: createBindings(owner, record.info, controller, closeTabLater),
     })
   },
 })
@@ -219,3 +221,19 @@ export const reloadTab = (tabId: string): Promise<void> => tabs.reloadTab(tabId)
 export const openPage = (pageId: string): void => tabs.openPage(pageId)
 export const openPlugin = (pluginId: string): Promise<void> => tabs.openPlugin(pluginId)
 export const getPageView = (pageId: string) => tabs.getPageView(pageId)
+
+export const definitionOf = (pluginId: string): Promise<PluginDefinition> => host.definitionOf(pluginId)
+
+/** 启动一个小组件实例, 返回实例 id; 同一摆放重复调用复用同一实例 */
+export async function openWidget(placement: WidgetPlacement, widgetId: string): Promise<string> {
+  const result = await host.startWidget(placement.pluginId, {
+    widgetId,
+    placementId: placement.id,
+    config: placement.config,
+  })
+  return result.instanceId
+}
+
+export function closeWidget(placementId: string): Promise<void> {
+  return host.stopWidget(placementId)
+}

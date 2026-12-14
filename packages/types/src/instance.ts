@@ -2,12 +2,24 @@ import type { Context } from "./context"
 
 export type InstanceState = "starting" | "running" | "stopping" | "failed"
 
+/** 实例承载的面: 标签页或主页小组件 */
+export type InstanceSurface = "tab" | "widget"
+
 export interface InstanceInfo {
   instanceId: string
   pluginId: string
   state: InstanceState
   args?: unknown
   hasTab: boolean
+  surface: InstanceSurface
+  /** 小组件实例的 widget id, 标签页实例为 null */
+  widgetId: string | null
+}
+
+export interface StartWidgetInput {
+  widgetId: string
+  placementId: string
+  config?: unknown
 }
 
 export interface StartResult {

@@ -1,4 +1,4 @@
-import type { Context, InstanceInfo, InstanceState, PluginDefinition, StartResult } from "@iotabox/types"
+import type { Context, InstanceInfo, InstanceState, InstanceSurface, PluginDefinition, StartResult, StartWidgetInput } from "@iotabox/types"
 import type { HostEvent, HostEventType, InstanceFactory, InstanceRecord, RegistryEntry } from "./types"
 import { ContextError } from "@iotabox/types"
 
@@ -10,6 +10,19 @@ interface LiveInstance {
 }
 
 const STOP_TIMEOUT = 5000
+
+/** 小组件实例 id 由摆放下标决定, 跨重启稳定, 且不含 # 以便 store 落盘 */
+export function widgetInstanceId(placementId: string): string {
+  return `w-${placementId}`
+}
+
+interface LaunchInput {
+  /** 空字符串表示由宿主分配 */
+  instanceId: string
+  surface: InstanceSurface
+  widgetId: string | null
+  args: unknown
+}
 
 function messageOf(error: unknown): string {
   return error instanceof Error
@@ -30,6 +43,8 @@ async function settle(task: Promise<unknown> | undefined, ms: number): Promise<v
 
 export class Host {
   private readonly plugins = new Map<string, RegistryEntry>()
+  private readonly pending = new Map<string, Promise<StartResult>>()
+  private readonly aborted = new Set<string>()
   private readonly live = new Map<string, LiveInstance>()
   private readonly listeners = new Set<(event: HostEvent) => void>()
   private sequence = 0
@@ -93,49 +108,105 @@ export class Host {
   }
 
   async start(pluginId: string, args?: unknown): Promise<StartResult> {
+    const entry = this.entryOf(pluginId)
+
+    if (entry.manifest.multiInstance !== false) {
+      return this.launch(entry, {
+        instanceId: "",
+        surface: "tab",
+        widgetId: null,
+        args,
+      })
+    }
+
+    const inflight = this.pending.get(pluginId)
+    if (inflight !== undefined) {
+      const result = await inflight
+      return { instanceId: result.instanceId, reused: true }
+    }
+
+    const task = this.launch(entry, {
+      instanceId: "",
+      surface: "tab",
+      widgetId: null,
+      args,
+    })
+    this.pending.set(pluginId, task)
+    void task.finally(() => this.pending.delete(pluginId))
+    return task
+  }
+
+  async startWidget(pluginId: string, input: StartWidgetInput): Promise<StartResult> {
+    const entry = this.entryOf(pluginId)
+    const instanceId = widgetInstanceId(input.placementId)
+    const existing = this.live.get(instanceId)
+    if (existing !== undefined && existing.record.info.state === "running")
+      return { instanceId, reused: true }
+
+    const inflight = this.pending.get(instanceId)
+    if (inflight !== undefined)
+      return inflight
+
+    const task = this.launch(entry, {
+      instanceId,
+      surface: "widget",
+      widgetId: input.widgetId,
+      args: input.config,
+    })
+    this.pending.set(instanceId, task)
+    void task.finally(() => this.pending.delete(instanceId))
+    return task
+  }
+
+  /** 载入插件定义, 供画廊与小组件枚举使用 */
+  async definitionOf(pluginId: string): Promise<PluginDefinition> {
+    return this.factory.createDefinition(this.entryOf(pluginId))
+  }
+
+  private entryOf(pluginId: string): RegistryEntry {
     const entry = this.plugins.get(pluginId)
     if (entry === undefined)
       throw new ContextError("ENOENT", `plugin ${pluginId} is not registered`)
     if (!entry.enabled)
       throw new ContextError("EPERM", `plugin ${pluginId} is disabled`)
+    return entry
+  }
 
-    if (entry.manifest.multiInstance === false) {
-      const existing = [
-        ...this.live.values(),
-      ]
-        .find(item => item.record.info.pluginId === pluginId && item.record.info.state === "running")
-      if (existing !== undefined) {
-        existing.record.info.args = args
+  private async launch(entry: RegistryEntry, input: LaunchInput): Promise<StartResult> {
+    const { manifest } = entry
+    const definition = await this.factory.createDefinition(entry)
 
-        try {
-          await existing.definition.hooks?.onReactivate?.(existing.ctx, args)
-        }
-        catch (error) {
-          await this.fail(existing.record.info.instanceId, error)
-          return { instanceId: existing.record.info.instanceId, reused: true }
-        }
+    if (input.surface === "widget" && definition.widget?.every(item => item.id !== input.widgetId))
+      throw new ContextError("ENOENT", `plugin ${manifest.id} has no widget ${input.widgetId}`)
 
-        this.emit("update", existing.record.info)
-        return { instanceId: existing.record.info.instanceId, reused: true }
-      }
+    const instanceId = input.instanceId === ""
+      ? this.nextInstanceId(manifest.id)
+      : input.instanceId
+
+    if (input.surface === "tab" && manifest.multiInstance === false) {
+      const reused = await this.reuse(manifest.id, input.args)
+      if (reused !== null)
+        return reused
     }
 
-    this.sequence += 1
-    const instanceId = `${pluginId}#${this.sequence}`
-    const hasTab = entry.manifest.ui === true
+    if (this.aborted.delete(instanceId))
+      return { instanceId, reused: false }
+
+    const hasTab = manifest.ui === true && input.surface === "tab"
     const record: InstanceRecord = {
       info: {
         instanceId,
-        pluginId,
+        pluginId: manifest.id,
         state: "starting",
-        args,
+        args: input.args,
         hasTab,
+        surface: input.surface,
+        widgetId: input.widgetId,
       },
       tabId: hasTab ? instanceId : undefined,
     }
 
     const controller = new AbortController()
-    const definition = await this.factory.createDefinition(entry)
     const ctx = this.factory.createContext({
       record,
       definition,
@@ -166,6 +237,37 @@ export class Host {
     }
 
     return { instanceId, reused: false }
+  }
+
+  /** 单例插件的标签页复用, 已有运行中的标签页实例则激活并返回 */
+  private async reuse(pluginId: string, args: unknown): Promise<StartResult | null> {
+    const existing = [
+      ...this.live.values(),
+    ]
+      .find(item => item.record.info.pluginId === pluginId
+        && item.record.info.surface === "tab"
+        && item.record.info.state === "running")
+
+    if (existing === undefined)
+      return null
+
+    existing.record.info.args = args
+
+    try {
+      await existing.definition.hooks?.onReactivate?.(existing.ctx, args)
+    }
+    catch (error) {
+      await this.fail(existing.record.info.instanceId, error)
+      return { instanceId: existing.record.info.instanceId, reused: true }
+    }
+
+    this.emit("update", existing.record.info)
+    return { instanceId: existing.record.info.instanceId, reused: true }
+  }
+
+  private nextInstanceId(pluginId: string): string {
+    this.sequence += 1
+    return `${pluginId}#${this.sequence}`
   }
 
   /** 标记实例失败, 不停止实例, 供渲染层错误兜底调用 */
@@ -215,6 +317,15 @@ export class Host {
     live.controller.abort(new Error("instance stopped"))
     this.live.delete(instanceId)
     this.emit("stop", live.record.info)
+  }
+
+  /** 停止某个摆放的小组件; 启动还没完成时打上取消标记 */
+  async stopWidget(placementId: string): Promise<void> {
+    const instanceId = widgetInstanceId(placementId)
+    if (this.pending.has(instanceId))
+      this.aborted.add(instanceId)
+    if (this.live.has(instanceId))
+      await this.stop(instanceId)
   }
 
   async reactivate(instanceId: string, args?: unknown): Promise<void> {
