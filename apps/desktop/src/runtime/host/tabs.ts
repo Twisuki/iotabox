@@ -1,7 +1,7 @@
 import type { PageContext } from "../page-context"
 import type { BuiltinPage } from "../pages"
 import { useWorkbenchStore } from "@/stores/workbench"
-import { pageOf } from "../pages"
+import { fallbackPage, pageOf } from "../pages"
 import { nextId } from "./state"
 
 interface ClosedTab {
@@ -113,8 +113,24 @@ export function createTabs(deps: TabsDeps) {
     }
   }
 
+  /** 标签栏空了就补上主页 */
+  function ensureHome(): void {
+    if (useWorkbenchStore.getState().tabs.length > 0)
+      return
+
+    const home = fallbackPage()
+    if (home !== undefined)
+      openPage(home.id)
+  }
+
   async function closeTab(tabId: string): Promise<void> {
-    const tab = useWorkbenchStore.getState().tabs.find(item => item.id === tabId)
+    const state = useWorkbenchStore.getState()
+    const tab = state.tabs.find(item => item.id === tabId)
+    const home = fallbackPage()
+
+    if (state.tabs.length <= 1 && tab?.kind === "page" && tab.pageId === home?.id)
+      return
+
     if (tab?.kind === "page") {
       rememberClosed({ kind: "page", pageId: tab.pageId })
       useWorkbenchStore.getState().removeTab(tabId)
@@ -170,6 +186,7 @@ export function createTabs(deps: TabsDeps) {
 
   return {
     tabOf,
+    ensureHome,
     openPage,
     openPlugin,
     closeTab,

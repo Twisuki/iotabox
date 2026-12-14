@@ -41,3 +41,8 @@ export const builtinPages: BuiltinPage[] = [
 export function pageOf(id: string): BuiltinPage | undefined {
   return builtinPages.find(page => page.id === id)
 }
+
+/** 空标签页时默认打开的页面 */
+export function fallbackPage(): BuiltinPage | undefined {
+  return builtinPages.find(page => page.fallback === true)
+}

@@ -78,6 +78,31 @@ for (const plugin of builtinPlugins) {
   host.register({ manifest: plugin.manifest, source: "builtin", enabled: true })
 }
 
+const access = createAccess(host)
+
+const pageContext = createPageContext({
+  host,
+  restart: restartHost,
+  quit: quitHost,
+})
+
+const tabs = createTabs({
+  start: (pluginId, args) => host.start(pluginId, args),
+  stop: instanceId => host.stop(instanceId),
+  argsOf: instanceId => host.listInstances()
+    .find(item => item.instanceId === instanceId)
+    ?.args,
+  pageContext,
+  notifyError: (title, body) => pushNotification("error", title, body),
+})
+
+async function closeTab(tabId: string): Promise<void> {
+  await tabs.closeTab(tabId)
+  tabs.ensureHome()
+}
+
+closeTabLater = id => closeTab(id)
+
 host.subscribe((event) => {
   const state = useWorkbenchStore.getState()
   const info = event.info
@@ -124,31 +149,12 @@ host.subscribe((event) => {
 
   state.removeInstance(info.instanceId)
   state.removeTab(info.instanceId)
+  tabs.ensureHome()
   uiGuards.delete(info.instanceId)
   releaseTasks(info.instanceId)
   void releaseOwnerSessions(info.instanceId)
   releaseAgentTasks(info.instanceId)
 })
-
-const access = createAccess(host)
-
-const pageContext = createPageContext({
-  host,
-  restart: restartHost,
-  quit: quitHost,
-})
-
-const tabs = createTabs({
-  start: (pluginId, args) => host.start(pluginId, args),
-  stop: instanceId => host.stop(instanceId),
-  argsOf: instanceId => host.listInstances()
-    .find(item => item.instanceId === instanceId)
-    ?.args,
-  pageContext,
-  notifyError: (title, body) => pushNotification("error", title, body),
-})
-
-closeTabLater = id => tabs.closeTab(id)
 
 export async function initRuntime(): Promise<void> {
   watchGlobalErrors()
@@ -156,7 +162,7 @@ export async function initRuntime(): Promise<void> {
   configureAgentTools(createAgentTools({
     host,
     tabOf: tabs.tabOf,
-    closeTab: id => tabs.closeTab(id),
+    closeTab: id => closeTab(id),
     setPluginEnabled: (pluginId, enabled) => setPluginEnabledOn(host, pluginId, enabled),
     rescanPlugins,
     inspectPlugin,
@@ -172,6 +178,7 @@ export async function initRuntime(): Promise<void> {
   await bootPaths()
   const settings = await bootPlugins(host, loader.release)
   await bootWorkspace(host, tabs.openPage, settings)
+  tabs.ensureHome()
 
   try {
     await bridge.window.applyChrome()
@@ -183,7 +190,7 @@ export async function initRuntime(): Promise<void> {
 
 configureKeyboardActions({
   closeTab: (tabId) => {
-    void tabs.closeTab(tabId)
+    void closeTab(tabId)
   },
   toggleSidebar,
   openSettings: () => tabs.openPage("settings"),
@@ -215,7 +222,7 @@ export { inspectPlugin, installPlugin, pickPluginFolder, removePlugin, rescanPlu
 export const getInstance = (instanceId: string) => access.getInstance(instanceId)
 export const reportInstanceError = (instanceId: string, error: unknown): void => access.reportInstanceError(instanceId, error)
 
-export const closeTab = (tabId: string): Promise<void> => tabs.closeTab(tabId)
+export { closeTab }
 export const reopenClosedTab = (): Promise<void> => tabs.reopenClosedTab()
 export const reloadTab = (tabId: string): Promise<void> => tabs.reloadTab(tabId)
 export const openPage = (pageId: string): void => tabs.openPage(pageId)
