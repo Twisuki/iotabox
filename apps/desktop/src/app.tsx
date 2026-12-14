@@ -17,7 +17,7 @@ import styles from "./app.module.css"
 
 function PluginView({ tabId }: Readonly<{ tabId: string }>): ReactNode {
   const instance = getInstance(tabId)
-  const View = instance?.ui as ((props: { ctx: Context }) => ReactNode) | undefined
+  const View = instance?.view as ((props: { ctx: Context }) => ReactNode) | undefined
   if (instance === undefined || View === undefined)
     return null
 

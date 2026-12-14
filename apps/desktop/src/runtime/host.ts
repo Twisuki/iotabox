@@ -1,5 +1,5 @@
 import type { RegistryEntry } from "@iotabox/core"
-import type { Context, PluginDefinition, WidgetPlacement } from "@iotabox/types"
+import type { Context, PluginDefinition } from "@iotabox/types"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
 import {
@@ -225,11 +225,11 @@ export const getPageView = (pageId: string) => tabs.getPageView(pageId)
 export const definitionOf = (pluginId: string): Promise<PluginDefinition> => host.definitionOf(pluginId)
 
 /** 启动一个小组件实例, 返回实例 id; 同一摆放重复调用复用同一实例 */
-export async function openWidget(placement: WidgetPlacement, widgetId: string): Promise<string> {
-  const result = await host.startWidget(placement.pluginId, {
+export async function openWidget(pluginId: string, widgetId: string, placementId: string, config: unknown): Promise<string> {
+  const result = await host.startWidget(pluginId, {
     widgetId,
-    placementId: placement.id,
-    config: placement.config,
+    placementId,
+    config,
   })
   return result.instanceId
 }

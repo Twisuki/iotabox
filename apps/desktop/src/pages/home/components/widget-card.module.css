@@ -7,13 +7,17 @@
   border: var(--iotabox-border-width) solid var(--iotabox-color-border);
   border-radius: var(--iotabox-radius-lg);
   background: var(--iotabox-color-surface);
+  transition:
+    border-color var(--iotabox-duration-fast) var(--iotabox-ease),
+    box-shadow var(--iotabox-duration-fast) var(--iotabox-ease);
 }
 
 .dragging {
-  z-index: 2;
+  z-index: 3;
   border-color: var(--iotabox-color-primary);
   box-shadow: var(--iotabox-shadow-md);
-  opacity: 0.6;
+  transition: none;
+  cursor: grabbing;
 }
 
 .body {
@@ -26,7 +30,7 @@
 .tools {
   position: absolute;
   top: var(--iotabox-space-1);
-  right: var(--iotabox-space-1);
+  left: var(--iotabox-space-1);
   display: flex;
   align-items: center;
   gap: var(--iotabox-space-1);

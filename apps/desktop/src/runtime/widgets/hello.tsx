@@ -6,7 +6,7 @@ import styles from "./hello.module.css"
 export function HelloWidget(): ReactNode {
   return (
     <Flex justify="center" align="center" className={styles.hello}>
-      <Text strong>Hello World</Text>
+      <Text strong size="lg">Hello World</Text>
     </Flex>
   )
 }

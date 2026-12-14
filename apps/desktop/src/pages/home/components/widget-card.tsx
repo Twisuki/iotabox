@@ -12,8 +12,6 @@ export interface CardHandlers {
   onMove: (delta: number) => void
   onRefresh: () => void
   onDragStart: (event: PointerEvent<HTMLButtonElement>) => void
-  onDragMove: (event: PointerEvent<HTMLButtonElement>) => void
-  onDragEnd: () => void
 }
 
 export interface CardProps {
@@ -21,6 +19,8 @@ export interface CardProps {
   entry: WidgetEntry | undefined
   editable: boolean
   dragging: boolean
+  /** 拖动时相对起点的位移 */
+  offset?: { dx: number, dy: number }
   actions: CardHandlers
 }
 
@@ -32,7 +32,7 @@ function MenuItem({ title, disabled, onClick }: Readonly<{ title: string, disabl
   )
 }
 
-export function WidgetCard({ placement, entry, editable, dragging, actions }: Readonly<CardProps>): ReactNode {
+export function WidgetCard({ placement, entry, editable, dragging, offset, actions }: Readonly<CardProps>): ReactNode {
   const [menuOpen, setMenuOpen] = useState(false)
   const [width, height] = placement.size.split("x").map(Number)
 
@@ -43,6 +43,9 @@ export function WidgetCard({ placement, entry, editable, dragging, actions }: Re
       style={{
         gridColumn: `span ${width ?? 2}`,
         gridRow: `span ${height ?? 2}`,
+        transform: offset === undefined
+          ? undefined
+          : `translate(${offset.dx}px, ${offset.dy}px)`,
       }}
     >
       <div className={styles.body}>
@@ -59,9 +62,6 @@ export function WidgetCard({ placement, entry, editable, dragging, actions }: Re
                 className={styles.grip}
                 aria-label="拖动排序"
                 onPointerDown={actions.onDragStart}
-                onPointerMove={actions.onDragMove}
-                onPointerUp={actions.onDragEnd}
-                onPointerCancel={actions.onDragEnd}
               >
                 <Icon name="action.grip" />
               </button>

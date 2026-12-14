@@ -34,11 +34,20 @@ function WidgetMount({ placement, entry, onRetry }: Readonly<MountProps>): React
   useEffect(() => {
     let cancelled = false
 
-    openWidget(placement, entry.id).then((instanceId) => {
-      const instance = getInstance(instanceId)
-      if (cancelled || instance?.ui === undefined)
+    openWidget(placement.pluginId, entry.id, placement.id, placement.config).then((instanceId) => {
+      if (cancelled)
         return
-      setMounted({ ctx: instance.ctx, view: instance.ui })
+
+      const instance = getInstance(instanceId)
+      if (instance === undefined) {
+        setError("实例没有起来, 重试一次")
+        return
+      }
+      if (instance.view === undefined) {
+        setError("插件没有提供这个小组件")
+        return
+      }
+      setMounted({ ctx: instance.ctx, view: instance.view })
     }).catch((caught: unknown) => {
       if (!cancelled)
         setError(messageOf(caught))
@@ -48,7 +57,12 @@ function WidgetMount({ placement, entry, onRetry }: Readonly<MountProps>): React
       cancelled = true
       void closeWidget(placement.id).catch(() => undefined)
     }
-  }, [placement, entry.id])
+  }, [
+    placement.pluginId,
+    placement.id,
+    placement.config,
+    entry.id,
+  ])
 
   useEffect(() => {
     const node = frameRef.current

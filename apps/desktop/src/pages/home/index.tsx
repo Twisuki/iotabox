@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import type { PageContext } from "@/runtime/page-context"
-import { Button, Empty, Flex, Text } from "@iotabox/ui"
+import { Icon } from "@iotabox/icons"
+import { Empty, Flex, IconButton, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { Gallery } from "./components/gallery"
 import { WidgetGrid } from "./components/widget-grid"
@@ -20,13 +21,21 @@ export function HomePage({ page }: Readonly<{ page: PageContext }>): ReactNode {
     <div className={styles.page}>
       <header className={styles.header}>
         <Text strong>主页</Text>
-        <Flex align="center" gap={2}>
+        <Flex align="center" gap={1}>
           {home.editing
-            ? <Button size="sm" onClick={openGallery}>添加小组件</Button>
+            ? (
+                <IconButton label="添加小组件" onClick={openGallery}>
+                  <Icon name="action.plus" />
+                </IconButton>
+              )
             : null}
-          <Button size="sm" variant="outline" onClick={home.toggleEdit}>
-            {home.editing ? "完成" : "编辑"}
-          </Button>
+          <IconButton
+            label={home.editing ? "完成编辑" : "编辑主页"}
+            variant={home.editing ? "solid" : "ghost"}
+            onClick={home.toggleEdit}
+          >
+            <Icon name={home.editing ? "action.check" : "action.pencil"} />
+          </IconButton>
         </Flex>
       </header>
 

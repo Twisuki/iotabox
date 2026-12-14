@@ -44,7 +44,8 @@ async function settle(task: Promise<unknown> | undefined, ms: number): Promise<v
 export class Host {
   private readonly plugins = new Map<string, RegistryEntry>()
   private readonly pending = new Map<string, Promise<StartResult>>()
-  private readonly aborted = new Set<string>()
+  /** 已经没人要的实例 id: 启动完成时若仍在这里, 直接停掉 */
+  private readonly closed = new Set<string>()
   private readonly live = new Map<string, LiveInstance>()
   private readonly listeners = new Set<(event: HostEvent) => void>()
   private sequence = 0
@@ -139,6 +140,8 @@ export class Host {
   async startWidget(pluginId: string, input: StartWidgetInput): Promise<StartResult> {
     const entry = this.entryOf(pluginId)
     const instanceId = widgetInstanceId(input.placementId)
+    this.closed.delete(instanceId)
+
     const existing = this.live.get(instanceId)
     if (existing !== undefined && existing.record.info.state === "running")
       return { instanceId, reused: true }
@@ -154,8 +157,15 @@ export class Host {
       args: input.config,
     })
     this.pending.set(instanceId, task)
-    void task.finally(() => this.pending.delete(instanceId))
+    void task.finally(() => {
+      if (this.pending.get(instanceId) === task)
+        this.pending.delete(instanceId)
+    })
     return task
+  }
+
+  getInfo(instanceId: string): InstanceInfo | undefined {
+    return this.live.get(instanceId)?.record.info
   }
 
   /** 载入插件定义, 供画廊与小组件枚举使用 */
@@ -189,9 +199,6 @@ export class Host {
         return reused
     }
 
-    if (this.aborted.delete(instanceId))
-      return { instanceId, reused: false }
-
     const hasTab = manifest.ui === true && input.surface === "tab"
     const record: InstanceRecord = {
       info: {
@@ -214,6 +221,11 @@ export class Host {
       host: this,
     })
     this.live.set(instanceId, { record, definition, ctx, controller })
+
+    if (this.closed.delete(instanceId)) {
+      await this.stop(instanceId)
+      return { instanceId, reused: false }
+    }
 
     try {
       const init = await definition.hooks?.onInit?.(ctx)
@@ -319,11 +331,10 @@ export class Host {
     this.emit("stop", live.record.info)
   }
 
-  /** 停止某个摆放的小组件; 启动还没完成时打上取消标记 */
+  /** 停止某个摆放的小组件; 启动还没完成时先记下, 启动完再回收 */
   async stopWidget(placementId: string): Promise<void> {
     const instanceId = widgetInstanceId(placementId)
-    if (this.pending.has(instanceId))
-      this.aborted.add(instanceId)
+    this.closed.add(instanceId)
     if (this.live.has(instanceId))
       await this.stop(instanceId)
   }
