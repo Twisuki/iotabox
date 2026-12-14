@@ -1,5 +1,11 @@
 # @iotabox/ui
 
+## 0.3.0
+
+### Minor Changes
+
+- 86cba39: `Select` 改为自绘 listbox, 不再弹原生下拉层; `Popover` 新增 `fill` 让触发器撑满父级.
+
 ## 0.2.0
 
 ### Minor Changes
