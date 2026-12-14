@@ -42,7 +42,8 @@
     "dev": "pnpm --filter @iotabox/desktop dev",
     "dev:web": "pnpm --filter @iotabox/desktop dev:web",
     "dev:plugins": "pnpm --filter \"./plugins/*\" dev",
-    "prepare": "husky"
+    "prepare": "husky",
+    "release:app": "node scripts/release-app.mjs"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
