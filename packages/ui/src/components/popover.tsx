@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react"
-import { useEffect, useLayoutEffect, useRef } from "react"
+import { createContext, use, useEffect, useLayoutEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { cx } from "../lib/cx"
 import styles from "./popover.module.css"
@@ -7,16 +7,35 @@ import styles from "./popover.module.css"
 const VIEWPORT_MARGIN = 8
 const TRIGGER_GAP = 4
 
+/** 面板的嵌套层级属性, 用来判断点击落在哪一层面板内 */
+const DEPTH_ATTRIBUTE = "data-popover-depth"
+
+/** 嵌套 Popover 的层级, 由外层下发 */
+const DepthContext = createContext(0)
+
+/** 返回事件目标所在面板的层级, 不在任何面板内时为 -1 */
+function depthOf(target: EventTarget | null): number {
+  if (!(target instanceof Element))
+    return -1
+  const layer = target.closest(`[${DEPTH_ATTRIBUTE}]`)
+  if (layer === null)
+    return -1
+  return Number(layer.getAttribute(DEPTH_ATTRIBUTE) ?? -1)
+}
+
 export interface PopoverProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   trigger: ReactNode
   align?: "start" | "end"
   width?: number
+  /** 宿主容器与触发器一起撑满父级宽度 */
+  fill?: boolean
   children?: ReactNode
 }
 
-export function Popover({ open, onOpenChange, trigger, align = "end", width, children }: Readonly<PopoverProps>): ReactNode {
+export function Popover({ open, onOpenChange, trigger, align = "end", width, fill, children }: Readonly<PopoverProps>): ReactNode {
+  const depth = use(DepthContext)
   const rootRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -29,6 +48,9 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, chi
       const insideTrigger = rootRef.current?.contains(target) === true
       const insidePanel = panelRef.current?.contains(target) === true
       if (insideTrigger || insidePanel)
+        return
+
+      if (depthOf(event.target) > depth)
         return
 
       onOpenChange(false)
@@ -46,7 +68,7 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, chi
       document.removeEventListener("pointerdown", onPointerDown)
       document.removeEventListener("keydown", onKeyDown)
     }
-  }, [open, onOpenChange])
+  }, [open, onOpenChange, depth])
 
   useLayoutEffect(() => {
     if (!open)
@@ -91,20 +113,23 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, chi
     : { width, minWidth: width }
 
   return (
-    <div className={styles.popover} ref={rootRef}>
-      <div className={styles.popoverTrigger} onClick={() => onOpenChange(!open)}>
-        {trigger}
+    <DepthContext value={depth + 1}>
+      <div className={cx(styles.popover, fill === true && styles.popoverFill)} ref={rootRef}>
+        <div className={styles.popoverTrigger} onClick={() => onOpenChange(!open)}>
+          {trigger}
+        </div>
+        {createPortal(
+          <div
+            ref={panelRef}
+            className={cx(styles.popoverPanel, open === true && styles.popoverOpen)}
+            style={panelStyle}
+            {...{ [DEPTH_ATTRIBUTE]: depth }}
+          >
+            {children}
+          </div>,
+          document.body,
+        )}
       </div>
-      {createPortal(
-        <div
-          ref={panelRef}
-          className={cx(styles.popoverPanel, open === true && styles.popoverOpen)}
-          style={panelStyle}
-        >
-          {children}
-        </div>,
-        document.body,
-      )}
-    </div>
+    </DepthContext>
   )
 }

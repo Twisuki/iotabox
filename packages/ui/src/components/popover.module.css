@@ -10,6 +10,18 @@
   cursor: pointer;
 }
 
+.popoverFill {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.popoverFill .popoverTrigger {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .popoverPanel {
   --popover-min-width: calc(var(--iotabox-space-unit) * 60);
   --popover-max-height: 60vh;

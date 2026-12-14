@@ -1,25 +1,106 @@
-.select {
-  display: block;
+.trigger {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--iotabox-space-2);
   width: 100%;
   min-width: 0;
   height: var(--iotabox-control-height-md);
-  padding: 0 var(--iotabox-space-2);
+  padding: 0 var(--iotabox-space-2) 0 var(--iotabox-space-3);
   border: var(--iotabox-border-width) solid var(--iotabox-color-border);
   border-radius: var(--iotabox-radius-md);
   background: var(--iotabox-color-bg);
   color: var(--iotabox-color-text);
   font-family: var(--iotabox-font-family);
   font-size: var(--iotabox-font-size-md);
+  text-align: left;
   box-shadow: var(--iotabox-shadow-sm);
   cursor: pointer;
-  transition: border-color var(--iotabox-duration-fast) var(--iotabox-ease);
+  transition:
+    border-color var(--iotabox-duration-fast) var(--iotabox-ease),
+    background-color var(--iotabox-duration-fast) var(--iotabox-ease);
 }
 
-.select:focus {
+.trigger:hover:not(:disabled) {
+  border-color: var(--iotabox-color-border-strong);
+}
+
+.trigger:focus-visible {
   border-color: var(--iotabox-color-primary);
 }
 
-.select:disabled {
+.trigger:disabled {
   opacity: var(--iotabox-opacity-disabled);
   cursor: not-allowed;
+}
+
+.label,
+.optionLabel {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placeholder {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--iotabox-color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--iotabox-color-text-muted);
+  transition: transform var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--iotabox-space-1) / 2);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--iotabox-space-2);
+  width: 100%;
+  min-width: 0;
+  padding: var(--iotabox-space-2) var(--iotabox-space-3);
+  border: 0;
+  border-radius: var(--iotabox-radius-sm);
+  background: transparent;
+  color: var(--iotabox-color-text);
+  font-family: var(--iotabox-font-family);
+  font-size: var(--iotabox-font-size-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover,
+.active {
+  background: var(--iotabox-color-hover);
+}
+
+.selected {
+  background: var(--iotabox-color-primary-soft);
+  color: var(--iotabox-color-primary-text);
+}
+
+.check {
+  flex-shrink: 0;
+  color: var(--iotabox-color-primary-text);
+}
+
+.checkGap {
+  flex-shrink: 0;
+  width: 14px;
 }
