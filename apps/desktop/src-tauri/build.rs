@@ -14,6 +14,11 @@ fn ensure_dev_resources() {
     }
 
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+    let frontend = manifest.join("../dist");
+    if !frontend.is_dir() {
+        let _ = create_dir_all(&frontend);
+    }
+
     let candidates = [
         manifest.join("resources").join("esbuild.exe"),
         manifest.join("../../../packages/pi-extension/dist/index.mjs"),

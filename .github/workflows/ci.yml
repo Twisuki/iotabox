@@ -69,10 +69,6 @@ jobs:
         with:
           workspaces: .
 
-      # tauri::generate_context! 在编译期要求 frontendDist 目录存在, 这里只做占位
-      - name: Create frontend dist
-        run: New-Item -ItemType Directory -Force apps/desktop/dist
-
       - name: Format
         run: cargo fmt --all --check
 
