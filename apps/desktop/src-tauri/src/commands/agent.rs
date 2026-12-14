@@ -12,7 +12,7 @@ use tokio::sync::mpsc;
 use crate::commands::process::shell_command;
 use crate::error::AppError;
 use crate::state::{AgentEntry, AgentMessage, AppState};
-use crate::system::resolve_program;
+use crate::system::{no_console, resolve_program};
 
 pub const EVENT_LINE: &str = "iotabox://agent/line";
 pub const EVENT_STDERR: &str = "iotabox://agent/stderr";
@@ -212,6 +212,7 @@ pub async fn agent_spawn(
         .ok_or_else(|| AppError::Unavailable("未找到 pi 可执行文件".to_string()))?;
 
     let mut cmd = shell_command(&program.to_string_lossy());
+    no_console(&mut cmd);
     cmd.args(opts.args.unwrap_or_default())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

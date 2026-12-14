@@ -65,10 +65,33 @@ pub fn resolve_program(command: &str) -> Option<PathBuf> {
     None
 }
 
+/// Windows 的 CREATE_NO_WINDOW, 子进程不分配控制台
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// 让子进程不弹控制台窗口: 发布版是 GUI 子系统, 没有可继承的控制台
+#[cfg(target_os = "windows")]
+pub fn no_console(cmd: &mut tokio::process::Command) {
+    cmd.creation_flags(CREATE_NO_WINDOW);
+}
+
+/// 让子进程不弹控制台窗口: 发布版是 GUI 子系统, 没有可继承的控制台
+#[cfg(not(target_os = "windows"))]
+pub fn no_console(_cmd: &mut tokio::process::Command) {}
+
+/// 同 [`no_console`], 供同步命令使用
+#[cfg(target_os = "windows")]
+fn no_console_std(command: &mut std::process::Command) {
+    use std::os::windows::process::CommandExt;
+
+    command.creation_flags(CREATE_NO_WINDOW);
+}
+
 #[cfg(target_os = "windows")]
 fn opener_command(target: &str) -> std::process::Command {
     let mut command = std::process::Command::new("cmd");
     command.args(["/C", "start", "", target]);
+    no_console_std(&mut command);
     command
 }
 

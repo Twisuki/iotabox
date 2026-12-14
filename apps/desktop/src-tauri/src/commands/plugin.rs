@@ -7,6 +7,7 @@ use tokio::process::Command;
 
 use crate::error::AppError;
 use crate::state::AppState;
+use crate::system::no_console;
 
 const EXTERNALS: [&str; 7] = [
     "react",
@@ -114,6 +115,7 @@ pub async fn plugin_build(
     }
 
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+    no_console(&mut cmd);
 
     let output = cmd.output().await.map_err(AppError::from_io)?;
     let code = output.status.code().unwrap_or(-1);

@@ -8,7 +8,7 @@ use tokio::process::Command;
 
 use crate::error::AppError;
 use crate::state::AppState;
-use crate::system::{open_with_default, resolve_program};
+use crate::system::{no_console, open_with_default, resolve_program};
 
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -74,6 +74,7 @@ pub async fn process_exec(
 ) -> Result<ExecResult, AppError> {
     let timeout = opts.as_ref().and_then(|item| item.timeout);
     let mut cmd = build(&command, args, opts.as_ref());
+    no_console(&mut cmd);
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
 
     let child = cmd.spawn().map_err(AppError::from_io)?;
