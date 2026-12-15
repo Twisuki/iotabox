@@ -1,5 +1,5 @@
 import type { Context, WidgetAction, WidgetEntry, WidgetPlacement } from "@iotabox/types"
-import type { PointerEvent, ReactNode } from "react"
+import type { CSSProperties, PointerEvent, ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
 import { cx, Empty, IconButton, Widget, WidgetActions, WidgetContent, WidgetHeader } from "@iotabox/ui"
 import { useMemo, useState } from "react"
@@ -78,12 +78,16 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
           ? "immersive"
           : "card"}
         className={styles.frame}
-        style={dragging
-          ? {
-              borderColor: "var(--iotabox-color-primary)",
-              boxShadow: "var(--iotabox-shadow-md)",
-            }
-          : undefined}
+        style={{
+          "--widget-cols": placement.w,
+          "--widget-rows": placement.h,
+          ...(dragging
+            ? {
+                borderColor: "var(--iotabox-color-primary)",
+                boxShadow: "var(--iotabox-shadow-md)",
+              }
+            : {}),
+        } as CSSProperties}
       >
         <WidgetHeader
           icon={entry?.icon === undefined

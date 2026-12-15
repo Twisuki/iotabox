@@ -1,12 +1,12 @@
 import type { ReactNode } from "react"
-import { Flex, Text } from "@iotabox/ui"
 import styles from "./hello.module.css"
 
-/** 内置小组件的参考实现: 不接实例, 直接用宿主组件渲染 */
+/** 内置小组件的参考实现: 窄时一列, 宽时两列, 用容器查询做响应式 */
 export function HelloWidget(): ReactNode {
   return (
-    <Flex justify="center" align="center" className={styles.hello}>
-      <Text strong size="lg">Hello World</Text>
-    </Flex>
+    <div className={styles.hello}>
+      <div className={styles.cell}>Hello</div>
+      <div className={styles.cell}>World</div>
+    </div>
   )
 }
