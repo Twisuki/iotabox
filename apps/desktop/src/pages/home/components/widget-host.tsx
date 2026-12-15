@@ -15,6 +15,8 @@ interface Mounted {
 interface MountProps {
   placement: WidgetPlacement
   entry: WidgetEntry
+  mode: string | null
+  onContext?: (ctx: Context | null) => void
   onRetry: () => void
 }
 
@@ -24,7 +26,7 @@ function messageOf(error: unknown): string {
     : String(error)
 }
 
-function WidgetMount({ placement, entry, onRetry }: Readonly<MountProps>): ReactNode {
+function WidgetMount({ placement, entry, mode, onContext, onRetry }: Readonly<MountProps>): ReactNode {
   const [mounted, setMounted] = useState<Mounted | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [visible, setVisible] = useState(true)
@@ -34,7 +36,7 @@ function WidgetMount({ placement, entry, onRetry }: Readonly<MountProps>): React
   useEffect(() => {
     let cancelled = false
 
-    openWidget(placement.pluginId, entry.id, placement.id, placement.config).then((instanceId) => {
+    openWidget(placement.pluginId, entry.id, placement.id, mode, placement.config).then((instanceId) => {
       if (cancelled)
         return
 
@@ -48,6 +50,7 @@ function WidgetMount({ placement, entry, onRetry }: Readonly<MountProps>): React
         return
       }
       setMounted({ ctx: instance.ctx, view: instance.view })
+      onContext?.(instance.ctx)
     }).catch((caught: unknown) => {
       if (!cancelled)
         setError(messageOf(caught))
@@ -55,13 +58,16 @@ function WidgetMount({ placement, entry, onRetry }: Readonly<MountProps>): React
 
     return () => {
       cancelled = true
+      onContext?.(null)
       void closeWidget(placement.id).catch(() => undefined)
     }
   }, [
     placement.pluginId,
     placement.id,
     placement.config,
+    mode,
     entry.id,
+    onContext,
   ])
 
   useEffect(() => {
@@ -139,18 +145,26 @@ function BuiltinMount({ entry }: Readonly<{ entry: WidgetEntry }>): ReactNode {
   )
 }
 
-/** 挂载一个小组件实例; 失败或主动重试时整体重建, 顺手停掉旧实例 */
-export function WidgetHost({ placement, entry }: Readonly<{ placement: WidgetPlacement, entry: WidgetEntry }>): ReactNode {
+/** 挂载一个小组件实例; 失败、主动重试或外部刷新时整体重建, 顺手停掉旧实例 */
+export function WidgetHost({ placement, entry, mode, refreshToken, onContext }: Readonly<{
+  placement: WidgetPlacement
+  entry: WidgetEntry
+  mode: string | null
+  refreshToken?: number
+  onContext?: (ctx: Context | null) => void
+}>): ReactNode {
   const [attempt, setAttempt] = useState(0)
 
   if (placement.pluginId === BUILTIN_PLUGIN_ID)
-    return <BuiltinMount entry={entry} />
+    return <BuiltinMount key={refreshToken ?? 0} entry={entry} />
 
   return (
     <WidgetMount
-      key={attempt}
+      key={`${attempt}-${refreshToken ?? 0}`}
       placement={placement}
       entry={entry}
+      mode={mode}
+      onContext={onContext}
       onRetry={() => setAttempt(value => value + 1)}
     />
   )

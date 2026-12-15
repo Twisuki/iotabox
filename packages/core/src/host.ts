@@ -143,8 +143,12 @@ export class Host {
     this.closed.delete(instanceId)
 
     const existing = this.live.get(instanceId)
-    if (existing !== undefined && existing.record.info.state === "running")
-      return { instanceId, reused: true }
+    if (existing !== undefined) {
+      if (existing.record.info.state === "running")
+        return { instanceId, reused: true }
+      // 正在停止, 等它收尾再重建
+      await this.stop(instanceId).catch(() => undefined)
+    }
 
     const inflight = this.pending.get(instanceId)
     if (inflight !== undefined)
@@ -154,7 +158,10 @@ export class Host {
       instanceId,
       surface: "widget",
       widgetId: input.widgetId,
-      args: input.config,
+      args: {
+        mode: input.mode ?? null,
+        config: input.config ?? null,
+      },
     })
     this.pending.set(instanceId, task)
     void task.finally(() => {

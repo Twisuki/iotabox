@@ -1,4 +1,4 @@
-import type { DeclaredCapability, PluginDefinition, PluginManifest, PluginSource, ViewComponent, WidgetEntry, WidgetSize } from "@iotabox/types"
+import type { DeclaredCapability, PluginDefinition, PluginManifest, PluginSource, ViewComponent, WidgetAction, WidgetEntry, WidgetMode, WidgetSize } from "@iotabox/types"
 import { BUILTIN_ONLY_CAPABILITIES, CAPABILITIES, ContextError, DEFAULT_WIDGET_SIZE, WIDGET_INTERVAL_FAST_FLOOR, WIDGET_INTERVAL_FLOOR, WIDGET_SIZES } from "@iotabox/types"
 import { satisfies, validRange } from "semver"
 
@@ -111,6 +111,58 @@ function auditSizes(entry: WidgetEntry, warnings: string[]): WidgetSize[] {
   return sizes
 }
 
+function auditModes(entry: WidgetEntry, errors: string[]): WidgetMode[] {
+  const seen = new Set<string>()
+  const modes: WidgetMode[] = []
+
+  for (const mode of entry.modes ?? []) {
+    if (typeof mode?.id !== "string" || !WIDGET_ID_PATTERN.test(mode.id)) {
+      errors.push(`小组件 ${entry.id} 的 mode id 非法: ${String(mode?.id)}`)
+      continue
+    }
+    if (seen.has(mode.id)) {
+      errors.push(`小组件 ${entry.id} 的 mode id 重复: ${mode.id}`)
+      continue
+    }
+    if (typeof mode.title !== "string" || mode.title === "") {
+      errors.push(`小组件 ${entry.id} 的 mode ${mode.id} 缺少 title`)
+      continue
+    }
+    seen.add(mode.id)
+    modes.push(mode)
+  }
+
+  return modes
+}
+
+function auditActions(entry: WidgetEntry, errors: string[]): WidgetAction[] {
+  const seen = new Set<string>()
+  const actions: WidgetAction[] = []
+
+  for (const action of entry.actions ?? []) {
+    if (typeof action?.id !== "string" || !WIDGET_ID_PATTERN.test(action.id)) {
+      errors.push(`小组件 ${entry.id} 的 action id 非法: ${String(action?.id)}`)
+      continue
+    }
+    if (seen.has(action.id)) {
+      errors.push(`小组件 ${entry.id} 的 action id 重复: ${action.id}`)
+      continue
+    }
+    if (typeof action.title !== "string" || action.title === "" || typeof action.run !== "function") {
+      errors.push(`小组件 ${entry.id} 的 action ${action.id} 缺少 title 或 run`)
+      continue
+    }
+    if (action.enabled !== undefined && typeof action.enabled !== "function") {
+      errors.push(`小组件 ${entry.id} 的 action ${action.id} 的 enabled 需要是函数`)
+      continue
+    }
+    seen.add(action.id)
+    actions.push(action)
+  }
+
+  return actions
+}
+
 function auditWidgets(definition: PluginDefinition, manifest: PluginManifest): { errors: string[], warnings: string[], widgets: WidgetEntry[] } {
   const floor = intervalFloor(manifest)
   const errors: string[] = []
@@ -134,9 +186,14 @@ function auditWidgets(definition: PluginDefinition, manifest: PluginManifest): {
     if (entry.interval !== undefined && entry.interval < floor)
       warnings.push(`小组件 ${entry.id} 的 interval 低于 ${floor}ms, 已夹住`)
 
+    const modes = auditModes(entry, errors)
+    const actions = auditActions(entry, errors)
+
     seen.add(entry.id)
     widgets.push({
       ...entry,
+      modes,
+      actions,
       sizes: auditSizes(entry, warnings),
       interval: entry.interval === undefined
         ? undefined

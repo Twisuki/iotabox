@@ -33,6 +33,19 @@ export default {
       name: "Hello Developer",
       icon: "plugin.bug",
       sizes: ["2x2", "4x2"],
+      modes: [
+        { id: "friendly", title: "友好" },
+        { id: "terse", title: "简短" },
+      ],
+      actions: [
+        {
+          id: "toast",
+          title: "发个 toast",
+          run: (ctx) => {
+            void ctx.toast({ level: "success", title: "from action" })
+          },
+        },
+      ],
       view: HelloWidget,
     },
   ],

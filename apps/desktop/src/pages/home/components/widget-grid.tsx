@@ -150,16 +150,18 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
     <ul ref={gridRef} className={styles.grid}>
       {state.placements.map(placement => (
         <WidgetCard
-          key={`${placement.id}-${refreshes[placement.id] ?? 0}`}
+          key={placement.id}
           placement={placement}
           entry={state.entries.get(keyOf(placement.pluginId, placement.widgetId))}
           editable={state.editing}
+          refreshToken={refreshes[placement.id] ?? 0}
           dragging={drag?.id === placement.id}
           offset={drag?.id === placement.id
             ? { dx: drag.dx, dy: drag.dy }
             : undefined}
           actions={{
             onResize: size => state.resize(placement.id, size),
+            onMode: mode => state.setMode(placement.id, mode),
             onRemove: () => state.remove(placement.id),
             onMove: delta => state.move(placement.id, delta),
             onRefresh: () => setRefreshes(current => ({

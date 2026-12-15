@@ -22,6 +22,7 @@ export interface HomeState {
   add: (item: CatalogEntry) => void
   remove: (id: string) => void
   resize: (id: string, size: WidgetSize) => void
+  setMode: (id: string, mode: string) => void
   reorder: (from: number, to: number) => void
   move: (id: string, delta: number) => void
   toggleEdit: () => void
@@ -92,6 +93,12 @@ export function useHome(page: PageContext): HomeState {
       : item))
   }, [])
 
+  const setMode = useCallback((id: string, mode: string) => {
+    setPlacements(current => current.map(item => item.id === id
+      ? { ...item, mode }
+      : item))
+  }, [])
+
   const reorder = useCallback((from: number, to: number) => {
     setPlacements((current) => {
       if (from === to || from < 0 || to < 0 || from >= current.length || to >= current.length)
@@ -147,6 +154,7 @@ export function useHome(page: PageContext): HomeState {
     add,
     remove,
     resize,
+    setMode,
     reorder,
     move,
     toggleEdit,

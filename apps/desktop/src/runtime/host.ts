@@ -232,10 +232,11 @@ export const getPageView = (pageId: string) => tabs.getPageView(pageId)
 export const definitionOf = (pluginId: string): Promise<PluginDefinition> => host.definitionOf(pluginId)
 
 /** 启动一个小组件实例, 返回实例 id; 同一摆放重复调用复用同一实例 */
-export async function openWidget(pluginId: string, widgetId: string, placementId: string, config: unknown): Promise<string> {
+export async function openWidget(pluginId: string, widgetId: string, placementId: string, mode: string | null, config: unknown): Promise<string> {
   const result = await host.startWidget(pluginId, {
     widgetId,
     placementId,
+    mode,
     config,
   })
   return result.instanceId

@@ -37,6 +37,7 @@ function normalizeItem(input: unknown): WidgetPlacement | null {
       ? raw.size
       : DEFAULT_WIDGET_SIZE,
     order: 0,
+    mode: text(raw.mode),
     config: raw.config ?? null,
   }
 }
@@ -98,6 +99,7 @@ export function newPlacement(pluginId: string, widgetId: string, size: WidgetSiz
     widgetId,
     size,
     order: 0,
+    mode: null,
     config: null,
   }
 }

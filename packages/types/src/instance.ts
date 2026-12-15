@@ -19,6 +19,7 @@ export interface InstanceInfo {
 export interface StartWidgetInput {
   widgetId: string
   placementId: string
+  mode?: string | null
   config?: unknown
 }
 

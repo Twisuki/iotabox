@@ -1,13 +1,15 @@
-import type { WidgetEntry, WidgetPlacement, WidgetSize } from "@iotabox/types"
+import type { Context, WidgetAction, WidgetEntry, WidgetPlacement, WidgetSize } from "@iotabox/types"
 import type { PointerEvent, ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { cx, Empty, IconButton, Popover } from "@iotabox/ui"
+import { cx, Empty } from "@iotabox/ui"
 import { useState } from "react"
 import styles from "./widget-card.module.css"
 import { WidgetHost } from "./widget-host"
+import { WidgetMenu } from "./widget-menu"
 
 export interface CardHandlers {
   onResize: (size: WidgetSize) => void
+  onMode: (mode: string) => void
   onRemove: () => void
   onMove: (delta: number) => void
   onRefresh: () => void
@@ -21,20 +23,25 @@ export interface CardProps {
   dragging: boolean
   /** 拖动时相对起点的位移 */
   offset?: { dx: number, dy: number }
+  /** 主动刷新计数, 变化时只重建小组件实例, 卡片与菜单保持挂载 */
+  refreshToken: number
   actions: CardHandlers
 }
 
-function MenuItem({ title, disabled, onClick }: Readonly<{ title: string, disabled?: boolean, onClick: () => void }>): ReactNode {
-  return (
-    <button type="button" className={styles.menuItem} disabled={disabled === true} onClick={onClick}>
-      {title}
-    </button>
-  )
-}
-
-export function WidgetCard({ placement, entry, editable, dragging, offset, actions }: Readonly<CardProps>): ReactNode {
-  const [menuOpen, setMenuOpen] = useState(false)
+export function WidgetCard({ placement, entry, editable, dragging, offset, refreshToken, actions }: Readonly<CardProps>): ReactNode {
+  const [ctx, setCtx] = useState<Context | null>(null)
   const [width, height] = placement.size.split("x").map(Number)
+  const modes = entry?.modes ?? []
+  const mode = modes.find(item => item.id === placement.mode)?.id ?? modes[0]?.id ?? null
+
+  function runAction(action: WidgetAction): void {
+    if (ctx === null)
+      return
+    void Promise.resolve()
+      .then(() => action.run(ctx))
+      .catch(() => undefined)
+      .finally(actions.onRefresh)
+  }
 
   return (
     <li
@@ -51,7 +58,15 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, actio
       <div className={styles.body}>
         {entry === undefined
           ? <Empty title="小组件不可用" description="所属插件未启用或已移除" />
-          : <WidgetHost placement={placement} entry={entry} />}
+          : (
+              <WidgetHost
+                placement={placement}
+                entry={entry}
+                mode={mode}
+                refreshToken={refreshToken}
+                onContext={setCtx}
+              />
+            )}
       </div>
 
       {editable
@@ -65,66 +80,20 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, actio
               >
                 <Icon name="action.grip" />
               </button>
-
-              <Popover
-                open={menuOpen}
-                onOpenChange={setMenuOpen}
-                trigger={(
-                  <IconButton size="sm" label="小组件菜单">
-                    <Icon name="action.dots" />
-                  </IconButton>
-                )}
-              >
-                <div className={styles.menu}>
-                  {entry === undefined
-                    ? null
-                    : (
-                        <div className={styles.sizes}>
-                          {entry.sizes.map(size => (
-                            <button
-                              key={size}
-                              type="button"
-                              className={cx(styles.size, size === placement.size && styles.sizeActive)}
-                              onClick={() => {
-                                setMenuOpen(false)
-                                actions.onResize(size)
-                              }}
-                            >
-                              {size}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                  <MenuItem
-                    title="刷新"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      actions.onRefresh()
-                    }}
-                  />
-                  <MenuItem
-                    title="前移"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      actions.onMove(-1)
-                    }}
-                  />
-                  <MenuItem
-                    title="后移"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      actions.onMove(1)
-                    }}
-                  />
-                  <MenuItem
-                    title="移除"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      actions.onRemove()
-                    }}
-                  />
-                </div>
-              </Popover>
+              <WidgetMenu
+                placement={placement}
+                entry={entry}
+                ctx={ctx}
+                mode={mode}
+                actions={{
+                  onResize: actions.onResize,
+                  onMode: actions.onMode,
+                  onRefresh: actions.onRefresh,
+                  onMove: actions.onMove,
+                  onRemove: actions.onRemove,
+                  onAction: runAction,
+                }}
+              />
             </div>
           )
         : null}

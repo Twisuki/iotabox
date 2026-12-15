@@ -1,13 +1,20 @@
-import type { Context } from "@iotabox/types"
+import type { Context, WidgetArgs } from "@iotabox/types"
 import type { ReactNode } from "react"
 import { Button, Flex, Text } from "@iotabox/ui"
 import styles from "./hello-widget.module.css"
 
 /** 调试用小组件: 验证插件自带 widget 的实例, 上下文与能力链路 */
 export function HelloWidget({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
+  const args = ctx.self.args as Partial<WidgetArgs> | null
+  const terse = args?.mode === "terse"
+
   return (
     <Flex direction="column" align="center" justify="center" gap={3} className={styles.widget}>
-      <Text strong>hello developer</Text>
+      <Text strong>
+        {terse
+          ? "hi dev"
+          : "hello developer"}
+      </Text>
       <Button
         size="sm"
         variant="outline"
