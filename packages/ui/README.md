@@ -35,13 +35,14 @@ export function Panel() {
 }
 ```
 
-| 分组 | 组件                                                                 |
-| ---- | -------------------------------------------------------------------- |
-| 布局 | `Box` `Flex` `Grid` `Scroll` `Divider`                               |
-| 排版 | `Text` `Heading` `Badge`                                             |
-| 表单 | `Button` `IconButton` `Input` `TextArea` `Checkbox` `Select` `Field` |
-| 展示 | `Panel` `Empty` `Spinner` `Progress` `List` `ListItem`               |
-| 浮层 | `Dialog` `Popover` `Tooltip`                                         |
+| 分组   | 组件                                                                 |
+| ------ | -------------------------------------------------------------------- |
+| 布局   | `Box` `Flex` `Grid` `Scroll` `Divider`                               |
+| 排版   | `Text` `Heading` `Badge`                                             |
+| 表单   | `Button` `IconButton` `Input` `TextArea` `Checkbox` `Select` `Field` |
+| 展示   | `Panel` `Empty` `Spinner` `Progress` `List` `ListItem`               |
+| 小组件 | `Widget` `WidgetHeader` `WidgetActions` `WidgetContent`              |
+| 浮层   | `Dialog` `Popover` `Tooltip`                                         |
 
 ## 颜色
 
