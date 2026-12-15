@@ -1,6 +1,6 @@
 import type { PluginInfo, WidgetEntry, WidgetPlacement } from "@iotabox/types"
 import { definitionOf } from "@/runtime/host"
-import { BUILTIN_PLUGIN_ID, BUILTIN_PLUGIN_NAME, builtinWidgets } from "@/runtime/widgets"
+import { BUILTIN_PLUGIN_ID, BUILTIN_PLUGIN_NAME, builtinWidgets } from "@/widgets"
 
 export interface CatalogEntry {
   pluginId: string

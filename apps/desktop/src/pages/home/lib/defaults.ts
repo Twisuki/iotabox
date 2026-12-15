@@ -1,5 +1,5 @@
 import type { WidgetPlacement } from "@iotabox/types"
-import { BUILTIN_PLUGIN_ID } from "@/runtime/widgets"
+import { BUILTIN_PLUGIN_ID } from "@/widgets"
 import { newPlacement } from "./config"
 
 /** 首次进入主页时的默认摆放 */

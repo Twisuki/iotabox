@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import type { BuiltinWidgetProps } from "."
+import type { BuiltinWidgetProps } from ".."
 import { useEffect, useState } from "react"
 import styles from "./clock.module.css"
 

@@ -1,11 +1,11 @@
 import type { Context, ViewComponent, WidgetEntry, WidgetPlacement } from "@iotabox/types"
 import type { ReactNode } from "react"
-import type { BuiltinWidgetProps } from "@/runtime/widgets"
+import type { BuiltinWidgetProps } from "@/widgets"
 import { Button, Flex, Spinner, Text } from "@iotabox/ui"
 import { useEffect, useRef, useState } from "react"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { closeWidget, getInstance, openWidget } from "@/runtime/host"
-import { BUILTIN_PLUGIN_ID } from "@/runtime/widgets"
+import { BUILTIN_PLUGIN_ID } from "@/widgets"
 import styles from "./widget-host.module.css"
 
 interface Mounted {
