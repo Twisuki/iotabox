@@ -8,8 +8,11 @@ import styles from "./widget-card.module.css"
 import { WidgetHost } from "./widget-host"
 import { WidgetMenu } from "./widget-menu"
 
+export type ResizeAxis = "x" | "y" | "both"
+
 export interface CardHandlers {
   onMode: (group: string, option: string) => void
+  onResizeStart: (event: PointerEvent<HTMLElement>, axis: ResizeAxis) => void
   onRemove: () => void
   onMove: (delta: number) => void
   onRefresh: () => void
@@ -57,7 +60,11 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
   return (
     <li
       data-widget-id={placement.id}
-      className={cx(styles.card, dragging && styles.dragging)}
+      className={cx(
+        styles.card,
+        editable && styles.editable,
+        dragging && styles.dragging,
+      )}
       style={{
         gridColumn: `span ${placement.w}`,
         gridRow: `span ${placement.h}`,
@@ -130,6 +137,25 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
               )}
         </WidgetContent>
       </Widget>
+
+      {editable
+        ? (
+            <>
+              <span
+                className={cx(styles.handle, styles.handleRight)}
+                onPointerDown={event => actions.onResizeStart(event, "x")}
+              />
+              <span
+                className={cx(styles.handle, styles.handleBottom)}
+                onPointerDown={event => actions.onResizeStart(event, "y")}
+              />
+              <span
+                className={cx(styles.handle, styles.handleCorner)}
+                onPointerDown={event => actions.onResizeStart(event, "both")}
+              />
+            </>
+          )
+        : null}
     </li>
   )
 }

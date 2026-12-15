@@ -1,7 +1,49 @@
 .card {
+  position: relative;
   display: flex;
   min-width: 0;
   min-height: 0;
+}
+
+.handle {
+  position: absolute;
+  z-index: 4;
+  border-radius: var(--iotabox-radius-full);
+  background: var(--iotabox-color-primary);
+  opacity: 0;
+  touch-action: none;
+  transition: opacity var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.card:hover .handle,
+.handle:active {
+  opacity: 0.9;
+}
+
+.handleRight {
+  top: 50%;
+  right: -3px;
+  width: 6px;
+  height: 28px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.handleBottom {
+  bottom: -3px;
+  left: 50%;
+  width: 28px;
+  height: 6px;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.handleCorner {
+  right: -4px;
+  bottom: -4px;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
 }
 
 .dragging {
@@ -17,4 +59,8 @@
   transition:
     border-color var(--iotabox-duration-fast) var(--iotabox-ease),
     box-shadow var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.editable .frame {
+  border-color: var(--iotabox-color-border-strong);
 }

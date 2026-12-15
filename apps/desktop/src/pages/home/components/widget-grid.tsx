@@ -1,5 +1,8 @@
+import type { WidgetSpan } from "@iotabox/types"
 import type { ReactNode, PointerEvent as ReactPointerEvent } from "react"
 import type { HomeState } from "../hooks/home"
+import type { ResizeAxis } from "./widget-card"
+import { DEFAULT_WIDGET_MAX, DEFAULT_WIDGET_MIN } from "@iotabox/types"
 import { useLayoutEffect, useRef, useState } from "react"
 import styles from "../home.module.css"
 import { keyOf } from "../lib/catalog"
@@ -10,6 +13,18 @@ interface DragState {
   index: number
   dx: number
   dy: number
+}
+
+interface ResizeState {
+  id: string
+  startX: number
+  startY: number
+  startW: number
+  startH: number
+  w: number
+  h: number
+  colStep: number
+  rowStep: number
 }
 
 function cardsOf(grid: HTMLUListElement | null): Map<string, DOMRect> {
@@ -30,12 +45,16 @@ function nodeOf(grid: HTMLUListElement | null, id: string): HTMLElement | null {
 export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode {
   const [drag, setDrag] = useState<DragState | null>(null)
   const dragRef = useRef<DragState | null>(null)
+  const [resizingId, setResizingId] = useState<string | null>(null)
   const [refreshes, setRefreshes] = useState<Record<string, number>>({})
   const gridRef = useRef<HTMLUListElement>(null)
   const grabRef = useRef({ dx: 0, dy: 0 })
   const flipRef = useRef<Map<string, DOMRect> | null>(null)
   const lastMoveRef = useRef({ x: 0, y: 0 })
   const detachRef = useRef<(() => void) | null>(null)
+  const resizeRef = useRef<ResizeState | null>(null)
+  const resizeBoundsRef = useRef<{ min: WidgetSpan, max: WidgetSpan } | null>(null)
+  const resizeDetachRef = useRef<(() => void) | null>(null)
 
   useLayoutEffect(() => {
     const before = flipRef.current
@@ -46,7 +65,7 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
     for (const node of gridRef.current?.querySelectorAll<HTMLElement>("[data-widget-id]") ?? []) {
       const id = node.dataset.widgetId ?? ""
       const previous = before.get(id)
-      if (previous === undefined || id === drag?.id)
+      if (previous === undefined || id === drag?.id || id === resizingId)
         continue
 
       const next = node.getBoundingClientRect()
@@ -146,6 +165,82 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
     }
   }
 
+  function trackResize(x: number, y: number, axis: ResizeAxis): void {
+    const current = resizeRef.current
+    const bounds = resizeBoundsRef.current
+    if (current === null || bounds === null)
+      return
+
+    const dw = axis === "y"
+      ? 0
+      : Math.round((x - current.startX) / current.colStep)
+    const dh = axis === "x"
+      ? 0
+      : Math.round((y - current.startY) / current.rowStep)
+    const w = Math.min(Math.max(current.startW + dw, bounds.min.w), bounds.max.w)
+    const h = Math.min(Math.max(current.startH + dh, bounds.min.h), bounds.max.h)
+    if (w === current.w && h === current.h)
+      return
+
+    current.w = w
+    current.h = h
+    flipRef.current = cardsOf(gridRef.current)
+    state.setSpan(current.id, w, h)
+  }
+
+  function endResize(): void {
+    resizeDetachRef.current?.()
+    resizeDetachRef.current = null
+    resizeRef.current = null
+    resizeBoundsRef.current = null
+    setResizingId(null)
+  }
+
+  function startResize(event: ReactPointerEvent<HTMLElement>, id: string, axis: ResizeAxis): void {
+    event.preventDefault()
+    event.stopPropagation()
+    const grid = gridRef.current
+    const node = nodeOf(grid, id)
+    const placement = state.placements.find(item => item.id === id)
+    if (grid === null || node === null || placement === undefined)
+      return
+
+    const style = getComputedStyle(grid)
+    const gapX = Number.parseFloat(style.columnGap) || 0
+    const gapY = Number.parseFloat(style.rowGap) || 0
+    const rect = node.getBoundingClientRect()
+    const entry = state.entries.get(keyOf(placement.pluginId, placement.widgetId))
+
+    resizeBoundsRef.current = {
+      min: entry?.min ?? DEFAULT_WIDGET_MIN,
+      max: entry?.max ?? DEFAULT_WIDGET_MAX,
+    }
+    resizeRef.current = {
+      id,
+      startX: event.clientX,
+      startY: event.clientY,
+      startW: placement.w,
+      startH: placement.h,
+      w: placement.w,
+      h: placement.h,
+      colStep: (rect.width - (placement.w - 1) * gapX) / placement.w + gapX,
+      rowStep: (rect.height - (placement.h - 1) * gapY) / placement.h + gapY,
+    }
+    setResizingId(id)
+
+    const onMove = (move: globalThis.PointerEvent): void => {
+      trackResize(move.clientX, move.clientY, axis)
+    }
+    window.addEventListener("pointermove", onMove)
+    window.addEventListener("pointerup", endResize, { once: true })
+    window.addEventListener("pointercancel", endResize, { once: true })
+    resizeDetachRef.current = () => {
+      window.removeEventListener("pointermove", onMove)
+      window.removeEventListener("pointerup", endResize)
+      window.removeEventListener("pointercancel", endResize)
+    }
+  }
+
   return (
     <ul ref={gridRef} className={styles.grid}>
       {state.placements.map(placement => (
@@ -161,6 +256,7 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
             : undefined}
           actions={{
             onMode: (group, option) => state.setMode(placement.id, group, option),
+            onResizeStart: (event, axis) => startResize(event, placement.id, axis),
             onRemove: () => state.remove(placement.id),
             onMove: delta => state.move(placement.id, delta),
             onRefresh: () => setRefreshes(current => ({
