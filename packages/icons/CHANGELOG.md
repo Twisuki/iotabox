@@ -1,5 +1,11 @@
 # @iotabox/icons
 
+## 0.2.0
+
+### Minor Changes
+
+- 31d8517: 新增 `content.todo` 图标.
+
 ## 0.1.2
 
 ### Patch Changes
