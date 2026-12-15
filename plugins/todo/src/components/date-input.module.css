@@ -1,0 +1,19 @@
+.input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: var(--iotabox-control-height-md);
+  padding: 0 var(--iotabox-space-2);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+  background: var(--iotabox-color-bg);
+  color: var(--iotabox-color-text);
+  font-family: var(--iotabox-font-family);
+  font-size: var(--iotabox-font-size-sm);
+  box-shadow: var(--iotabox-shadow-sm);
+  transition: border-color var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.input:focus {
+  border-color: var(--iotabox-color-primary);
+}

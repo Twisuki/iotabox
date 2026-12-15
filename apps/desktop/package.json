@@ -21,6 +21,7 @@
     "@iotabox/plugin-debug": "workspace:*",
     "@iotabox/plugin-launcher": "workspace:*",
     "@iotabox/plugin-library": "workspace:*",
+    "@iotabox/plugin-todo": "workspace:*",
     "@iotabox/types": "workspace:*",
     "@iotabox/ui": "workspace:*",
     "react": "^19.3.1",

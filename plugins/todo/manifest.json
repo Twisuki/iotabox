@@ -1,0 +1,15 @@
+{
+  "id": "todo",
+  "name": "待办",
+  "version": "0.0.0",
+  "hostApi": "^0.4.0",
+  "entry": "index.js",
+  "ui": true,
+  "multiInstance": false,
+  "capabilities": [
+    "store:plugin",
+    "toast",
+    "ui:control"
+  ],
+  "icon": "content.todo"
+}

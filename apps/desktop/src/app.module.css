@@ -34,7 +34,6 @@
 
 .framed {
   height: 100%;
-  padding: var(--iotabox-space-5);
 }
 
 .pane {

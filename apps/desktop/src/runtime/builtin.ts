@@ -6,6 +6,8 @@ import * as launcher from "@iotabox/plugin-launcher"
 import launcherManifest from "@iotabox/plugin-launcher/manifest.json"
 import * as library from "@iotabox/plugin-library"
 import libraryManifest from "@iotabox/plugin-library/manifest.json"
+import * as todo from "@iotabox/plugin-todo"
+import todoManifest from "@iotabox/plugin-todo/manifest.json"
 import { ContextError } from "@iotabox/types"
 import { log } from "@/logger"
 
@@ -36,4 +38,5 @@ export const builtinPlugins: BuiltinPlugin[] = [
   define(debugManifest, debug),
   define(libraryManifest, library),
   define(launcherManifest, launcher),
+  define(todoManifest, todo),
 ]

@@ -5,13 +5,14 @@ import { Button, Empty, Flex, Heading, IconButton, Spinner, Text } from "@iotabo
 import { GroupSection } from "./components/group-section"
 import { resolveView } from "./config"
 import { useLibraryConfig } from "./hooks/use-library-config"
+import styles from "./library.module.css"
 
 function Library({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const home = useLibraryConfig(ctx)
 
   if (home.config === null || home.catalog === null) {
     return (
-      <Flex direction="column" gap={4}>
+      <Flex direction="column" gap={4} className={styles.page}>
         <Heading level={1}>插件库</Heading>
         {home.error === null
           ? (
@@ -37,7 +38,7 @@ function Library({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const groups = home.config.groups
 
   return (
-    <Flex direction="column" gap={4}>
+    <Flex direction="column" gap={4} className={styles.page}>
       <Flex align="center" justify="between" gap={3}>
         <Heading level={1}>插件库</Heading>
         <IconButton label="新建分组" onClick={home.createGroup}>

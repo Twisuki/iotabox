@@ -47,6 +47,13 @@ export function createBindings(host: Host, info: InstanceInfo, controller: Abort
       },
       focus: () => {
         if (widget) {
+          const target = host.listInstances({ pluginId, state: "running", hasTab: true })
+            .find(item => item.surface === "tab")
+          const state = useWorkbenchStore.getState()
+          if (target !== undefined && state.tabs.some(tab => tab.id === target.instanceId)) {
+            state.selectTab(target.instanceId)
+            return
+          }
           void host.start(pluginId).catch(() => undefined)
           return
         }

@@ -2,6 +2,7 @@ import type { Context, PluginDefinition } from "@iotabox/types"
 import type { ReactNode } from "react"
 import { Flex, Heading } from "@iotabox/ui"
 import { HelloWidget } from "./components/hello-widget"
+import styles from "./debug.module.css"
 import { useDebugState } from "./hooks/use-debug-state"
 import { ActionsSection } from "./sections/actions"
 import { AgentSection } from "./sections/agent"
@@ -13,7 +14,7 @@ function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const { count, peers, bump } = useDebugState(ctx)
 
   return (
-    <Flex direction="column" gap={4}>
+    <Flex direction="column" gap={4} className={styles.page}>
       <Heading level={1}>调试</Heading>
 
       <InstancesSection ctx={ctx} peers={peers} />
