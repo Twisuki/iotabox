@@ -52,7 +52,7 @@ export function Gallery({ open, items, onAdd, onClose }: Readonly<{
                       onClick={() => onAdd(item)}
                     >
                       <span className={styles.name}>{item.entry.name}</span>
-                      <span className={styles.meta}>{item.entry.sizes.join(" / ")}</span>
+                      <span className={styles.meta}>{item.entry.id}</span>
                     </button>
                   ))}
                 </Flex>

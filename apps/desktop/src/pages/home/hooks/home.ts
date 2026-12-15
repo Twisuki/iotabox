@@ -1,10 +1,10 @@
-import type { PluginInfo, WidgetEntry, WidgetPlacement, WidgetSize } from "@iotabox/types"
+import type { PluginInfo, WidgetEntry, WidgetPlacement } from "@iotabox/types"
 import type { CatalogEntry } from "../lib/catalog"
 import type { PageContext } from "@/runtime/page-context"
-import { DEFAULT_WIDGET_SIZE } from "@iotabox/types"
+import { DEFAULT_WIDGET_SPAN } from "@iotabox/types"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { collectWidgets, keyOf, resolveEntries } from "../lib/catalog"
-import { MAX_PER_PLUGIN, MAX_TOTAL, newPlacement, readPlacements, writePlacements } from "../lib/config"
+import { fitSpan, MAX_PER_PLUGIN, MAX_TOTAL, newPlacement, readPlacements, writePlacements } from "../lib/config"
 import { defaultPlacements } from "../lib/defaults"
 
 function messageOf(error: unknown): string {
@@ -21,7 +21,7 @@ export interface HomeState {
   error: string | null
   add: (item: CatalogEntry) => void
   remove: (id: string) => void
-  resize: (id: string, size: WidgetSize) => void
+  setSpan: (id: string, w: number, h: number) => void
   setMode: (id: string, group: string, option: string) => void
   reorder: (from: number, to: number) => void
   move: (id: string, delta: number) => void
@@ -75,10 +75,10 @@ export function useHome(page: PageContext): HomeState {
       return
     }
 
-    const size = item.entry.sizes[0] ?? DEFAULT_WIDGET_SIZE
+    const span = fitSpan(DEFAULT_WIDGET_SPAN, item.entry.min, item.entry.max)
     setPlacements(current => [
       ...current,
-      newPlacement(item.pluginId, item.entry.id, size),
+      newPlacement(item.pluginId, item.entry.id, span),
     ])
     setEntries(current => new Map(current).set(keyOf(item.pluginId, item.entry.id), item.entry))
   }, [page, placements])
@@ -87,9 +87,13 @@ export function useHome(page: PageContext): HomeState {
     setPlacements(current => current.filter(item => item.id !== id))
   }, [])
 
-  const resize = useCallback((id: string, size: WidgetSize) => {
+  const setSpan = useCallback((id: string, w: number, h: number) => {
     setPlacements(current => current.map(item => item.id === id
-      ? { ...item, size }
+      ? {
+          ...item,
+          w,
+          h,
+        }
       : item))
   }, [])
 
@@ -159,7 +163,7 @@ export function useHome(page: PageContext): HomeState {
     error,
     add,
     remove,
-    resize,
+    setSpan,
     setMode,
     reorder,
     move,

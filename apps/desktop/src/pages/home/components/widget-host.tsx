@@ -1,4 +1,4 @@
-import type { Context, ViewComponent, WidgetEntry, WidgetPlacement } from "@iotabox/types"
+import type { Context, WidgetEntry, WidgetPlacement, WidgetSpan, WidgetViewComponent } from "@iotabox/types"
 import type { ReactNode } from "react"
 import type { BuiltinWidgetProps } from "@/widgets"
 import { Button, Flex, Spinner, Text } from "@iotabox/ui"
@@ -10,7 +10,7 @@ import styles from "./widget-host.module.css"
 
 interface Mounted {
   ctx: Context
-  view: ViewComponent
+  view: WidgetViewComponent
 }
 
 interface MountProps {
@@ -50,7 +50,10 @@ function WidgetMount({ placement, entry, modes, onContext, onRetry }: Readonly<M
         setError("插件没有提供这个小组件")
         return
       }
-      setMounted({ ctx: instance.ctx, view: instance.view })
+      setMounted({
+        ctx: instance.ctx,
+        view: instance.view as WidgetViewComponent,
+      })
       onContext?.(instance.ctx)
     }).catch((caught: unknown) => {
       if (!cancelled)
@@ -102,6 +105,11 @@ function WidgetMount({ placement, entry, modes, onContext, onRetry }: Readonly<M
     }
   }, [entry.interval, visible])
 
+  const size: WidgetSpan = {
+    w: placement.w,
+    h: placement.h,
+  }
+
   const content = error !== null
     ? (
         <Flex direction="column" align="center" justify="center" gap={2} className={styles.state}>
@@ -117,7 +125,7 @@ function WidgetMount({ placement, entry, modes, onContext, onRetry }: Readonly<M
         )
       : (
           <ErrorBoundary onError={caught => setError(caught.message)}>
-            <View key={token} ctx={mounted.ctx} view={mounted.view} />
+            <View key={token} ctx={mounted.ctx} view={mounted.view} size={size} />
           </ErrorBoundary>
         )
 
@@ -128,9 +136,9 @@ function WidgetMount({ placement, entry, modes, onContext, onRetry }: Readonly<M
   )
 }
 
-function View({ ctx, view }: Readonly<{ ctx: Context, view: ViewComponent }>): ReactNode {
-  const Component = view as (props: { ctx: Context }) => ReactNode
-  return <Component ctx={ctx} />
+function View({ ctx, view, size }: Readonly<{ ctx: Context, view: WidgetViewComponent, size: WidgetSpan }>): ReactNode {
+  const Component = view as (props: { ctx: Context, size: WidgetSpan }) => ReactNode
+  return <Component ctx={ctx} size={size} />
 }
 
 /** 内置小组件不接实例, 直接用宿主组件渲染, 只把摆放与模式传进去 */

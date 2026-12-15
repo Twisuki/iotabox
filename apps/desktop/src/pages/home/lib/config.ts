@@ -1,5 +1,5 @@
-import type { WidgetPlacement, WidgetSize } from "@iotabox/types"
-import { DEFAULT_WIDGET_SIZE, WIDGET_SIZES } from "@iotabox/types"
+import type { WidgetPlacement, WidgetSpan } from "@iotabox/types"
+import { DEFAULT_WIDGET_SPAN, GRID_COLUMNS } from "@iotabox/types"
 import { bridge, hostPaths } from "@/runtime/host/state"
 import { normalizeModes } from "./modes"
 
@@ -9,8 +9,49 @@ const VERSION = 1
 export const MAX_TOTAL = 32
 export const MAX_PER_PLUGIN = 8
 
-function isSize(value: unknown): value is WidgetSize {
-  return typeof value === "string" && (WIDGET_SIZES as readonly string[]).includes(value)
+/** 旧版 `size` 字符串到 12 栅格跨度的折算表 */
+const LEGACY_SIZES: Record<string, WidgetSpan> = {
+  "1x1": { w: 3, h: 2 },
+  "2x1": { w: 6, h: 2 },
+  "2x2": { w: 6, h: 3 },
+  "4x2": { w: 12, h: 3 },
+  "4x4": { w: 12, h: 6 },
+}
+
+function clampNumber(value: unknown, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value))
+    return fallback
+  return Math.min(Math.max(Math.round(value), 1), GRID_COLUMNS)
+}
+
+/** 把任意输入夹成合法跨度 */
+export function clampSpan(w: unknown, h: unknown): WidgetSpan {
+  return {
+    w: clampNumber(w, DEFAULT_WIDGET_SPAN.w),
+    h: clampNumber(h, DEFAULT_WIDGET_SPAN.h),
+  }
+}
+
+/** 按小组件的 min / max 收拢跨度 */
+export function fitSpan(span: WidgetSpan, min: unknown, max: unknown): WidgetSpan {
+  const floor = clampSpan((min as Partial<WidgetSpan> | undefined)?.w, (min as Partial<WidgetSpan> | undefined)?.h)
+  const ceil = {
+    w: Math.max(floor.w, clampNumber((max as Partial<WidgetSpan> | undefined)?.w, GRID_COLUMNS)),
+    h: Math.max(floor.h, clampNumber((max as Partial<WidgetSpan> | undefined)?.h, GRID_COLUMNS)),
+  }
+  return {
+    w: Math.min(Math.max(span.w, floor.w), ceil.w),
+    h: Math.min(Math.max(span.h, floor.h), ceil.h),
+  }
+}
+
+function spanOf(raw: Record<string, unknown>): WidgetSpan {
+  const legacy = typeof raw.size === "string"
+    ? LEGACY_SIZES[raw.size]
+    : undefined
+  if (legacy !== undefined)
+    return legacy
+  return clampSpan(raw.w, raw.h)
 }
 
 function text(value: unknown): string | null {
@@ -30,13 +71,14 @@ function normalizeItem(input: unknown): WidgetPlacement | null {
   if (id === null || pluginId === null || widgetId === null)
     return null
 
+  const span = spanOf(raw)
+
   return {
     id,
     pluginId,
     widgetId,
-    size: isSize(raw.size)
-      ? raw.size
-      : DEFAULT_WIDGET_SIZE,
+    w: span.w,
+    h: span.h,
     order: 0,
     modes: normalizeModes(raw.modes),
     config: raw.config ?? null,
@@ -93,12 +135,13 @@ export function writePlacements(placements: WidgetPlacement[]): void {
   }, 300)
 }
 
-export function newPlacement(pluginId: string, widgetId: string, size: WidgetSize): WidgetPlacement {
+export function newPlacement(pluginId: string, widgetId: string, span: WidgetSpan): WidgetPlacement {
   return {
     id: `${pluginId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     pluginId,
     widgetId,
-    size,
+    w: span.w,
+    h: span.h,
     order: 0,
     modes: {},
     config: null,

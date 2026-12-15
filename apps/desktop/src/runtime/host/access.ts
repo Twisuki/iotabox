@@ -1,15 +1,15 @@
 import type { Host } from "@iotabox/core"
-import type { Context, InstanceInfo, PluginDefinition, ViewComponent } from "@iotabox/types"
+import type { Context, InstanceInfo, PluginDefinition, ViewComponent, WidgetViewComponent } from "@iotabox/types"
 import { log } from "@/logger"
 
-function viewOf(definition: PluginDefinition, info: InstanceInfo): ViewComponent | undefined {
+function viewOf(definition: PluginDefinition, info: InstanceInfo): ViewComponent | WidgetViewComponent | undefined {
   if (info.surface === "widget")
     return definition.widget?.find(item => item.id === info.widgetId)?.view
   return definition.ui ?? undefined
 }
 
 export function createAccess(host: Host) {
-  function getInstance(instanceId: string): { ctx: Context, view?: ViewComponent } | undefined {
+  function getInstance(instanceId: string): { ctx: Context, view?: ViewComponent | WidgetViewComponent } | undefined {
     const ctx = host.getContext(instanceId)
     const definition = host.getDefinition(instanceId)
     const info = host.getInfo(instanceId)

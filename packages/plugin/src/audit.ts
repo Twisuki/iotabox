@@ -1,5 +1,5 @@
-import type { DeclaredCapability, PluginDefinition, PluginManifest, PluginSource, ViewComponent, WidgetAction, WidgetChrome, WidgetEntry, WidgetModeGroup, WidgetSize } from "@iotabox/types"
-import { BUILTIN_ONLY_CAPABILITIES, CAPABILITIES, ContextError, DEFAULT_WIDGET_SIZE, WIDGET_INTERVAL_FAST_FLOOR, WIDGET_INTERVAL_FLOOR, WIDGET_SIZES } from "@iotabox/types"
+import type { DeclaredCapability, PluginDefinition, PluginManifest, PluginSource, ViewComponent, WidgetAction, WidgetChrome, WidgetEntry, WidgetModeGroup, WidgetSpan } from "@iotabox/types"
+import { BUILTIN_ONLY_CAPABILITIES, CAPABILITIES, ContextError, DEFAULT_WIDGET_MAX, DEFAULT_WIDGET_MIN, GRID_COLUMNS, WIDGET_INTERVAL_FAST_FLOOR, WIDGET_INTERVAL_FLOOR } from "@iotabox/types"
 import { satisfies, validRange } from "semver"
 
 const ENTRY_PATTERN = /^[\w.-]+\.js$/
@@ -106,16 +106,32 @@ function auditChrome(entry: WidgetEntry, warnings: string[]): WidgetChrome {
   return "card"
 }
 
-function auditSizes(entry: WidgetEntry, warnings: string[]): WidgetSize[] {
-  const declared = entry.sizes ?? []
-  const sizes = declared.filter(size => WIDGET_SIZES.includes(size))
-  if (sizes.length === 0) {
-    warnings.push(`小组件 ${entry.id} 的 sizes 为空或都不受支持, 回落 ${DEFAULT_WIDGET_SIZE}`)
-    return [DEFAULT_WIDGET_SIZE]
+function clampSpan(entry: WidgetEntry, label: string, value: WidgetSpan | undefined, fallback: WidgetSpan, warnings: string[]): WidgetSpan {
+  if (value === undefined || typeof value !== "object" || value === null)
+    return fallback
+
+  const w = Math.min(Math.max(Math.round(Number(value.w) || fallback.w), 1), GRID_COLUMNS)
+  const h = Math.min(Math.max(Math.round(Number(value.h) || fallback.h), 1), 12)
+  if (w !== value.w || h !== value.h)
+    warnings.push(`小组件 ${entry.id} 的 ${label} 越界或非整数, 已夹到 ${w}x${h}`)
+  return { w, h }
+}
+
+/** 归一化 min / max, 越界夹取; min 大于 max 时把 max 抬到 min */
+function auditSpan(entry: WidgetEntry, warnings: string[]): { min: WidgetSpan, max: WidgetSpan } {
+  const min = clampSpan(entry, "min", entry.min, DEFAULT_WIDGET_MIN, warnings)
+  const max = clampSpan(entry, "max", entry.max, DEFAULT_WIDGET_MAX, warnings)
+  if (min.w > max.w || min.h > max.h) {
+    warnings.push(`小组件 ${entry.id} 的 min 大于 max, max 已抬到 ${min.w}x${min.h}`)
+    return {
+      min,
+      max: {
+        w: Math.max(min.w, max.w),
+        h: Math.max(min.h, max.h),
+      },
+    }
   }
-  if (sizes.length !== declared.length)
-    warnings.push(`小组件 ${entry.id} 的部分尺寸不受支持, 已过滤`)
-  return sizes
+  return { min, max }
 }
 
 function auditModeGroup(entry: WidgetEntry, group: WidgetModeGroup, errors: string[]): WidgetModeGroup | null {
@@ -231,6 +247,7 @@ function auditWidgets(definition: PluginDefinition, manifest: PluginManifest): {
     const modes = auditModes(entry, errors)
     const actions = auditActions(entry, errors)
     const chrome = auditChrome(entry, warnings)
+    const span = auditSpan(entry, warnings)
 
     seen.add(entry.id)
     widgets.push({
@@ -238,7 +255,8 @@ function auditWidgets(definition: PluginDefinition, manifest: PluginManifest): {
       chrome,
       modes,
       actions,
-      sizes: auditSizes(entry, warnings),
+      min: span.min,
+      max: span.max,
       interval: entry.interval === undefined
         ? undefined
         : Math.max(entry.interval, floor),

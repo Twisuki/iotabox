@@ -32,7 +32,6 @@ export default {
       id: "hello",
       name: "Hello Developer",
       icon: "plugin.bug",
-      sizes: ["2x2", "4x2"],
       modes: [
         {
           id: "tone",

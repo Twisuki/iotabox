@@ -19,7 +19,6 @@ export const builtinWidgets: WidgetEntry[] = [
     id: "hello",
     name: "Hello World",
     icon: "plugin.puzzle",
-    sizes: ["2x2", "4x2"],
     view: HelloWidget,
   },
   {
@@ -27,7 +26,7 @@ export const builtinWidgets: WidgetEntry[] = [
     name: "时钟",
     icon: "content.clock",
     chrome: "immersive",
-    sizes: ["2x2", "4x2"],
+    min: { w: 4, h: 2 },
     modes: [
       {
         id: "face",

@@ -1,26 +1,41 @@
 import type { Context } from "./context"
 import type { InstanceHooks } from "./instance"
 
-/** 小组件允许的尺寸 */
-export type WidgetSize = "1x1" | "2x1" | "2x2" | "4x2" | "4x4"
+/** 12 栅格下的跨度: 列数 1..12, 行数 1..12 */
+export interface WidgetSpan {
+  w: number
+  h: number
+}
 
-export const WIDGET_SIZES: readonly WidgetSize[] = [
-  "1x1",
-  "2x1",
-  "2x2",
-  "4x2",
-  "4x4",
-]
+/** 网格总列数 */
+export const GRID_COLUMNS = 12
 
-export const DEFAULT_WIDGET_SIZE: WidgetSize = "2x2"
+export const DEFAULT_WIDGET_MIN: WidgetSpan = {
+  w: 2,
+  h: 2,
+}
+
+export const DEFAULT_WIDGET_MAX: WidgetSpan = {
+  w: GRID_COLUMNS,
+  h: 12,
+}
+
+/** 新摆放的默认跨度 */
+export const DEFAULT_WIDGET_SPAN: WidgetSpan = {
+  w: 6,
+  h: 2,
+}
 
 /** 定时重挂载的下界, 声明 ui:fast-refresh 后放开到下面的快档 */
 export const WIDGET_INTERVAL_FLOOR = 30_000
 
 export const WIDGET_INTERVAL_FAST_FLOOR = 1_000
 
-/** 标签页与小组件共用的视图签名 */
+/** 标签页视图签名 */
 export type ViewComponent = (props: { ctx: Context }) => unknown
+
+/** 小组件视图签名: 多一个 size, 改尺寸时只 re-render, 不重启实例 */
+export type WidgetViewComponent = (props: { ctx: Context, size: WidgetSpan }) => unknown
 
 /** 一个模式选项 */
 export interface WidgetMode {
@@ -58,17 +73,19 @@ export interface WidgetEntry {
   name: string
   /** 图标名, 缺省回落到插件图标 */
   icon?: string
-  /** 外壳样式, 默认 card; 编辑态一律显示 header */
+  /** 外壳样式, 默认 card; header 永远存在 */
   chrome?: WidgetChrome
-  /** 允许的尺寸, 第一个是默认值 */
-  sizes: WidgetSize[]
+  /** 最小尺寸, 默认 2x2 */
+  min?: WidgetSpan
+  /** 最大尺寸, 缺省 12x12 */
+  max?: WidgetSpan
   /** 定时重挂载的间隔, 毫秒 */
   interval?: number
   /** 互斥模式组, 菜单顶部每组一行单选 */
   modes?: WidgetModeGroup[]
   /** 追加到菜单列表区的操作 */
   actions?: WidgetAction[]
-  view: ViewComponent
+  view: WidgetViewComponent
 }
 
 /** 插件的全部行为: 生命周期, 标签页视图与小组件 */
@@ -89,7 +106,10 @@ export interface WidgetPlacement {
   id: string
   pluginId: string
   widgetId: string
-  size: WidgetSize
+  /** 12 栅格下的列数 */
+  w: number
+  /** 行数 */
+  h: number
   order: number
   /** 每组选中的模式 id, 缺省按组的第一个选项 */
   modes: Record<string, string>

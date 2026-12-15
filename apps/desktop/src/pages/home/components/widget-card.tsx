@@ -1,4 +1,4 @@
-import type { Context, WidgetAction, WidgetEntry, WidgetPlacement, WidgetSize } from "@iotabox/types"
+import type { Context, WidgetAction, WidgetEntry, WidgetPlacement } from "@iotabox/types"
 import type { PointerEvent, ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
 import { cx, Empty, IconButton, Widget, WidgetActions, WidgetContent, WidgetHeader } from "@iotabox/ui"
@@ -9,7 +9,6 @@ import { WidgetHost } from "./widget-host"
 import { WidgetMenu } from "./widget-menu"
 
 export interface CardHandlers {
-  onResize: (size: WidgetSize) => void
   onMode: (group: string, option: string) => void
   onRemove: () => void
   onMove: (delta: number) => void
@@ -31,7 +30,6 @@ export interface CardProps {
 
 export function WidgetCard({ placement, entry, editable, dragging, offset, refreshToken, actions }: Readonly<CardProps>): ReactNode {
   const [ctx, setCtx] = useState<Context | null>(null)
-  const [width, height] = placement.size.split("x").map(Number)
   const immersive = entry?.chrome === "immersive"
   const menuActions = (entry?.actions ?? []).filter(action => action.icon === undefined)
   const headerActions = (entry?.actions ?? []).flatMap(action => action.icon === undefined
@@ -61,8 +59,8 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
       data-widget-id={placement.id}
       className={cx(styles.card, dragging && styles.dragging)}
       style={{
-        gridColumn: `span ${width ?? 2}`,
-        gridRow: `span ${height ?? 2}`,
+        gridColumn: `span ${placement.w}`,
+        gridRow: `span ${placement.h}`,
         transform: offset === undefined
           ? undefined
           : `translate(${offset.dx}px, ${offset.dy}px)`,
@@ -102,14 +100,12 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
                 </IconButton>
               ))}
               <WidgetMenu
-                placement={placement}
                 entry={entry}
                 ctx={ctx}
                 editable={editable}
                 menuActions={menuActions}
                 modes={modes}
                 actions={{
-                  onResize: actions.onResize,
                   onMode: actions.onMode,
                   onRefresh: actions.onRefresh,
                   onMove: actions.onMove,
