@@ -1,13 +1,15 @@
-import type { Context, PluginDefinition } from "@iotabox/types"
+import type { Context, PluginDefinition, WidgetArgs } from "@iotabox/types"
 import type { ReactNode } from "react"
 import { Button, Empty, Flex, Spinner, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { useToday } from "./hooks/use-today"
 import { useTodos } from "./hooks/use-todos"
 import { countsOf, INBOX_ID } from "./lib/model"
+import { LIST_WIDGET_STORE } from "./lib/widget"
 import { ListsSection, STARRED_VIEW } from "./sections/lists"
 import { PageSection } from "./sections/page"
 import styles from "./todo.module.css"
+import { TodoListWidget } from "./widgets/list"
 
 function Todo({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const todos = useTodos(ctx)
@@ -68,4 +70,41 @@ function Todo({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   )
 }
 
-export default { ui: Todo } satisfies PluginDefinition
+export default {
+  ui: Todo,
+  widget: [
+    {
+      id: "list",
+      name: "待办列表",
+      icon: "content.todo",
+      modes: [
+        {
+          id: "group",
+          title: "分组",
+          options: [
+            { id: "date", title: "按日期" },
+            { id: "list", title: "按清单" },
+          ],
+        },
+      ],
+      actions: [
+        {
+          id: "add",
+          title: "添加待办",
+          icon: "action.plus",
+          run: ctx => ctx.store.instance.set(LIST_WIDGET_STORE.add, Date.now()),
+        },
+        {
+          id: "pick-list",
+          title: "选择清单",
+          enabled: (ctx) => {
+            const args = ctx.self.args as Partial<WidgetArgs> | null
+            return args?.modes?.group === "list"
+          },
+          run: ctx => ctx.store.instance.set(LIST_WIDGET_STORE.picker, Date.now()),
+        },
+      ],
+      view: TodoListWidget,
+    },
+  ],
+} satisfies PluginDefinition

@@ -1,0 +1,94 @@
+.widget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-2);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--iotabox-space-2);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--iotabox-space-1) / 2);
+  min-width: 0;
+}
+
+.sectionTitle {
+  padding: 0 var(--iotabox-space-1);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--iotabox-space-1) / 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  min-width: 0;
+  padding: var(--iotabox-space-1);
+  border-radius: var(--iotabox-radius-sm);
+}
+
+.row:hover {
+  background: var(--iotabox-color-hover);
+}
+
+.row :global(svg.tabler-icon) {
+  width: calc(var(--iotabox-space-unit) * 5);
+  height: calc(var(--iotabox-space-unit) * 5);
+}
+
+.row > label > span {
+  width: calc(var(--iotabox-space-unit) * 4);
+  height: calc(var(--iotabox-space-unit) * 4);
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.due {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.goButton {
+  flex: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.row:hover .goButton,
+.row:focus-within .goButton {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.more {
+  padding: 0 var(--iotabox-space-1);
+}

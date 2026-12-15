@@ -2,9 +2,9 @@ import type { ColorName } from "@iotabox/ui"
 import type { ReactNode, PointerEvent as ReactPointerEvent } from "react"
 import type { TodoItem, TodoList, TodoPatch } from "../lib/model"
 import { Icon } from "@iotabox/icons"
-import { Badge, Box, Button, Checkbox, cx, Dialog, Field, Flex, IconButton, Input, Select, Text, TextArea } from "@iotabox/ui"
+import { Badge, Checkbox, cx, IconButton, Text } from "@iotabox/ui"
 import { useState } from "react"
-import { DateInput } from "./date-input"
+import { ItemDialog } from "./item-dialog"
 import styles from "./item-row.module.css"
 import { ColorDot } from "./list-color"
 
@@ -38,46 +38,6 @@ export interface ItemRowProps {
 
 export function ItemRow({ item, lists, today, dragging, onPatch, onToggle, onRemove, onDragStart }: Readonly<ItemRowProps>): ReactNode {
   const [editing, setEditing] = useState(false)
-  const [title, setTitle] = useState(item.title)
-  const [listId, setListId] = useState(item.listId)
-  const [due, setDue] = useState(item.due ?? "")
-  const [time, setTime] = useState(item.time ?? "")
-  const [note, setNote] = useState(item.note)
-
-  const listOptions = lists.map(entry => ({
-    value: entry.id,
-    label: entry.name,
-  }))
-
-  const openEdit = (): void => {
-    setTitle(item.title)
-    setListId(item.listId)
-    setDue(item.due ?? "")
-    setTime(item.time ?? "")
-    setNote(item.note)
-    setEditing(true)
-  }
-
-  const cancelEdit = (): void => {
-    setEditing(false)
-  }
-
-  const saveEdit = (): void => {
-    if (title.trim() === "")
-      return
-    onPatch({
-      title,
-      listId,
-      due: due === ""
-        ? null
-        : due,
-      time: due === "" || time === ""
-        ? null
-        : time,
-      note,
-    })
-    setEditing(false)
-  }
 
   const overdue = item.due !== null && !item.done && item.due < today
   const dueTime = item.time === null
@@ -140,7 +100,7 @@ export function ItemRow({ item, lists, today, dragging, onPatch, onToggle, onRem
         <Icon name="action.star" />
       </IconButton>
 
-      <IconButton className={styles.editButton} label="编辑" size="sm" onClick={openEdit}>
+      <IconButton className={styles.editButton} label="编辑" size="sm" onClick={() => setEditing(true)}>
         <Icon name="action.pencil" />
       </IconButton>
 
@@ -148,51 +108,27 @@ export function ItemRow({ item, lists, today, dragging, onPatch, onToggle, onRem
         <Icon name="action.trash" />
       </IconButton>
 
-      <Dialog
-        open={editing}
-        title="编辑待办"
-        width={420}
-        onClose={cancelEdit}
-        footer={(
-          <Flex justify="end" gap={2}>
-            <Button variant="ghost" onClick={cancelEdit}>取消</Button>
-            <Button color="primary" disabled={title.trim() === ""} onClick={saveEdit}>保存</Button>
-          </Flex>
-        )}
-      >
-        <Flex direction="column" gap={3}>
-          <Field label="标题">
-            <Input
-              value={title}
-              autoFocus
-              placeholder="标题"
-              onChange={setTitle}
-              onKeyDown={(key) => {
-                if (key === "Enter")
-                  saveEdit()
+      {editing
+        ? (
+            <ItemDialog
+              title="编辑待办"
+              initial={{
+                title: item.title,
+                listId: item.listId,
+                due: item.due,
+                time: item.time,
+                note: item.note,
+              }}
+              lists={lists}
+              confirmText="保存"
+              onCancel={() => setEditing(false)}
+              onConfirm={(draft) => {
+                onPatch(draft)
+                setEditing(false)
               }}
             />
-          </Field>
-          <Field label="清单">
-            <Select value={listId} options={listOptions} placeholder="清单" onChange={setListId} />
-          </Field>
-          <Flex gap={2}>
-            <Box grow>
-              <Field label="到期日">
-                <DateInput value={due} label="到期日" onChange={setDue} />
-              </Field>
-            </Box>
-            <Box grow>
-              <Field label="时间">
-                <DateInput kind="time" value={time} label="到期时间" onChange={setTime} />
-              </Field>
-            </Box>
-          </Flex>
-          <Field label="备注">
-            <TextArea value={note} rows={3} placeholder="备注" onChange={setNote} />
-          </Field>
-        </Flex>
-      </Dialog>
+          )
+        : null}
     </li>
   )
 }
