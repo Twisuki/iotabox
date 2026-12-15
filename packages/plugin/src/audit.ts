@@ -1,4 +1,4 @@
-import type { DeclaredCapability, PluginDefinition, PluginManifest, PluginSource, ViewComponent, WidgetAction, WidgetEntry, WidgetModeGroup, WidgetSize } from "@iotabox/types"
+import type { DeclaredCapability, PluginDefinition, PluginManifest, PluginSource, ViewComponent, WidgetAction, WidgetChrome, WidgetEntry, WidgetModeGroup, WidgetSize } from "@iotabox/types"
 import { BUILTIN_ONLY_CAPABILITIES, CAPABILITIES, ContextError, DEFAULT_WIDGET_SIZE, WIDGET_INTERVAL_FAST_FLOOR, WIDGET_INTERVAL_FLOOR, WIDGET_SIZES } from "@iotabox/types"
 import { satisfies, validRange } from "semver"
 
@@ -97,6 +97,13 @@ function intervalFloor(manifest: PluginManifest): number {
   return declared.includes("ui:fast-refresh")
     ? WIDGET_INTERVAL_FAST_FLOOR
     : WIDGET_INTERVAL_FLOOR
+}
+
+function auditChrome(entry: WidgetEntry, warnings: string[]): WidgetChrome {
+  if (entry.chrome === undefined || entry.chrome === "card" || entry.chrome === "immersive")
+    return entry.chrome ?? "card"
+  warnings.push(`小组件 ${entry.id} 的 chrome 非法: ${String(entry.chrome)}, 回落 card`)
+  return "card"
 }
 
 function auditSizes(entry: WidgetEntry, warnings: string[]): WidgetSize[] {
@@ -219,10 +226,12 @@ function auditWidgets(definition: PluginDefinition, manifest: PluginManifest): {
 
     const modes = auditModes(entry, errors)
     const actions = auditActions(entry, errors)
+    const chrome = auditChrome(entry, warnings)
 
     seen.add(entry.id)
     widgets.push({
       ...entry,
+      chrome,
       modes,
       actions,
       sizes: auditSizes(entry, warnings),

@@ -26,6 +26,7 @@ export const builtinWidgets: WidgetEntry[] = [
     id: "clock",
     name: "时钟",
     icon: "content.clock",
+    chrome: "immersive",
     sizes: ["2x2", "4x2"],
     modes: [
       {

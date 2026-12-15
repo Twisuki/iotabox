@@ -38,6 +38,9 @@ export interface WidgetModeGroup {
   options: WidgetMode[]
 }
 
+/** 小组件外壳样式: card 带 header 与两段底色, immersive 铺满无 header */
+export type WidgetChrome = "card" | "immersive"
+
 /** 小组件追加到菜单列表区的操作 */
 export interface WidgetAction {
   id: string
@@ -53,6 +56,8 @@ export interface WidgetEntry {
   name: string
   /** 图标名, 缺省回落到插件图标 */
   icon?: string
+  /** 外壳样式, 默认 card; 编辑态一律显示 header */
+  chrome?: WidgetChrome
   /** 允许的尺寸, 第一个是默认值 */
   sizes: WidgetSize[]
   /** 定时重挂载的间隔, 毫秒 */

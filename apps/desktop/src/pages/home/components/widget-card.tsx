@@ -32,6 +32,8 @@ export interface CardProps {
 export function WidgetCard({ placement, entry, editable, dragging, offset, refreshToken, actions }: Readonly<CardProps>): ReactNode {
   const [ctx, setCtx] = useState<Context | null>(null)
   const [width, height] = placement.size.split("x").map(Number)
+  const immersive = entry?.chrome === "immersive"
+  const showHeader = !immersive || editable
   const modes = useMemo(
     () => resolveModes(entry?.modes, placement.modes),
     [entry?.modes, placement.modes],
@@ -59,7 +61,9 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
       }}
     >
       <Widget
-        variant="card"
+        variant={immersive
+          ? "immersive"
+          : "card"}
         className={styles.frame}
         style={dragging
           ? {
@@ -68,35 +72,39 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
             }
           : undefined}
       >
-        <WidgetHeader
-          icon={entry?.icon === undefined
-            ? undefined
-            : <Icon name={entry.icon} />}
-          title={entry?.name ?? placement.widgetId}
-          onPointerDown={editable
-            ? actions.onDragStart
-            : undefined}
-          actions={editable
-            ? (
-                <WidgetActions>
-                  <WidgetMenu
-                    placement={placement}
-                    entry={entry}
-                    ctx={ctx}
-                    modes={modes}
-                    actions={{
-                      onResize: actions.onResize,
-                      onMode: actions.onMode,
-                      onRefresh: actions.onRefresh,
-                      onMove: actions.onMove,
-                      onRemove: actions.onRemove,
-                      onAction: runAction,
-                    }}
-                  />
-                </WidgetActions>
-              )
-            : undefined}
-        />
+        {showHeader
+          ? (
+              <WidgetHeader
+                icon={entry?.icon === undefined
+                  ? undefined
+                  : <Icon name={entry.icon} />}
+                title={entry?.name ?? placement.widgetId}
+                onPointerDown={editable
+                  ? actions.onDragStart
+                  : undefined}
+                actions={editable
+                  ? (
+                      <WidgetActions>
+                        <WidgetMenu
+                          placement={placement}
+                          entry={entry}
+                          ctx={ctx}
+                          modes={modes}
+                          actions={{
+                            onResize: actions.onResize,
+                            onMode: actions.onMode,
+                            onRefresh: actions.onRefresh,
+                            onMove: actions.onMove,
+                            onRemove: actions.onRemove,
+                            onAction: runAction,
+                          }}
+                        />
+                      </WidgetActions>
+                    )
+                  : undefined}
+              />
+            )
+          : null}
         <WidgetContent>
           {entry === undefined
             ? <Empty title="小组件不可用" description="所属插件未启用或已移除" />
