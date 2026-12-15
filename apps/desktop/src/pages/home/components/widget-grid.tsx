@@ -116,7 +116,7 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
     setDrag(null)
   }
 
-  function startDrag(event: ReactPointerEvent<HTMLButtonElement>, id: string): void {
+  function startDrag(event: ReactPointerEvent<HTMLElement>, id: string): void {
     event.preventDefault()
     const rect = event.currentTarget.closest("[data-widget-id]")?.getBoundingClientRect()
     grabRef.current = {

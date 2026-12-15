@@ -1,7 +1,7 @@
 import type { Context, WidgetAction, WidgetEntry, WidgetPlacement, WidgetSize } from "@iotabox/types"
 import type { PointerEvent, ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { cx, Empty } from "@iotabox/ui"
+import { cx, Empty, Widget, WidgetActions, WidgetContent, WidgetHeader } from "@iotabox/ui"
 import { useMemo, useState } from "react"
 import { resolveModes } from "../lib/modes"
 import styles from "./widget-card.module.css"
@@ -14,7 +14,7 @@ export interface CardHandlers {
   onRemove: () => void
   onMove: (delta: number) => void
   onRefresh: () => void
-  onDragStart: (event: PointerEvent<HTMLButtonElement>) => void
+  onDragStart: (event: PointerEvent<HTMLElement>) => void
 }
 
 export interface CardProps {
@@ -58,48 +58,59 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
           : `translate(${offset.dx}px, ${offset.dy}px)`,
       }}
     >
-      <div className={styles.body}>
-        {entry === undefined
-          ? <Empty title="小组件不可用" description="所属插件未启用或已移除" />
-          : (
-              <WidgetHost
-                placement={placement}
-                entry={entry}
-                modes={modes}
-                refreshToken={refreshToken}
-                onContext={setCtx}
-              />
-            )}
-      </div>
-
-      {editable
-        ? (
-            <div className={styles.tools}>
-              <button
-                type="button"
-                className={styles.grip}
-                aria-label="拖动排序"
-                onPointerDown={actions.onDragStart}
-              >
-                <Icon name="action.grip" />
-              </button>
-              <WidgetMenu
-                placement={placement}
-                entry={entry}
-                ctx={ctx}
-                modes={modes}
-                actions={{
-                  onResize: actions.onResize,
-                  onMode: actions.onMode,
-                  onRefresh: actions.onRefresh,
-                  onMove: actions.onMove,
-                  onRemove: actions.onRemove,
-                  onAction: runAction,
-                }}
-              />
-            </div>
-          )
-        : null}
+      <Widget
+        variant="card"
+        className={styles.frame}
+        style={dragging
+          ? {
+              borderColor: "var(--iotabox-color-primary)",
+              boxShadow: "var(--iotabox-shadow-md)",
+            }
+          : undefined}
+      >
+        <WidgetHeader
+          icon={entry?.icon === undefined
+            ? undefined
+            : <Icon name={entry.icon} />}
+          title={entry?.name ?? placement.widgetId}
+          onPointerDown={editable
+            ? actions.onDragStart
+            : undefined}
+          actions={editable
+            ? (
+                <WidgetActions>
+                  <WidgetMenu
+                    placement={placement}
+                    entry={entry}
+                    ctx={ctx}
+                    modes={modes}
+                    actions={{
+                      onResize: actions.onResize,
+                      onMode: actions.onMode,
+                      onRefresh: actions.onRefresh,
+                      onMove: actions.onMove,
+                      onRemove: actions.onRemove,
+                      onAction: runAction,
+                    }}
+                  />
+                </WidgetActions>
+              )
+            : undefined}
+        />
+        <WidgetContent>
+          {entry === undefined
+            ? <Empty title="小组件不可用" description="所属插件未启用或已移除" />
+            : (
+                <WidgetHost
+                  placement={placement}
+                  entry={entry}
+                  modes={modes}
+                  refreshToken={refreshToken}
+                  onContext={setCtx}
+                />
+              )}
+        </WidgetContent>
+      </Widget>
     </li>
   )
 }
