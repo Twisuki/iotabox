@@ -1,5 +1,16 @@
 # @iotabox/ui
 
+## 0.4.0
+
+### Minor Changes
+
+- 7dbc16d: 新增 `Widget` 组件组 (`Widget` / `WidgetHeader` / `WidgetActions` / `WidgetContent`); 小组件尺寸改为 12 栅格跨度 `WidgetSpan`, 支持 `min` / `max` 与 `chrome`, 视图签名 `WidgetViewComponent` 增加 `size`.
+
+### Patch Changes
+
+- Updated dependencies [7dbc16d]
+  - @iotabox/types@0.3.0
+
 ## 0.3.0
 
 ### Minor Changes
