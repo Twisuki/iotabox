@@ -6,7 +6,7 @@ import styles from "./hello-widget.module.css"
 /** 调试用小组件: 验证插件自带 widget 的实例, 上下文与能力链路 */
 export function HelloWidget({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const args = ctx.self.args as Partial<WidgetArgs> | null
-  const terse = args?.mode === "terse"
+  const terse = args?.modes?.tone === "terse"
 
   return (
     <Flex direction="column" align="center" justify="center" gap={3} className={styles.widget}>

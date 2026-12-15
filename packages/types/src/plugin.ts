@@ -22,10 +22,20 @@ export const WIDGET_INTERVAL_FAST_FLOOR = 1_000
 /** 标签页与小组件共用的视图签名 */
 export type ViewComponent = (props: { ctx: Context }) => unknown
 
-/** 小组件的互斥模式, 菜单顶部单选 */
+/** 一个模式选项 */
 export interface WidgetMode {
   id: string
   title: string
+}
+
+/** 一组互斥模式, 菜单顶部每组的单选行 */
+export interface WidgetModeGroup {
+  /** 组 id, 也是 placement.modes 的键 */
+  id: string
+  /** 组标题, 菜单里作为小标签 */
+  title: string
+  /** 选项, 第一个是默认值 */
+  options: WidgetMode[]
 }
 
 /** 小组件追加到菜单列表区的操作 */
@@ -47,8 +57,8 @@ export interface WidgetEntry {
   sizes: WidgetSize[]
   /** 定时重挂载的间隔, 毫秒 */
   interval?: number
-  /** 互斥模式, 第一个是默认值; 选中值存在 placement 上 */
-  modes?: WidgetMode[]
+  /** 互斥模式组, 菜单顶部每组一行单选 */
+  modes?: WidgetModeGroup[]
   /** 追加到菜单列表区的操作 */
   actions?: WidgetAction[]
   view: ViewComponent
@@ -74,13 +84,13 @@ export interface WidgetPlacement {
   widgetId: string
   size: WidgetSize
   order: number
-  /** 选中的模式 id; 小组件没有声明 modes 时为 null */
-  mode: string | null
+  /** 每组选中的模式 id, 缺省按组的第一个选项 */
+  modes: Record<string, string>
   config: unknown
 }
 
 /** 小组件实例的 self.args 形状 */
 export interface WidgetArgs {
-  mode: string | null
+  modes: Record<string, string>
   config: unknown
 }

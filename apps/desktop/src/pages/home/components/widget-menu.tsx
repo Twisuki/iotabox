@@ -15,7 +15,7 @@ function MenuItem({ title, disabled, onClick }: Readonly<{ title: string, disabl
 
 export interface MenuHandlers {
   onResize: (size: WidgetSize) => void
-  onMode: (mode: string) => void
+  onMode: (group: string, option: string) => void
   onRefresh: () => void
   onMove: (delta: number) => void
   onRemove: () => void
@@ -26,16 +26,16 @@ export interface WidgetMenuProps {
   placement: WidgetPlacement
   entry: WidgetEntry | undefined
   ctx: Context | null
-  /** 当前生效的模式 id, 没有声明 modes 时为 null */
-  mode: string | null
+  /** 每组已解析的选中项 */
+  modes: Record<string, string>
   actions: MenuHandlers
 }
 
 /** 卡片菜单: 顶部单选 (尺寸 / 模式), 底部列表操作 (插件动作在前, 宿主操作在后) */
-export function WidgetMenu({ placement, entry, ctx, mode, actions }: Readonly<WidgetMenuProps>): ReactNode {
+export function WidgetMenu({ placement, entry, ctx, modes, actions }: Readonly<WidgetMenuProps>): ReactNode {
   const [open, setOpen] = useState(false)
   const widgetActions = entry?.actions ?? []
-  const modes = entry?.modes ?? []
+  const modeGroups = entry?.modes ?? []
 
   function pick(run: () => void): void {
     run()
@@ -70,22 +70,23 @@ export function WidgetMenu({ placement, entry, ctx, mode, actions }: Readonly<Wi
                       </button>
                     ))}
                   </div>
-                  {modes.length === 0
-                    ? null
-                    : (
-                        <div className={styles.chips}>
-                          {modes.map(item => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              className={cx(styles.chip, item.id === mode && styles.chipActive)}
-                              onClick={() => pick(() => actions.onMode(item.id))}
-                            >
-                              {item.title}
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                  {modeGroups.map(group => (
+                    <div key={group.id} className={styles.group}>
+                      <span className={styles.groupTitle}>{group.title}</span>
+                      <div className={styles.chips}>
+                        {group.options.map(option => (
+                          <button
+                            key={option.id}
+                            type="button"
+                            className={cx(styles.chip, option.id === modes[group.id] && styles.chipActive)}
+                            onClick={() => pick(() => actions.onMode(group.id, option.id))}
+                          >
+                            {option.title}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
 

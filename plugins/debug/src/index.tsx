@@ -34,8 +34,14 @@ export default {
       icon: "plugin.bug",
       sizes: ["2x2", "4x2"],
       modes: [
-        { id: "friendly", title: "友好" },
-        { id: "terse", title: "简短" },
+        {
+          id: "tone",
+          title: "语气",
+          options: [
+            { id: "friendly", title: "友好" },
+            { id: "terse", title: "简短" },
+          ],
+        },
       ],
       actions: [
         {

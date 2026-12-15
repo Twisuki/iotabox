@@ -1,6 +1,7 @@
 import type { WidgetPlacement, WidgetSize } from "@iotabox/types"
 import { DEFAULT_WIDGET_SIZE, WIDGET_SIZES } from "@iotabox/types"
 import { bridge, hostPaths } from "@/runtime/host/state"
+import { normalizeModes } from "./modes"
 
 const FILE = "home.json"
 const VERSION = 1
@@ -37,7 +38,7 @@ function normalizeItem(input: unknown): WidgetPlacement | null {
       ? raw.size
       : DEFAULT_WIDGET_SIZE,
     order: 0,
-    mode: text(raw.mode),
+    modes: normalizeModes(raw.modes),
     config: raw.config ?? null,
   }
 }
@@ -99,7 +100,7 @@ export function newPlacement(pluginId: string, widgetId: string, size: WidgetSiz
     widgetId,
     size,
     order: 0,
-    mode: null,
+    modes: {},
     config: null,
   }
 }

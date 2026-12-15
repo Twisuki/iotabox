@@ -1,4 +1,4 @@
-import type { DeclaredCapability, PluginDefinition, PluginManifest, PluginSource, ViewComponent, WidgetAction, WidgetEntry, WidgetMode, WidgetSize } from "@iotabox/types"
+import type { DeclaredCapability, PluginDefinition, PluginManifest, PluginSource, ViewComponent, WidgetAction, WidgetEntry, WidgetModeGroup, WidgetSize } from "@iotabox/types"
 import { BUILTIN_ONLY_CAPABILITIES, CAPABILITIES, ContextError, DEFAULT_WIDGET_SIZE, WIDGET_INTERVAL_FAST_FLOOR, WIDGET_INTERVAL_FLOOR, WIDGET_SIZES } from "@iotabox/types"
 import { satisfies, validRange } from "semver"
 
@@ -111,28 +111,59 @@ function auditSizes(entry: WidgetEntry, warnings: string[]): WidgetSize[] {
   return sizes
 }
 
-function auditModes(entry: WidgetEntry, errors: string[]): WidgetMode[] {
-  const seen = new Set<string>()
-  const modes: WidgetMode[] = []
-
-  for (const mode of entry.modes ?? []) {
-    if (typeof mode?.id !== "string" || !WIDGET_ID_PATTERN.test(mode.id)) {
-      errors.push(`小组件 ${entry.id} 的 mode id 非法: ${String(mode?.id)}`)
-      continue
-    }
-    if (seen.has(mode.id)) {
-      errors.push(`小组件 ${entry.id} 的 mode id 重复: ${mode.id}`)
-      continue
-    }
-    if (typeof mode.title !== "string" || mode.title === "") {
-      errors.push(`小组件 ${entry.id} 的 mode ${mode.id} 缺少 title`)
-      continue
-    }
-    seen.add(mode.id)
-    modes.push(mode)
+function auditModeGroup(entry: WidgetEntry, group: WidgetModeGroup, errors: string[]): WidgetModeGroup | null {
+  if (typeof group?.id !== "string" || !WIDGET_ID_PATTERN.test(group.id)) {
+    errors.push(`小组件 ${entry.id} 的 mode 组 id 非法: ${String(group?.id)}`)
+    return null
+  }
+  if (typeof group.title !== "string" || group.title === "") {
+    errors.push(`小组件 ${entry.id} 的 mode 组 ${group.id} 缺少 title`)
+    return null
   }
 
-  return modes
+  const seen = new Set<string>()
+  const options: WidgetModeGroup["options"] = []
+  for (const option of group.options ?? []) {
+    if (typeof option?.id !== "string" || !WIDGET_ID_PATTERN.test(option.id)) {
+      errors.push(`小组件 ${entry.id} 的 mode ${group.id}.${String(option?.id)} id 非法`)
+      continue
+    }
+    if (seen.has(option.id)) {
+      errors.push(`小组件 ${entry.id} 的 mode ${group.id}.${option.id} 重复`)
+      continue
+    }
+    if (typeof option.title !== "string" || option.title === "") {
+      errors.push(`小组件 ${entry.id} 的 mode ${group.id}.${option.id} 缺少 title`)
+      continue
+    }
+    seen.add(option.id)
+    options.push(option)
+  }
+  if (options.length === 0) {
+    errors.push(`小组件 ${entry.id} 的 mode 组 ${group.id} 没有可用选项`)
+    return null
+  }
+
+  return { id: group.id, title: group.title, options }
+}
+
+function auditModes(entry: WidgetEntry, errors: string[]): WidgetModeGroup[] {
+  const seen = new Set<string>()
+  const groups: WidgetModeGroup[] = []
+
+  for (const group of entry.modes ?? []) {
+    const audited = auditModeGroup(entry, group, errors)
+    if (audited === null)
+      continue
+    if (seen.has(audited.id)) {
+      errors.push(`小组件 ${entry.id} 的 mode 组重复: ${audited.id}`)
+      continue
+    }
+    seen.add(audited.id)
+    groups.push(audited)
+  }
+
+  return groups
 }
 
 function auditActions(entry: WidgetEntry, errors: string[]): WidgetAction[] {

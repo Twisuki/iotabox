@@ -1,0 +1,69 @@
+.clock {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: var(--iotabox-space-3);
+}
+
+.digital {
+  display: flex;
+  align-items: baseline;
+  gap: var(--iotabox-space-2);
+  color: var(--iotabox-color-text);
+  font-family: var(--iotabox-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.time {
+  font-size: calc(var(--iotabox-font-size-xl) * 1.6);
+  font-weight: var(--iotabox-font-weight-bold);
+  line-height: 1;
+}
+
+.seconds {
+  font-size: var(--iotabox-font-size-lg);
+  color: var(--iotabox-color-text-muted);
+}
+
+.analog {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.face {
+  fill: none;
+  stroke: var(--iotabox-color-border-strong);
+  stroke-width: 2;
+}
+
+.tick {
+  stroke: var(--iotabox-color-border-strong);
+  stroke-width: 1.5;
+}
+
+.hour {
+  stroke: var(--iotabox-color-text);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.minute {
+  stroke: var(--iotabox-color-text);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.second {
+  stroke: var(--iotabox-color-primary-text);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.pin {
+  fill: var(--iotabox-color-primary-text);
+}

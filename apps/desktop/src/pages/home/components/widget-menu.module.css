@@ -12,6 +12,19 @@
   border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border-subtle);
 }
 
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+}
+
+.groupTitle {
+  flex: none;
+  min-width: 2em;
+  font-size: var(--iotabox-font-size-xs);
+  color: var(--iotabox-text-muted, var(--iotabox-color-text-muted));
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

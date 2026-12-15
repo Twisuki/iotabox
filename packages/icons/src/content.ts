@@ -1,4 +1,4 @@
-import { IconBook, IconBookmark, IconCloud, IconLink, IconMail, IconMessage, IconMusic, IconPhoto, IconUser, IconUsers } from "@tabler/icons-react"
+import { IconBook, IconBookmark, IconClock, IconCloud, IconLink, IconMail, IconMessage, IconMusic, IconPhoto, IconUser, IconUsers } from "@tabler/icons-react"
 
 export const contentIcons = {
   "content.user": IconUser,
@@ -11,4 +11,5 @@ export const contentIcons = {
   "content.cloud": IconCloud,
   "content.mail": IconMail,
   "content.message": IconMessage,
+  "content.clock": IconClock,
 } as const

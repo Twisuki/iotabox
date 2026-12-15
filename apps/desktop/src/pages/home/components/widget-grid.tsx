@@ -161,7 +161,7 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
             : undefined}
           actions={{
             onResize: size => state.resize(placement.id, size),
-            onMode: mode => state.setMode(placement.id, mode),
+            onMode: (group, option) => state.setMode(placement.id, group, option),
             onRemove: () => state.remove(placement.id),
             onMove: delta => state.move(placement.id, delta),
             onRefresh: () => setRefreshes(current => ({

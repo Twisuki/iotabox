@@ -159,7 +159,7 @@ export class Host {
       surface: "widget",
       widgetId: input.widgetId,
       args: {
-        mode: input.mode ?? null,
+        modes: input.modes ?? {},
         config: input.config ?? null,
       },
     })

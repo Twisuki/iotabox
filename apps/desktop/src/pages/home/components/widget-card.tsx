@@ -2,14 +2,15 @@ import type { Context, WidgetAction, WidgetEntry, WidgetPlacement, WidgetSize } 
 import type { PointerEvent, ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
 import { cx, Empty } from "@iotabox/ui"
-import { useState } from "react"
+import { useMemo, useState } from "react"
+import { resolveModes } from "../lib/modes"
 import styles from "./widget-card.module.css"
 import { WidgetHost } from "./widget-host"
 import { WidgetMenu } from "./widget-menu"
 
 export interface CardHandlers {
   onResize: (size: WidgetSize) => void
-  onMode: (mode: string) => void
+  onMode: (group: string, option: string) => void
   onRemove: () => void
   onMove: (delta: number) => void
   onRefresh: () => void
@@ -31,8 +32,10 @@ export interface CardProps {
 export function WidgetCard({ placement, entry, editable, dragging, offset, refreshToken, actions }: Readonly<CardProps>): ReactNode {
   const [ctx, setCtx] = useState<Context | null>(null)
   const [width, height] = placement.size.split("x").map(Number)
-  const modes = entry?.modes ?? []
-  const mode = modes.find(item => item.id === placement.mode)?.id ?? modes[0]?.id ?? null
+  const modes = useMemo(
+    () => resolveModes(entry?.modes, placement.modes),
+    [entry?.modes, placement.modes],
+  )
 
   function runAction(action: WidgetAction): void {
     if (ctx === null)
@@ -62,7 +65,7 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
               <WidgetHost
                 placement={placement}
                 entry={entry}
-                mode={mode}
+                modes={modes}
                 refreshToken={refreshToken}
                 onContext={setCtx}
               />
@@ -84,7 +87,7 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
                 placement={placement}
                 entry={entry}
                 ctx={ctx}
-                mode={mode}
+                modes={modes}
                 actions={{
                   onResize: actions.onResize,
                   onMode: actions.onMode,

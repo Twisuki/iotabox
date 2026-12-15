@@ -1,5 +1,6 @@
 import type { Context, ViewComponent, WidgetEntry, WidgetPlacement } from "@iotabox/types"
 import type { ReactNode } from "react"
+import type { BuiltinWidgetProps } from "@/runtime/widgets"
 import { Button, Flex, Spinner, Text } from "@iotabox/ui"
 import { useEffect, useRef, useState } from "react"
 import { ErrorBoundary } from "@/components/error-boundary"
@@ -15,7 +16,7 @@ interface Mounted {
 interface MountProps {
   placement: WidgetPlacement
   entry: WidgetEntry
-  mode: string | null
+  modes: Record<string, string>
   onContext?: (ctx: Context | null) => void
   onRetry: () => void
 }
@@ -26,7 +27,7 @@ function messageOf(error: unknown): string {
     : String(error)
 }
 
-function WidgetMount({ placement, entry, mode, onContext, onRetry }: Readonly<MountProps>): ReactNode {
+function WidgetMount({ placement, entry, modes, onContext, onRetry }: Readonly<MountProps>): ReactNode {
   const [mounted, setMounted] = useState<Mounted | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [visible, setVisible] = useState(true)
@@ -36,7 +37,7 @@ function WidgetMount({ placement, entry, mode, onContext, onRetry }: Readonly<Mo
   useEffect(() => {
     let cancelled = false
 
-    openWidget(placement.pluginId, entry.id, placement.id, mode, placement.config).then((instanceId) => {
+    openWidget(placement.pluginId, entry.id, placement.id, modes, placement.config).then((instanceId) => {
       if (cancelled)
         return
 
@@ -65,7 +66,7 @@ function WidgetMount({ placement, entry, mode, onContext, onRetry }: Readonly<Mo
     placement.pluginId,
     placement.id,
     placement.config,
-    mode,
+    modes,
     entry.id,
     onContext,
   ])
@@ -132,38 +133,38 @@ function View({ ctx, view }: Readonly<{ ctx: Context, view: ViewComponent }>): R
   return <Component ctx={ctx} />
 }
 
-/** 内置小组件不接实例, 直接用宿主组件渲染 */
-function BuiltinMount({ entry }: Readonly<{ entry: WidgetEntry }>): ReactNode {
-  const View = entry.view as () => ReactNode
+/** 内置小组件不接实例, 直接用宿主组件渲染, 只把摆放与模式传进去 */
+function BuiltinMount({ placement, entry, modes }: Readonly<{ placement: WidgetPlacement, entry: WidgetEntry, modes: Record<string, string> }>): ReactNode {
+  const View = entry.view as unknown as (props: BuiltinWidgetProps) => ReactNode
 
   return (
     <div className={styles.frame}>
       <ErrorBoundary>
-        <View />
+        <View placement={placement} modes={modes} />
       </ErrorBoundary>
     </div>
   )
 }
 
 /** 挂载一个小组件实例; 失败、主动重试或外部刷新时整体重建, 顺手停掉旧实例 */
-export function WidgetHost({ placement, entry, mode, refreshToken, onContext }: Readonly<{
+export function WidgetHost({ placement, entry, modes, refreshToken, onContext }: Readonly<{
   placement: WidgetPlacement
   entry: WidgetEntry
-  mode: string | null
+  modes: Record<string, string>
   refreshToken?: number
   onContext?: (ctx: Context | null) => void
 }>): ReactNode {
   const [attempt, setAttempt] = useState(0)
 
   if (placement.pluginId === BUILTIN_PLUGIN_ID)
-    return <BuiltinMount key={refreshToken ?? 0} entry={entry} />
+    return <BuiltinMount key={refreshToken ?? 0} placement={placement} entry={entry} modes={modes} />
 
   return (
     <WidgetMount
       key={`${attempt}-${refreshToken ?? 0}`}
       placement={placement}
       entry={entry}
-      mode={mode}
+      modes={modes}
       onContext={onContext}
       onRetry={() => setAttempt(value => value + 1)}
     />
