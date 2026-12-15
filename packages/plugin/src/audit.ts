@@ -194,6 +194,10 @@ function auditActions(entry: WidgetEntry, errors: string[]): WidgetAction[] {
       errors.push(`小组件 ${entry.id} 的 action ${action.id} 的 enabled 需要是函数`)
       continue
     }
+    if (action.icon !== undefined && typeof action.icon !== "string") {
+      errors.push(`小组件 ${entry.id} 的 action ${action.id} 的 icon 需要是字符串`)
+      continue
+    }
     seen.add(action.id)
     actions.push(action)
   }

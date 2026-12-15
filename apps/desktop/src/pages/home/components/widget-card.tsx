@@ -1,7 +1,7 @@
 import type { Context, WidgetAction, WidgetEntry, WidgetPlacement, WidgetSize } from "@iotabox/types"
 import type { PointerEvent, ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { cx, Empty, Widget, WidgetActions, WidgetContent, WidgetHeader } from "@iotabox/ui"
+import { cx, Empty, IconButton, Widget, WidgetActions, WidgetContent, WidgetHeader } from "@iotabox/ui"
 import { useMemo, useState } from "react"
 import { resolveModes } from "../lib/modes"
 import styles from "./widget-card.module.css"
@@ -34,6 +34,15 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
   const [width, height] = placement.size.split("x").map(Number)
   const immersive = entry?.chrome === "immersive"
   const showHeader = !immersive || editable
+  const menuActions = (entry?.actions ?? []).filter(action => action.icon === undefined)
+  const headerActions = (entry?.actions ?? []).flatMap(action => action.icon === undefined
+    ? []
+    : [
+        {
+          action,
+          icon: action.icon,
+        },
+      ])
   const modes = useMemo(
     () => resolveModes(entry?.modes, placement.modes),
     [entry?.modes, placement.modes],
@@ -82,26 +91,37 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
                 onPointerDown={editable
                   ? actions.onDragStart
                   : undefined}
-                actions={editable
-                  ? (
-                      <WidgetActions>
-                        <WidgetMenu
-                          placement={placement}
-                          entry={entry}
-                          ctx={ctx}
-                          modes={modes}
-                          actions={{
-                            onResize: actions.onResize,
-                            onMode: actions.onMode,
-                            onRefresh: actions.onRefresh,
-                            onMove: actions.onMove,
-                            onRemove: actions.onRemove,
-                            onAction: runAction,
-                          }}
-                        />
-                      </WidgetActions>
-                    )
-                  : undefined}
+                actions={(
+                  <WidgetActions>
+                    {headerActions.map(({ action, icon }) => (
+                      <IconButton
+                        key={action.id}
+                        size="sm"
+                        label={action.title}
+                        disabled={ctx === null || action.enabled?.(ctx) === false}
+                        onClick={() => runAction(action)}
+                      >
+                        <Icon name={icon} />
+                      </IconButton>
+                    ))}
+                    <WidgetMenu
+                      placement={placement}
+                      entry={entry}
+                      ctx={ctx}
+                      editable={editable}
+                      menuActions={menuActions}
+                      modes={modes}
+                      actions={{
+                        onResize: actions.onResize,
+                        onMode: actions.onMode,
+                        onRefresh: actions.onRefresh,
+                        onMove: actions.onMove,
+                        onRemove: actions.onRemove,
+                        onAction: runAction,
+                      }}
+                    />
+                  </WidgetActions>
+                )}
               />
             )
           : null}

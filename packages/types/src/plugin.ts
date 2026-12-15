@@ -45,6 +45,8 @@ export type WidgetChrome = "card" | "immersive"
 export interface WidgetAction {
   id: string
   title: string
+  /** 图标名; 给了就作为 header 上的常驻按钮, 不给则只进三点菜单 */
+  icon?: string
   /** 返回 false 时置灰 */
   enabled?: (ctx: Context) => boolean
   run: (ctx: Context) => void | Promise<void>
