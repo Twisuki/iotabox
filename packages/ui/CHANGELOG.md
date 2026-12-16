@@ -1,5 +1,17 @@
 # @iotabox/ui
 
+## 0.5.0
+
+### Minor Changes
+
+- ec08574: 扩展 `Scroll` 组件: `axis` 改为 `direction` (vertical / horizontal / both), 新增独立的 `scrollbar` (auto / none / vertical / horizontal / both) 控制自动显隐且支持拖拽的自定义滚动条, 并支持 `maxWidth`、`onScroll` 与 `ref`; `Popover`、`Panel`、`Dialog` 内部滚动改用 `Scroll` (Dialog 增加限高与内容区滚动).
+
+### Patch Changes
+
+- a2c11c5: 修复嵌套 Popover 的层级: 弹层 z-index 随嵌套深度递增, 子级弹层不再被外层弹层遮挡.
+- Updated dependencies [31585ee]
+  - @iotabox/types@0.4.0
+
 ## 0.4.0
 
 ### Minor Changes
