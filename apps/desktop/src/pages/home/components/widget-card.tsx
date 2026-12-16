@@ -54,7 +54,6 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
     void Promise.resolve()
       .then(() => action.run(ctx))
       .catch(() => undefined)
-      .finally(actions.onRefresh)
   }
 
   return (
