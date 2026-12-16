@@ -2,7 +2,7 @@ import type { HostInfo, HostSettings, HostSettingsPatch, PluginInfo } from "@iot
 import type { ReactNode } from "react"
 import type { Section } from "./sections"
 import type { PageContext } from "@/runtime/page-context"
-import { Button, Empty, Flex, Spinner, Text } from "@iotabox/ui"
+import { Button, Empty, Flex, Scroll, Spinner, Text } from "@iotabox/ui"
 import { useCallback, useEffect, useState } from "react"
 import { AboutPage } from "./about"
 import { AgentSettingsPage } from "./agent"
@@ -87,7 +87,7 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
           <Text size="sm" tone="muted">{meta.description}</Text>
         </header>
 
-        <div className={styles.contentBody}>
+        <Scroll grow className={styles.contentBody}>
           {section === "general"
             ? <GeneralPage settings={settings} plugins={plugins} onPatch={patch} />
             : null}
@@ -103,7 +103,7 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
           {section === "about"
             ? <AboutPage page={page} info={info} />
             : null}
-        </div>
+        </Scroll>
       </section>
     </div>
   )

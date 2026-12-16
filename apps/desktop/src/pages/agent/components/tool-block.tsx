@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import type { ToolPart } from "@/runtime/agent/chat"
-import { cx } from "@iotabox/ui"
+import { cx, Scroll } from "@iotabox/ui"
 import { useEffect, useState } from "react"
 import { useAgentStore } from "@/stores/agent"
 import styles from "../agent.module.css"
@@ -46,13 +46,13 @@ export function ToolBlock({ part }: Readonly<{ part: ToolPart }>): ReactNode {
             <div className={styles.toolBodyGroup}>
               {part.args === ""
                 ? null
-                : <div className={styles.toolBody}>{part.args}</div>}
+                : <Scroll maxHeight={220} className={styles.toolBody}>{part.args}</Scroll>}
               {part.result === null
                 ? null
                 : (
-                    <div className={cx(styles.toolBody, part.isError && styles.toolError)}>
+                    <Scroll maxHeight={220} className={cx(styles.toolBody, part.isError && styles.toolError)}>
                       {part.result}
-                    </div>
+                    </Scroll>
                   )}
             </div>
           )

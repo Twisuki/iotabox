@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import type { Section } from "../sections"
-import { List, ListItem } from "@iotabox/ui"
+import { List, ListItem, Scroll } from "@iotabox/ui"
 import { sectionMeta, SECTIONS } from "../sections"
 import styles from "../settings.module.css"
 
@@ -10,7 +10,7 @@ export function SectionNav({ active, onChange }: Readonly<{
 }>): ReactNode {
   return (
     <nav className={styles.nav}>
-      <div className={styles.navBody}>
+      <Scroll grow className={styles.navBody}>
         <List gap={1}>
           {SECTIONS.map(section => (
             <ListItem
@@ -22,7 +22,7 @@ export function SectionNav({ active, onChange }: Readonly<{
             />
           ))}
         </List>
-      </div>
+      </Scroll>
     </nav>
   )
 }

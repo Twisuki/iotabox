@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { AgentSessionView } from "@/stores/agent"
 import { Icon } from "@iotabox/icons"
-import { cx, IconButton, List, ListItem, Popover, Spinner } from "@iotabox/ui"
+import { cx, IconButton, List, ListItem, Popover, Scroll, Spinner } from "@iotabox/ui"
 import { useState } from "react"
 import styles from "./agent.module.css"
 
@@ -140,7 +140,7 @@ export function SessionList({ sessions, activeId, creating, importing, onSelect,
         />
       </List>
 
-      <div className={styles.sessionScroll}>
+      <Scroll grow>
         <List className={styles.sessionList}>
           {sessions.map(session => (
             <SessionItem
@@ -155,7 +155,7 @@ export function SessionList({ sessions, activeId, creating, importing, onSelect,
             />
           ))}
         </List>
-      </div>
+      </Scroll>
     </div>
   )
 }

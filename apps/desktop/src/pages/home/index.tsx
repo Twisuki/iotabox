@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { PageContext } from "@/runtime/page-context"
 import { Icon } from "@iotabox/icons"
-import { Empty, Flex, IconButton, Text } from "@iotabox/ui"
+import { Empty, Flex, IconButton, Scroll, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { Gallery } from "./components/gallery"
 import { WidgetGrid } from "./components/widget-grid"
@@ -39,7 +39,7 @@ export function HomePage({ page }: Readonly<{ page: PageContext }>): ReactNode {
         </Flex>
       </header>
 
-      <div className={styles.body}>
+      <Scroll grow direction="both" className={styles.body}>
         {home.error !== null
           ? (
               <Flex direction="column" align="center" justify="center" className={styles.empty}>
@@ -53,7 +53,7 @@ export function HomePage({ page }: Readonly<{ page: PageContext }>): ReactNode {
                 </Flex>
               )
             : <WidgetGrid state={home} />}
-      </div>
+      </Scroll>
 
       <Gallery
         open={gallery}
