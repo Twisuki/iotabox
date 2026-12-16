@@ -108,9 +108,12 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, fil
     }
   }, [open, align, width])
 
-  const panelStyle: CSSProperties = width === undefined
-    ? {}
-    : { width, minWidth: width }
+  const panelStyle: CSSProperties = {
+    zIndex: `calc(var(--iotabox-z-popover) + ${depth})`,
+    ...(width === undefined
+      ? {}
+      : { width, minWidth: width }),
+  }
 
   return (
     <DepthContext value={depth + 1}>
