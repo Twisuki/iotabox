@@ -150,10 +150,32 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--iotabox-space-4);
+  padding: var(--iotabox-space-4) var(--iotabox-space-1) var(--iotabox-space-4) var(--iotabox-space-4);
   display: flex;
   flex-direction: column;
   gap: var(--iotabox-space-4);
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
+}
+
+.transcript::-webkit-scrollbar {
+  width: calc(var(--iotabox-space-unit) * 3);
+}
+
+.transcript::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.transcript::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: var(--iotabox-radius-full);
+  background: var(--iotabox-color-border-strong);
+  background-clip: content-box;
+}
+
+.transcript::-webkit-scrollbar-thumb:hover {
+  background: var(--iotabox-color-text-muted);
+  background-clip: content-box;
 }
 
 .message {
