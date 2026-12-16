@@ -34,8 +34,6 @@
   flex-direction: column;
   min-width: var(--popover-min-width);
   max-height: var(--popover-max-height);
-  overflow: auto;
-  padding: var(--iotabox-space-2);
   border: var(--iotabox-border-width) solid var(--iotabox-color-border);
   border-radius: var(--iotabox-radius-md);
   background: var(--iotabox-color-surface);
@@ -60,4 +58,8 @@
     opacity var(--iotabox-duration-fast) var(--iotabox-ease),
     transform var(--iotabox-duration-fast) var(--iotabox-ease),
     visibility 0s;
+}
+
+.panelScroll {
+  padding: var(--iotabox-space-2);
 }

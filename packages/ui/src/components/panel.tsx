@@ -4,6 +4,7 @@ import { cx } from "../lib/cx"
 import { paddingClass } from "../lib/space"
 import { Heading } from "./heading"
 import styles from "./panel.module.css"
+import { Scroll } from "./scroll"
 
 export interface PanelProps {
   title?: ReactNode
@@ -30,9 +31,17 @@ export function Panel({ title, actions, padding = 4, bordered = true, scroll, cl
             </header>
           )
         : null}
-      <div className={cx(styles.content, paddingClass[padding], scroll === true && styles.scroll)}>
-        {children}
-      </div>
+      {scroll === true
+        ? (
+            <Scroll grow className={cx(styles.scroll, paddingClass[padding])}>
+              {children}
+            </Scroll>
+          )
+        : (
+            <div className={cx(styles.content, paddingClass[padding])}>
+              {children}
+            </div>
+          )}
     </section>
   )
 }

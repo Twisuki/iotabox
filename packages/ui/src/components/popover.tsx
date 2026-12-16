@@ -3,6 +3,7 @@ import { createContext, use, useEffect, useLayoutEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { cx } from "../lib/cx"
 import styles from "./popover.module.css"
+import { Scroll } from "./scroll"
 
 const VIEWPORT_MARGIN = 8
 const TRIGGER_GAP = 4
@@ -128,7 +129,7 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, fil
             style={panelStyle}
             {...{ [DEPTH_ATTRIBUTE]: depth }}
           >
-            {children}
+            <Scroll grow className={styles.panelScroll}>{children}</Scroll>
           </div>,
           document.body,
         )}

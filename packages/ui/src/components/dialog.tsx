@@ -3,6 +3,7 @@ import { useEffect, useId, useRef } from "react"
 import { cx } from "../lib/cx"
 import styles from "./dialog.module.css"
 import { Heading } from "./heading"
+import { Scroll } from "./scroll"
 import { Text } from "./text"
 
 export interface DialogProps {
@@ -44,6 +45,9 @@ export function Dialog({ open, title, description, footer, width = 360, onClose,
   if (!open)
     return null
 
+  const hasBody = children !== undefined && children !== null
+  const hasFooter = footer !== undefined
+
   return (
     <div
       className={styles.overlay}
@@ -61,16 +65,24 @@ export function Dialog({ open, title, description, footer, width = 360, onClose,
         aria-labelledby={titleId}
         tabIndex={-1}
       >
-        <div className={styles.header} id={titleId}>
-          <Heading level={3}>{title}</Heading>
+        <div className={cx(styles.head, !hasBody && !hasFooter && styles.headSolo)}>
+          <div className={styles.header} id={titleId}>
+            <Heading level={3}>{title}</Heading>
+          </div>
+          {description === undefined
+            ? null
+            : <Text tone="muted">{description}</Text>}
         </div>
-        {description === undefined
-          ? null
-          : <Text tone="muted">{description}</Text>}
-        {children}
-        {footer === undefined
-          ? null
-          : <div className={styles.footer}>{footer}</div>}
+        {hasBody
+          ? (
+              <Scroll grow className={cx(styles.body, !hasFooter && styles.bodySolo)}>
+                {children}
+              </Scroll>
+            )
+          : null}
+        {hasFooter
+          ? <div className={cx(styles.footer, !hasBody && styles.footerSolo)}>{footer}</div>
+          : null}
       </div>
     </div>
   )
