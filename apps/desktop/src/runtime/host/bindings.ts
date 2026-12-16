@@ -2,6 +2,7 @@ import type { ContextBindings } from "@iotabox/context"
 import type { Host } from "@iotabox/core"
 import type { InstanceInfo } from "@iotabox/types"
 import { log } from "@/logger"
+import { useHomeStore } from "@/stores/home"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { focusSession, listAgentSessions, runAgentSession, startAgentSession } from "../agent/manager"
 import { applySettings } from "../settings"
@@ -33,7 +34,16 @@ export function createBindings(host: Host, info: InstanceInfo, controller: Abort
     ui: {
       setTitle: (title) => {
         if (widget) {
-          log.warn("小组件标题暂未接线", instanceId, title)
+          const placementId = instanceId.startsWith("w-")
+            ? instanceId.slice(2)
+            : ""
+          if (placementId === "") {
+            log.warn("小组件实例 id 非法", instanceId)
+            return
+          }
+          useHomeStore.getState().setWidgetTitle(placementId, title.trim() === ""
+            ? null
+            : title)
           return
         }
         useWorkbenchStore.getState().updateTab(instanceId, { title })

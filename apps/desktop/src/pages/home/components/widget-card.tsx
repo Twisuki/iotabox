@@ -92,7 +92,7 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
           icon={entry?.icon === undefined
             ? undefined
             : <Icon name={entry.icon} />}
-          title={entry?.name ?? placement.widgetId}
+          title={placement.title ?? entry?.name ?? placement.widgetId}
           onPointerDown={editable
             ? actions.onDragStart
             : undefined}

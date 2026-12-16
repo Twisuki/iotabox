@@ -114,6 +114,8 @@ export interface WidgetPlacement {
   /** 每组选中的模式 id, 缺省按组的第一个选项 */
   modes: Record<string, string>
   config: unknown
+  /** 自定义标题, 缺省或 null 时用小组件名称 */
+  title?: string | null
 }
 
 /** 小组件实例的 self.args 形状 */

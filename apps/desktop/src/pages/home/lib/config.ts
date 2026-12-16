@@ -82,6 +82,7 @@ function normalizeItem(input: unknown): WidgetPlacement | null {
     order: 0,
     modes: normalizeModes(raw.modes),
     config: raw.config ?? null,
+    title: text(raw.title),
   }
 }
 
@@ -145,5 +146,6 @@ export function newPlacement(pluginId: string, widgetId: string, span: WidgetSpa
     order: 0,
     modes: {},
     config: null,
+    title: null,
   }
 }
