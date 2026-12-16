@@ -2,7 +2,7 @@
   "id": "library",
   "name": "插件库",
   "version": "0.0.0",
-  "hostApi": "^0.4.0",
+  "hostApi": "^0.5.0",
   "entry": "index.js",
   "ui": true,
   "multiInstance": false,
