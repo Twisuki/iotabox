@@ -6,7 +6,7 @@ import { ContextError } from "@iotabox/types"
 
 const MANIFEST_FILE = "manifest.json"
 const DEFAULT_ENTRY = "index.js"
-const ABSOLUTE_PATH = /^(?:[a-zA-Z]:\/|\/)/u
+const ABSOLUTE_PATH = /^(?:[a-zA-Z]:[\\/]|\\\\|\/)/u
 
 export function messageOf(error: unknown): string {
   return error instanceof Error
