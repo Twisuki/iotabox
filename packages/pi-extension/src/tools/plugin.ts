@@ -53,13 +53,14 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_plugin_template",
     bridge: "plugin.template",
     label: "iotabox plugin template",
-    description: "Create a plugin skeleton in the agent workspace. Defaults to a headless service plugin (ui: false); pass ui: true for a plugin that keeps a view open",
+    description: "Create a plugin skeleton in the agent workspace. Defaults to a headless service plugin (ui: false); pass ui: true for a plugin with a tab view, or widget: true for a plugin with a home page widget",
     parameters: {
       type: "object",
       properties: {
         id: { ...STRING, description: "Plugin id: lowercase letters, digits and hyphens" },
         name: { ...STRING, description: "Display name, defaults to the id" },
-        ui: { type: "boolean", description: "true creates a plugin with a view, omitted or false creates a service plugin" },
+        ui: { type: "boolean", description: "true creates a plugin with a tab view" },
+        widget: { type: "boolean", description: "true creates a plugin with a home page widget skeleton (manifest ui stays false)" },
       },
       required: ["id"],
       additionalProperties: false,

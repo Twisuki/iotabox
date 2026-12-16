@@ -4,6 +4,8 @@ export interface PluginTemplateInput {
   hostApi: string
   /** true 生成带界面的插件, false 生成长驻服务的插件骨架 */
   ui?: boolean
+  /** true 生成带主页小组件的插件骨架 (manifest ui 保持 false) */
+  widget?: boolean
 }
 
 export interface PluginTemplateFile {
@@ -70,6 +72,41 @@ export default { ui: Plugin } satisfies PluginDefinition
 `
 }
 
+function widgetOf({ id, name }: PluginTemplateInput): string {
+  return `import type { Context, PluginDefinition, WidgetSpan } from "@iotabox/types"
+import type { ReactNode } from "react"
+import { Button, Flex, Text } from "@iotabox/ui"
+import styles from "../${id}.module.css"
+
+function Widget({ ctx, size }: Readonly<{ ctx: Context, size: WidgetSpan }>): ReactNode {
+  return (
+    <Flex direction="column" align="center" justify="center" gap={2} className={styles.body}>
+      <Text strong>${name}</Text>
+      <Text size="sm" tone="muted">{size.w} x {size.h}</Text>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => void ctx.toast({ level: "success", title: "${name}" })}
+      >
+        Send a toast
+      </Button>
+    </Flex>
+  )
+}
+
+export default {
+  widget: [
+    {
+      id: "main",
+      name: "${name}",
+      icon: "plugin.puzzle",
+      view: Widget,
+    },
+  ],
+} satisfies PluginDefinition
+`
+}
+
 function styleOf(): string {
   return `.body {
   padding: var(--iotabox-space-1);
@@ -97,6 +134,21 @@ This is a headless service plugin skeleton (\`ui: false\` in the manifest).
 `
 }
 
+function widgetGuideOf({ id, hostApi }: PluginTemplateInput): string {
+  return `# ${id}
+
+This is an iotabox home page widget skeleton (\`ui: false\` in the manifest, \`widget\` in the definition).
+
+- \`widget: [{ id, name, icon?, chrome?, min?, max?, interval?, modes?, actions?, view }]\`; \`view\` receives \`{ ctx, size }\` where \`size\` is the current 12-column grid span.
+- \`min\` / \`max\` are \`{ w, h }\` spans (1..12); defaults are 2x2 and 12x12. \`modes\` are menu radio groups whose selection arrives in \`ctx.self.args.modes\`; \`actions\` with an \`icon\` become header buttons, others go into the three-dot menu. Actions do not remount the widget.
+- Store per-placement state in \`ctx.store.instance\` (capability \`store:instance\`) and shared plugin data in \`ctx.store.plugin\`.
+- Use the \`Scroll\` component from \`@iotabox/ui\` for scrollable content.
+- Host version is ${hostApi}; keep \`hostApi\` at \`^${hostApi}\`.
+- Call the \`iotabox_guide\` tool for the full contract (capability list, icon list, build rules).
+- When done, call \`iotabox_plugin_build\` with directory \`${id}\` to compile, then \`iotabox_plugin_install\` to install.
+`
+}
+
 function guideOf({ id, hostApi }: PluginTemplateInput): string {
   return `# ${id}
 
@@ -118,6 +170,24 @@ export function createPluginFiles(input: PluginTemplateInput): PluginTemplateFil
   const manifest = {
     path: `${input.id}/manifest.json`,
     content: manifestOf(input),
+  }
+
+  if (input.widget === true) {
+    return [
+      manifest,
+      {
+        path: `${input.id}/src/index.tsx`,
+        content: widgetOf(input),
+      },
+      {
+        path: `${input.id}/${input.id}.module.css`,
+        content: styleOf(),
+      },
+      {
+        path: `${input.id}/AGENTS.md`,
+        content: widgetGuideOf(input),
+      },
+    ]
   }
 
   if (input.ui === true) {

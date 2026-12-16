@@ -41,7 +41,7 @@ export interface AgentToolDeps {
   focusTab: (owner: AgentToolOwner | null, id: string) => void
   closeTab: (owner: AgentToolOwner | null, id: string) => Promise<void>
   guide: () => string
-  createTemplate: (id: string, name: string, ui: boolean) => Promise<string>
+  createTemplate: (id: string, name: string, ui: boolean, widget: boolean) => Promise<string>
   buildPlugin: (dir: string) => Promise<string>
   installPlugin: (dir: string) => Promise<string>
   taskCreate: (owner: AgentToolOwner | null, session: string, options: AgentTaskOptions) => string

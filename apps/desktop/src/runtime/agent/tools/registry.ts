@@ -110,7 +110,7 @@ export const TOOLS: Record<string, AgentTool> = {
       const name = typeof args.name === "string" && args.name !== ""
         ? args.name
         : id
-      return await requireDeps().createTemplate(id, name, args.ui === true)
+      return await requireDeps().createTemplate(id, name, args.ui === true, args.widget === true)
     },
   },
   "plugin.build": {

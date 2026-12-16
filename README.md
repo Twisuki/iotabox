@@ -20,6 +20,7 @@
 | Agent    | 探测系统已安装的 `pi`, 一个会话一个子进程, 会话页支持模型与思考强度、克隆、分叉、导出, 插件也可以用 `ctx.agent` 唤起会话             |
 | pi 工具  | 把插件管理、实例、标签页、通知、任务、存储与插件构建注册成 pi 工具, 带审批与审计                                                     |
 | 组件库   | `@iotabox/ui` 只用 CSS 变量与 CSS Modules, 不引入原子类框架, 也不依赖 Radix                                                          |
+| 主页     | 主页是宿主内置页面, 可编排小组件; 插件通过定义对象的 `widget` 提供, 宿主也有内置小组件 (Hello / 时钟 / 启动器 / 最近标签 / 会话状态) |
 
 ## 快速开始
 
@@ -120,21 +121,27 @@ pnpm workspace 加 Turbo, 分三层:
 }
 ```
 
-按 `ui` 分两种形态:
+按定义对象里的字段分三种表现面, 可以同时存在:
 
-- `ui: true`: 默认导出 React 组件, 渲染在一个标签页里.
-- `ui: false`: 不导出视图, 只写 `hooks.onInit`, 干完调用 `ctx.self.stop()` 退出.
+- `ui`: 标签页视图, 清单 `ui: true`.
+- `widget`: 主页小组件数组, 清单 `ui` 可为 `false`.
+- `hooks`: 生命周期钩子; 纯后台插件只写 `onInit`, 干完调用 `ctx.self.stop()` 退出.
 
 ```tsx
-import type { Context } from "@iotabox/types"
+import type { Context, PluginDefinition } from "@iotabox/types"
 
-export default function Hello({ ctx }: Readonly<{ ctx: Context }>) {
+function Hello({ ctx }: Readonly<{ ctx: Context }>) {
   return (
     <button onClick={() => ctx.toast({ title: "你好" })}>
       问候
     </button>
   )
 }
+
+export default {
+  ui: Hello,
+  widget: [],
+} satisfies PluginDefinition
 ```
 
 构建配置直接用宿主提供的预设:
@@ -148,6 +155,26 @@ export default pluginConfig()
 `react` 与 `@iotabox/{types,ui,icons}` 由 import map 复用宿主的实例, 必须写在 `peerDependencies`, 写进 `dependencies` 会被构建进产物, 构建期直接报错.
 
 **权限**: 调用 `ctx` 上任何接口都要在清单的 `capabilities` 里声明, 未声明会 reject `EPERM`. 完整清单见 `@iotabox/types`; `fs:abs` `process:exec` 等高风险能力会在安装对话框里单独标注, `registry:all` `host:manage` 只有内置插件能拿到.
+
+### 小组件
+
+插件在定义对象里提供 `widget` 数组, 每个条目声明一个主页小组件:
+
+| 字段          | 说明                                                                                                                 |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `id` / `name` | 小组件 id (小写字母 / 数字 / 连字符) 与标题                                                                          |
+| `icon`        | 图标名, 缺省回落插件图标                                                                                             |
+| `chrome`      | `card` (默认, header + content 两段底色) 或 `immersive` (透明 header, 内容无内边距)                                  |
+| `min` / `max` | 12 栅格下的 `WidgetSpan { w, h }`, 默认 `2x2` / `12x12`, 新摆放默认 `6x2` 并夹取                                     |
+| `interval`    | 定时重挂载间隔, 下界 30s (`ui:fast-refresh` 放宽到 1s)                                                               |
+| `modes`       | 菜单顶部单选项组 `[{ id, title, options: [{ id, title }] }]`, 选中值在 `ctx.self.args.modes`                         |
+| `actions`     | `[{ id, title, icon?, enabled?, run(ctx) }]`: 带 `icon` 的常驻 header 按钮, 不带 `icon` 的进三点菜单; 执行后不重挂载 |
+| `view`        | `({ ctx, size }) => ReactNode`, `size` 随拉伸重渲染 (不重启实例), 也可用 CSS 容器查询                                |
+
+- 宿主卡片已绘好 header 与内容区, 视图填满内容区 (`width/height: 100%`, `min-height: 0`)
+- `ctx.store.instance` (能力 `store:instance`) 存摆放级持久状态, `ctx.store.plugin` 存插件共享数据
+- 需要滚动时用 `@iotabox/ui` 的 `Scroll` 组件 (`direction` / `scrollbar`), 不要自己写 `overflow: auto`
+- 插件标签页获得整块内容区 (无外边距), 边距由插件自己在根节点加 (如 `space-5`)
 
 ## Agent
 

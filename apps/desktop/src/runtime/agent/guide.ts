@@ -7,10 +7,29 @@ const SHAPE = `The module default-exports one definition object; the host reads 
 
 Decide the shape first:
   Needs a persistent view (shows content and stays open while the user interacts with it) -> ui: ({ ctx }) => <View />, and manifest ui: true
-  Needs home page widgets -> widget: [{ id, name, sizes, view }], one entry per widget; manifest ui may stay false
+  Needs home page widgets -> widget: [{ id, name, icon?, chrome?, min?, max?, interval?, modes?, actions?, view }], one entry per widget; manifest ui may stay false
   Does one thing (calls another plugin, starts or stops instances, sends notifications, writes data) -> only hooks.onInit, manifest ui: false, call ctx.self.stop() when done
   A shape without ui needs no view: the user starts it from the plugin list or a widget and it exits right after.
   "Click once to do something" in a request usually means the hooks-only shape; do not build a view for it.`
+
+const WIDGET = `Home page widgets:
+  Add "widget" to the definition object; manifest ui may stay false:
+    widget: [{ id, name, icon?, chrome?, min?, max?, interval?, modes?, actions?, view }]
+    id          lowercase letters, digits and hyphens, unique within the plugin
+    name        header title
+    icon        icon name, defaults to the plugin icon
+    chrome      "card" (default) or "immersive" (transparent header, no content padding)
+    min / max   WidgetSpan { w, h } on a 12-column grid, 1..12; default 2x2 and 12x12; new placements default 6x2 clamped to min/max
+    interval    ms between automatic remounts; lower bound 30000 (1000 with ui:fast-refresh)
+    modes       [{ id, title, options: [{ id, title }] }]; ids lowercase letters, digits and hyphens; first option is default; selected values arrive in ctx.self.args as { modes: { [groupId]: optionId }, config }
+    actions     [{ id, title, icon?, enabled?, run(ctx) }]; with icon -> header button, without icon -> three-dot menu; run uses the widget instance ctx and does NOT remount the widget, update store yourself
+    view        (props: { ctx, size: WidgetSpan }) => ReactNode; size changes on resize re-render only (no instance restart); use it or CSS container queries
+  The host card already renders header + content; your view fills the content box (width/height 100%, min-height 0).
+  Use ctx.store.instance (capability store:instance) for per-placement persisted state and ctx.store.plugin for shared plugin data.`
+
+const PLUGIN_LAYOUT = `Plugin view layout:
+  A plugin tab gets the full tab area with no outer padding; add your own padding (e.g. space-5) on your root element.
+  Use the Scroll component from @iotabox/ui for scrollable areas (direction / scrollbar props) instead of raw overflow: auto.`
 
 const FILE_LAYOUT = `Layout (relative to the agent workspace):
   <id>/manifest.json        required
@@ -79,6 +98,10 @@ export function pluginGuide(hostVersion: string): string {
     "",
     SHAPE,
     "",
+    WIDGET,
+    "",
+    PLUGIN_LAYOUT,
+    "",
     FILE_LAYOUT,
     "",
     MANIFEST_FIELDS,
@@ -96,6 +119,6 @@ export function pluginGuide(hostVersion: string): string {
     "",
     `Icons: ${ICONS.join(", ")}`,
     "",
-    "Workflow: create the skeleton with iotabox_plugin_template (ui: false by default, pass ui: true when it needs a view), edit src/index.tsx and manifest.json, call iotabox_plugin_build until it compiles, then install it with iotabox_plugin_install.",
+    "Workflow: create the skeleton with iotabox_plugin_template (ui: false by default, pass ui: true when it needs a tab view, widget: true when it needs a home page widget), edit src/index.tsx and manifest.json, call iotabox_plugin_build until it compiles, then install it with iotabox_plugin_install.",
   ].join("\n")
 }

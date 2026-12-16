@@ -91,12 +91,13 @@ export function createAgentTools(input: AgentToolsInput): AgentToolDeps {
     storeSet: (pluginId, key, value) => storeBinding.set(`plugin:${pluginId}`, key, value),
     confirm: (_title, body) => confirmHost({ title: "agent 请求执行操作", body }),
     guide: () => pluginGuide(getHostVersion()),
-    createTemplate: async (id, name, ui) => {
+    createTemplate: async (id, name, ui, widget) => {
       const files = createPluginFiles({
         id,
         name,
         hostApi: getHostVersion(),
         ui,
+        widget,
       })
       const base = `${hostPaths.root}/agent/workspace`
 
