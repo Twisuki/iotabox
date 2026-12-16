@@ -75,10 +75,17 @@ export function useHome(page: PageContext): HomeState {
       return
 
     let cancelled = false
-    resolveEntries(useHomeStore.getState().placements)
-      .then((map) => {
-        if (!cancelled)
-          useHomeStore.getState().setEntries(() => map)
+    const store = useHomeStore.getState()
+    Promise.all([
+      resolveEntries(store.placements),
+      collectWidgets(plugins),
+    ])
+      .then(([map, widgets]) => {
+        if (cancelled)
+          return
+        const current = useHomeStore.getState()
+        current.setEntries(() => map)
+        current.setCatalog(widgets)
       })
       .catch(() => undefined)
 
