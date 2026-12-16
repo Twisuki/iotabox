@@ -67,6 +67,25 @@ export const storeBinding: StoreBinding = {
   },
 }
 
+/** 移除某个 scope 的内存数据、监听与落盘文件 */
+export function removeStoreScope(scope: string): void {
+  storeData.delete(scope)
+  for (const key of [
+    ...storeWatchers.keys(),
+  ]) {
+    if (key.startsWith(`${scope}:`))
+      storeWatchers.delete(key)
+  }
+  const timer = persistTimers.get(scope)
+  if (timer !== undefined) {
+    clearTimeout(timer)
+    persistTimers.delete(scope)
+  }
+  void bridge.store.remove(scope).catch((error: unknown) => {
+    log.warn("store cleanup failed", scope, error)
+  })
+}
+
 export async function loadStore(): Promise<void> {
   const entries = await bridge.fs.list(hostPaths.data).catch(() => [])
   for (const entry of entries) {

@@ -3,6 +3,7 @@ import type { CatalogEntry } from "../lib/catalog"
 import type { PageContext } from "@/runtime/page-context"
 import { DEFAULT_WIDGET_SPAN } from "@iotabox/types"
 import { useCallback, useEffect } from "react"
+import { removeStoreScope } from "@/runtime/host/store"
 import { useHomeStore } from "@/stores/home"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { collectWidgets, keyOf, resolveEntries } from "../lib/catalog"
@@ -108,6 +109,7 @@ export function useHome(page: PageContext): HomeState {
 
   const remove = useCallback((id: string) => {
     useHomeStore.getState().setPlacements(current => current.filter(item => item.id !== id))
+    removeStoreScope(`w-${id}`)
   }, [])
 
   const setSpan = useCallback((id: string, w: number, h: number) => {
