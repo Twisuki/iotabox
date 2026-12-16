@@ -7,5 +7,7 @@ import { newPlacement } from "./config"
 export function defaultPlacements(): WidgetPlacement[] {
   return [
     newPlacement(BUILTIN_PLUGIN_ID, "hello", DEFAULT_WIDGET_SPAN),
+    newPlacement(BUILTIN_PLUGIN_ID, "launcher", DEFAULT_WIDGET_SPAN),
+    newPlacement(BUILTIN_PLUGIN_ID, "clock", { w: 4, h: 2 }),
   ]
 }

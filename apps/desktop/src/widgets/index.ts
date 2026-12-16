@@ -1,6 +1,9 @@
 import type { WidgetEntry, WidgetPlacement } from "@iotabox/types"
 import { ClockWidget } from "./clock"
 import { HelloWidget } from "./hello"
+import { LauncherWidget } from "./launcher"
+import { RecentWidget } from "./recent"
+import { SessionWidget } from "./session"
 
 /** 内置小组件使用的伪插件 id */
 export const BUILTIN_PLUGIN_ID = "builtin"
@@ -46,5 +49,24 @@ export const builtinWidgets: WidgetEntry[] = [
       },
     ],
     view: ClockWidget as unknown as WidgetEntry["view"],
+  },
+  {
+    id: "launcher",
+    name: "插件启动器",
+    icon: "plugin.rocket",
+    min: { w: 4, h: 2 },
+    view: LauncherWidget as unknown as WidgetEntry["view"],
+  },
+  {
+    id: "recent",
+    name: "最近标签",
+    icon: "shell.instances",
+    view: RecentWidget as unknown as WidgetEntry["view"],
+  },
+  {
+    id: "session",
+    name: "Agent 会话状态",
+    icon: "content.message",
+    view: SessionWidget as unknown as WidgetEntry["view"],
   },
 ]
