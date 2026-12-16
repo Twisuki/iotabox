@@ -39,6 +39,9 @@ export function TopBar({ className }: Readonly<{ className?: string }>): ReactNo
       <div className={styles.right}>
         <TaskCenter />
         <div className={styles.actions}>
+          <IconButton label="主页" onClick={() => openPage("home")}>
+            <Icon name="plugin.house" />
+          </IconButton>
           <IconButton label="Agent" onClick={() => openPage("agent")}>
             <Icon name="content.message" />
           </IconButton>
