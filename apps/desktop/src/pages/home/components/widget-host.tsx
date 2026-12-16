@@ -143,11 +143,45 @@ function View({ ctx, view, size }: Readonly<{ ctx: Context, view: WidgetViewComp
 
 /** 内置小组件不接实例, 直接用宿主组件渲染, 只把摆放与模式传进去 */
 function BuiltinMount({ placement, entry, modes }: Readonly<{ placement: WidgetPlacement, entry: WidgetEntry, modes: Record<string, string> }>): ReactNode {
+  const frameRef = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(true)
+  const [token, setToken] = useState(0)
   const View = entry.view as unknown as (props: BuiltinWidgetProps) => ReactNode
 
+  useEffect(() => {
+    const node = frameRef.current
+    if (node === null)
+      return
+
+    const observer = new IntersectionObserver((records) => {
+      const record = records[0]
+      if (record !== undefined)
+        setVisible(record.isIntersecting)
+    })
+    observer.observe(node)
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [])
+
+  useEffect(() => {
+    const interval = entry.interval
+    if (!visible || interval === undefined)
+      return
+
+    const timer = setInterval(() => {
+      setToken(value => value + 1)
+    }, interval)
+
+    return () => {
+      clearInterval(timer)
+    }
+  }, [entry.interval, visible])
+
   return (
-    <div className={styles.frame}>
-      <ErrorBoundary>
+    <div ref={frameRef} className={styles.frame}>
+      <ErrorBoundary key={token}>
         <View placement={placement} modes={modes} />
       </ErrorBoundary>
     </div>
