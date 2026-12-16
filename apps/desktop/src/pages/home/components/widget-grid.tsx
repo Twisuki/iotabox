@@ -3,10 +3,13 @@ import type { ReactNode, PointerEvent as ReactPointerEvent } from "react"
 import type { HomeState } from "../hooks/home"
 import type { ResizeAxis } from "./widget-card"
 import { DEFAULT_WIDGET_MAX, DEFAULT_WIDGET_MIN } from "@iotabox/types"
-import { useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import styles from "../home.module.css"
 import { keyOf } from "../lib/catalog"
 import { WidgetCard } from "./widget-card"
+
+const AUTO_SCROLL_EDGE = 56
+const AUTO_SCROLL_MAX = 18
 
 interface DragState {
   id: string
@@ -51,10 +54,19 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
   const grabRef = useRef({ dx: 0, dy: 0 })
   const flipRef = useRef<Map<string, DOMRect> | null>(null)
   const lastMoveRef = useRef({ x: 0, y: 0 })
+  const pointerRef = useRef({ x: 0, y: 0 })
+  const scrollFrameRef = useRef<number | null>(null)
   const detachRef = useRef<(() => void) | null>(null)
   const resizeRef = useRef<ResizeState | null>(null)
   const resizeBoundsRef = useRef<{ min: WidgetSpan, max: WidgetSpan } | null>(null)
   const resizeDetachRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => () => {
+    if (scrollFrameRef.current !== null)
+      window.cancelAnimationFrame(scrollFrameRef.current)
+    detachRef.current?.()
+    resizeDetachRef.current?.()
+  }, [])
 
   useLayoutEffect(() => {
     const before = flipRef.current
@@ -127,9 +139,47 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
     setDrag(next)
   }
 
+  function autoScrollStep(): void {
+    scrollFrameRef.current = null
+    const current = dragRef.current
+    const scroller = gridRef.current?.parentElement ?? null
+    if (current === null || scroller === null)
+      return
+
+    const rect = scroller.getBoundingClientRect()
+    const { x, y } = pointerRef.current
+    let dx = 0
+    let dy = 0
+
+    if (y < rect.top + AUTO_SCROLL_EDGE)
+      dy = -Math.ceil(Math.min(1, (rect.top + AUTO_SCROLL_EDGE - y) / AUTO_SCROLL_EDGE) * AUTO_SCROLL_MAX)
+    else if (y > rect.bottom - AUTO_SCROLL_EDGE)
+      dy = Math.ceil(Math.min(1, (y - (rect.bottom - AUTO_SCROLL_EDGE)) / AUTO_SCROLL_EDGE) * AUTO_SCROLL_MAX)
+    if (x < rect.left + AUTO_SCROLL_EDGE)
+      dx = -Math.ceil(Math.min(1, (rect.left + AUTO_SCROLL_EDGE - x) / AUTO_SCROLL_EDGE) * AUTO_SCROLL_MAX)
+    else if (x > rect.right - AUTO_SCROLL_EDGE)
+      dx = Math.ceil(Math.min(1, (x - (rect.right - AUTO_SCROLL_EDGE)) / AUTO_SCROLL_EDGE) * AUTO_SCROLL_MAX)
+
+    const prevTop = scroller.scrollTop
+    const prevLeft = scroller.scrollLeft
+    if (dy !== 0)
+      scroller.scrollTop += dy
+    if (dx !== 0)
+      scroller.scrollLeft += dx
+
+    if (scroller.scrollTop !== prevTop || scroller.scrollLeft !== prevLeft)
+      track(x, y)
+
+    scrollFrameRef.current = window.requestAnimationFrame(autoScrollStep)
+  }
+
   function endDrag(): void {
     detachRef.current?.()
     detachRef.current = null
+    if (scrollFrameRef.current !== null) {
+      window.cancelAnimationFrame(scrollFrameRef.current)
+      scrollFrameRef.current = null
+    }
     flipRef.current = cardsOf(gridRef.current)
     dragRef.current = null
     setDrag(null)
@@ -143,6 +193,7 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
       dy: event.clientY - (rect?.top ?? event.clientY),
     }
     lastMoveRef.current = { x: event.clientX, y: event.clientY }
+    pointerRef.current = { x: event.clientX, y: event.clientY }
     const next: DragState = {
       id,
       index: state.placements.findIndex(item => item.id === id),
@@ -153,11 +204,13 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
     setDrag(next)
 
     const onMove = (move: globalThis.PointerEvent): void => {
+      pointerRef.current = { x: move.clientX, y: move.clientY }
       track(move.clientX, move.clientY)
     }
     window.addEventListener("pointermove", onMove)
     window.addEventListener("pointerup", endDrag, { once: true })
     window.addEventListener("pointercancel", endDrag, { once: true })
+    scrollFrameRef.current = window.requestAnimationFrame(autoScrollStep)
     detachRef.current = () => {
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", endDrag)
