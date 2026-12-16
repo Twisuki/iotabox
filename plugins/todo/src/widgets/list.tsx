@@ -2,7 +2,7 @@ import type { Context, WidgetArgs, WidgetSpan } from "@iotabox/types"
 import type { ReactNode } from "react"
 import type { TodoData, TodoItem } from "../lib/model"
 import { Icon } from "@iotabox/icons"
-import { Button, Checkbox, Dialog, Flex, IconButton, List, ListItem, Text } from "@iotabox/ui"
+import { Button, Checkbox, Dialog, Flex, IconButton, List, ListItem, Scroll, Text } from "@iotabox/ui"
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { ItemDialog } from "../components/item-dialog"
@@ -154,7 +154,7 @@ export function TodoListWidget({ ctx, size }: Readonly<{ ctx: Context, size: Wid
 
   return (
     <div className={styles.widget}>
-      <div className={styles.body}>
+      <Scroll grow className={styles.body}>
         {data === null
           ? null
           : total === 0
@@ -214,7 +214,7 @@ export function TodoListWidget({ ctx, size }: Readonly<{ ctx: Context, size: Wid
               </Text>
             )
           : null}
-      </div>
+      </Scroll>
 
       {addOpen
         ? (

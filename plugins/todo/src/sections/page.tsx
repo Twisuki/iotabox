@@ -1,7 +1,7 @@
 import type { ReactNode, PointerEvent as ReactPointerEvent } from "react"
 import type { ListColor, TodoData, TodoInput, TodoPatch } from "../lib/model"
 import { Icon } from "@iotabox/icons"
-import { cx, Empty, Flex, IconButton, Input, Text } from "@iotabox/ui"
+import { cx, Empty, Flex, IconButton, Input, Scroll, Text } from "@iotabox/ui"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { DateInput } from "../components/date-input"
 import { ItemRow } from "../components/item-row"
@@ -228,7 +228,7 @@ export function PageSection({ data, selected, today, onAdd, onPatch, onToggle, o
             )}
       </header>
 
-      <div className={styles.body} ref={bodyRef}>
+      <Scroll grow className={styles.body} ref={bodyRef}>
         {visible.length === 0
           ? (
               <Flex align="center" justify="center" className={styles.empty}>
@@ -301,7 +301,7 @@ export function PageSection({ data, selected, today, onAdd, onPatch, onToggle, o
                     )}
               </>
             )}
-      </div>
+      </Scroll>
 
       <div className={styles.addBar}>
         <Input

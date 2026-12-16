@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { ListColor, TodoCounts, TodoList } from "../lib/model"
 import { Icon } from "@iotabox/icons"
-import { cx, Text } from "@iotabox/ui"
+import { cx, Scroll, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { ColorDot } from "../components/list-color"
 import { ListDialog } from "../components/list-dialog"
@@ -22,7 +22,7 @@ export function ListsSection({ lists, counts, selected, onSelect, onAddList }: R
 
   return (
     <nav className={styles.nav}>
-      <div className={styles.body}>
+      <Scroll grow className={styles.body}>
         <div className={cx(styles.row, selected === STARRED_VIEW && styles.rowActive)}>
           <button className={styles.starView} type="button" onClick={() => onSelect(STARRED_VIEW)}>
             <span className={styles.viewIcon}>
@@ -59,7 +59,7 @@ export function ListsSection({ lists, counts, selected, onSelect, onAddList }: R
           </span>
           <Text truncate className={styles.addLabel}>新建清单</Text>
         </button>
-      </div>
+      </Scroll>
 
       {creating
         ? (

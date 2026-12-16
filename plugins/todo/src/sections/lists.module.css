@@ -8,11 +8,8 @@
 
 .body {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: calc(var(--iotabox-space-1) / 2);
-  min-height: 0;
-  overflow-y: auto;
   padding: var(--iotabox-space-2);
 }
 
