@@ -28,6 +28,7 @@ export interface BridgeStore {
 
 export interface BridgeDialog {
   pickFolder: (title?: string) => Promise<string | null>
+  pickFile: (title?: string, extensions?: string[]) => Promise<string | null>
 }
 
 export interface BridgeLog {

@@ -102,12 +102,14 @@ function SessionItem({ session, active, onSelect, onDelete, onClone, onExport, o
   )
 }
 
-export function SessionList({ sessions, activeId, creating, onSelect, onCreate, onDelete, onClone, onExport, onTakeover }: Readonly<{
+export function SessionList({ sessions, activeId, creating, importing, onSelect, onCreate, onImport, onDelete, onClone, onExport, onTakeover }: Readonly<{
   sessions: AgentSessionView[]
   activeId: string | null
   creating: boolean
+  importing: boolean
   onSelect: (id: string) => void
   onCreate: () => void
+  onImport: () => void
   onDelete: (id: string) => void
   onClone: (id: string) => void
   onExport: (id: string) => void
@@ -125,6 +127,16 @@ export function SessionList({ sessions, activeId, creating, onSelect, onCreate, 
           onClick={creating
             ? undefined
             : onCreate}
+        />
+        <ListItem
+          dense
+          icon={importing
+            ? <Spinner size="sm" />
+            : <Icon name="action.upload" />}
+          title="导入会话"
+          onClick={importing
+            ? undefined
+            : onImport}
         />
       </List>
 

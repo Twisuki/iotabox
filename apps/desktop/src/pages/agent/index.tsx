@@ -52,8 +52,10 @@ export function AgentPage(): ReactNode {
           sessions={agent.sessions}
           activeId={agent.active?.id ?? null}
           creating={agent.creating}
+          importing={agent.importing}
           onSelect={agent.select}
           onCreate={() => void agent.create()}
+          onImport={() => void agent.importFile()}
           onDelete={id => void agent.remove(id)}
           onClone={agent.clone}
           onExport={agent.exportHtml}

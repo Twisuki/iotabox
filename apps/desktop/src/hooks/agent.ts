@@ -1,3 +1,4 @@
+import { createBridge } from "@iotabox/bridge"
 import { useCallback, useEffect, useState } from "react"
 import {
   answerUiRequest,
@@ -9,6 +10,7 @@ import {
   editUserMessage,
   exportSession,
   forkSession,
+  importSession,
   initializeAgent,
   interruptSession,
   openSession,
@@ -26,6 +28,8 @@ import {
 import { notifHost, toastHost } from "@/runtime/host"
 import { useAgentStore } from "@/stores/agent"
 
+const bridge = createBridge()
+
 function messageOf(error: unknown): string {
   return error instanceof Error
     ? error.message
@@ -42,6 +46,7 @@ export function useAgent() {
     ? null
     : state.runtime[activeId] ?? null)
   const [creating, setCreating] = useState(false)
+  const [importing, setImporting] = useState(false)
 
   useEffect(() => {
     void initializeAgent()
@@ -61,6 +66,30 @@ export function useAgent() {
     }
     finally {
       setCreating(false)
+    }
+  }, [])
+
+  const importFile = useCallback(async () => {
+    let file: string | null = null
+    try {
+      file = await bridge.dialog.pickFile("选择 pi 会话文件", ["jsonl"])
+    }
+    catch (error) {
+      notifHost("warn", "打开文件选择器失败", messageOf(error))
+      return
+    }
+    if (file === null)
+      return
+
+    setImporting(true)
+    try {
+      await importSession(file)
+    }
+    catch (error) {
+      notifHost("warn", "导入会话失败", messageOf(error))
+    }
+    finally {
+      setImporting(false)
     }
   }, [])
 
@@ -164,7 +193,9 @@ export function useAgent() {
     request,
     busy,
     creating,
+    importing,
     create,
+    importFile,
     select,
     send,
     interrupt,
