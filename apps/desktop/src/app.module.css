@@ -29,10 +29,12 @@
 
 .content {
   grid-area: content;
-  overflow: auto;
+  overflow: hidden;
 }
 
 .framed {
+  display: flex;
+  flex-direction: column;
   height: 100%;
 }
 

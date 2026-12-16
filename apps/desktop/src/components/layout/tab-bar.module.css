@@ -1,12 +1,17 @@
+.sidebar {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  border-right: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  background: var(--iotabox-color-surface);
+}
+
 .bar {
   display: flex;
   flex-direction: column;
   gap: calc(var(--iotabox-space-1) / 2);
-  overflow: auto;
   width: 100%;
   padding: var(--iotabox-space-2);
-  border-right: var(--iotabox-border-width) solid var(--iotabox-color-border);
-  background: var(--iotabox-color-surface);
 }
 
 .item {

@@ -1,6 +1,6 @@
 import type { Context, PluginDefinition } from "@iotabox/types"
 import type { ReactNode } from "react"
-import { Flex, Heading } from "@iotabox/ui"
+import { Flex, Heading, Scroll } from "@iotabox/ui"
 import { HelloWidget } from "./components/hello-widget"
 import styles from "./debug.module.css"
 import { useDebugState } from "./hooks/use-debug-state"
@@ -14,15 +14,17 @@ function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const { count, peers, bump } = useDebugState(ctx)
 
   return (
-    <Flex direction="column" gap={4} className={styles.page}>
-      <Heading level={1}>调试</Heading>
+    <Scroll grow className={styles.page}>
+      <Flex direction="column" gap={4}>
+        <Heading level={1}>调试</Heading>
 
-      <InstancesSection ctx={ctx} peers={peers} />
-      <TasksSection ctx={ctx} />
-      <LauncherSection ctx={ctx} />
-      <AgentSection ctx={ctx} />
-      <ActionsSection ctx={ctx} count={count} onBump={bump} />
-    </Flex>
+        <InstancesSection ctx={ctx} peers={peers} />
+        <TasksSection ctx={ctx} />
+        <LauncherSection ctx={ctx} />
+        <AgentSection ctx={ctx} />
+        <ActionsSection ctx={ctx} count={count} onBump={bump} />
+      </Flex>
+    </Scroll>
   )
 }
 
