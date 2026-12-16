@@ -1,0 +1,189 @@
+.widget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--iotabox-space-2);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.wide {
+  flex-direction: row;
+  align-items: stretch;
+  gap: var(--iotabox-space-3);
+}
+
+.stacked {
+  flex-direction: column;
+}
+
+.calendarPanel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: calc(var(--iotabox-space-1) / 2);
+  min-width: 0;
+  min-height: 0;
+}
+
+.wide .calendarPanel {
+  order: 2;
+  flex: none;
+  align-self: stretch;
+  height: 100%;
+  max-width: 55%;
+  aspect-ratio: 7 / 6;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  min-width: 0;
+}
+
+.monthLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.weekdays {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.weekday {
+  text-align: center;
+}
+
+.grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 2px;
+  min-height: 0;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: var(--iotabox-border-width) solid transparent;
+  border-radius: var(--iotabox-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cell:hover {
+  background: var(--iotabox-color-hover);
+}
+
+.other {
+  color: var(--iotabox-color-text-dimmed);
+}
+
+.today {
+  border-color: var(--iotabox-color-primary);
+}
+
+.selected,
+.selected:hover {
+  background: var(--iotabox-color-primary);
+  color: var(--iotabox-color-primary-on);
+}
+
+.day {
+  font-size: var(--iotabox-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.dot {
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: calc(var(--iotabox-space-unit) * 1.25);
+  height: calc(var(--iotabox-space-unit) * 1.25);
+  border-radius: var(--iotabox-radius-full);
+  background: var(--iotabox-color-text-muted);
+  transform: translateX(-50%);
+}
+
+.dotMuted {
+  background: var(--iotabox-color-text-dimmed);
+}
+
+.dayPanel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--iotabox-space-1);
+  min-width: 0;
+  min-height: 0;
+}
+
+.wide .dayPanel {
+  order: 1;
+}
+
+.stacked .dayPanel {
+  flex: 0 1 auto;
+  max-height: 45%;
+}
+
+.dayScroll {
+  padding-right: var(--iotabox-space-1);
+}
+
+.dayItem {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  min-width: 0;
+  padding: calc(var(--iotabox-space-1) / 2) 0;
+}
+
+.dayItem :global(svg.tabler-icon) {
+  width: calc(var(--iotabox-space-unit) * 5);
+  height: calc(var(--iotabox-space-unit) * 5);
+}
+
+.dayItem > label > span {
+  width: calc(var(--iotabox-space-unit) * 4);
+  height: calc(var(--iotabox-space-unit) * 4);
+}
+
+.dayTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dayDone {
+  color: var(--iotabox-color-text-muted);
+  text-decoration: line-through;
+}
+
+.goButton {
+  flex: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.dayItem:hover .goButton,
+.dayItem:focus-within .goButton {
+  opacity: 1;
+  pointer-events: auto;
+}

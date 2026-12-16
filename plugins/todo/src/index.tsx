@@ -5,10 +5,11 @@ import { useState } from "react"
 import { useToday } from "./hooks/use-today"
 import { useTodos } from "./hooks/use-todos"
 import { countsOf, INBOX_ID } from "./lib/model"
-import { LIST_WIDGET_STORE } from "./lib/widget"
+import { CALENDAR_WIDGET_STORE, LIST_WIDGET_STORE } from "./lib/widget"
 import { ListsSection, STARRED_VIEW } from "./sections/lists"
 import { PageSection } from "./sections/page"
 import styles from "./todo.module.css"
+import { TodoCalendarWidget } from "./widgets/calendar"
 import { TodoListWidget } from "./widgets/list"
 
 function Todo({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
@@ -105,6 +106,40 @@ export default {
         },
       ],
       view: TodoListWidget,
+    },
+    {
+      id: "calendar",
+      name: "日历",
+      icon: "content.clock",
+      min: {
+        w: 4,
+        h: 3,
+      },
+      modes: [
+        {
+          id: "week-start",
+          title: "周起始",
+          options: [
+            { id: "mon", title: "周一" },
+            { id: "sun", title: "周日" },
+          ],
+        },
+      ],
+      actions: [
+        {
+          id: "add",
+          title: "添加待办",
+          icon: "action.plus",
+          run: ctx => ctx.store.instance.set(CALENDAR_WIDGET_STORE.add, Date.now()),
+        },
+        {
+          id: "jump",
+          title: "打开待办",
+          icon: "nav.external-link",
+          run: ctx => ctx.ui.focus(),
+        },
+      ],
+      view: TodoCalendarWidget,
     },
   ],
 } satisfies PluginDefinition
