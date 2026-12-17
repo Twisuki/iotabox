@@ -3,6 +3,7 @@ mod commands;
 mod error;
 mod hotkey;
 mod managed_process;
+mod net;
 mod state;
 mod system;
 
@@ -176,6 +177,9 @@ pub fn run() {
             commands::host::host_set_hotkey,
             commands::host::host_quit,
             commands::host::host_restart,
+            commands::net::http_request,
+            commands::net::http_cancel,
+            commands::net::http_cancel_owner,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

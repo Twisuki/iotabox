@@ -5,6 +5,7 @@ import type { FsApi } from "./fs"
 import type { HostApi } from "./host"
 import type { InstancesApi } from "./instances"
 import type { LogApi } from "./log"
+import type { NetApi } from "./net"
 import type { ProcessApi } from "./process"
 import type { RegistryApi } from "./registry"
 import type { PathsApi, SelfApi } from "./self"
@@ -21,6 +22,7 @@ export interface Context {
   readonly instances: InstancesApi
   readonly endpoints: EndpointApi
   readonly registry: RegistryApi
+  readonly net: NetApi
   readonly host: HostApi
   readonly task: TaskApi
   readonly toast: (opts: ToastOptions) => Promise<ToastHandle>

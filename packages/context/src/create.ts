@@ -7,6 +7,7 @@ import { createGuard } from "./guard"
 import { createHostApi } from "./host"
 import { createInstancesApi } from "./instances"
 import { createLogApi } from "./log"
+import { createNetApi } from "./net"
 import { createNotifications } from "./notifications"
 import { createProcessApi } from "./process"
 import { createRegistryApi } from "./registry"
@@ -28,6 +29,7 @@ export function createContext(options: ContextOptions): Context {
     instances: createInstancesApi(options, guard),
     endpoints: createEndpointsApi(options, guard),
     registry: createRegistryApi(options, guard),
+    net: createNetApi(options, guard),
     host: createHostApi(options, guard),
     ui: createUiApi(options, guard),
     task: createTaskApi(options, guard),

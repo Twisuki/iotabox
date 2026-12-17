@@ -46,3 +46,26 @@ export function execOptions(opts?: ExecOptions): Record<string, unknown> | undef
     payload.timeout = opts.timeout
   return payload
 }
+
+export function encodeBase64(data: Uint8Array): string {
+  let binary = ""
+  const step = 0x8000
+  for (let index = 0; index < data.length; index += step)
+    binary += String.fromCharCode(...data.subarray(index, index + step))
+  return btoa(binary)
+}
+
+export function decodeBase64(text: string): Uint8Array {
+  const binary = atob(text)
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index++)
+    bytes[index] = binary.charCodeAt(index)
+  return bytes
+}
+
+export function createId(prefix: string): string {
+  const random = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(16).slice(2)}`
+  return `${prefix}-${random}`
+}

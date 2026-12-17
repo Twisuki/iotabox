@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 
 use crate::error::AppError;
 use crate::managed_process::ManagedProcess;
+use crate::net::http::HttpEntry;
 
 pub enum AgentMessage {
     Line(String),
@@ -27,6 +28,7 @@ pub struct AppState {
     pub settings: Mutex<Value>,
     pub processes: Mutex<HashMap<String, ManagedProcess>>,
     pub execs: Mutex<HashMap<String, tokio::sync::mpsc::Sender<()>>>,
+    pub http: Mutex<HashMap<String, HttpEntry>>,
     pub agents: Mutex<HashMap<String, AgentEntry>>,
 }
 
@@ -151,6 +153,7 @@ impl AppState {
             settings: Mutex::new(settings),
             processes: Mutex::new(HashMap::new()),
             execs: Mutex::new(HashMap::new()),
+            http: Mutex::new(HashMap::new()),
             agents: Mutex::new(HashMap::new()),
         })
     }

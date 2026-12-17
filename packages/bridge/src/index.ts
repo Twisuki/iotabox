@@ -4,6 +4,7 @@ import { createDialog } from "./dialog"
 import { createFs } from "./fs"
 import { createHost } from "./host"
 import { createLog } from "./log"
+import { createNet } from "./net"
 import { createProcess } from "./process"
 import { createStore } from "./store"
 import { createWindow } from "./window"
@@ -15,6 +16,7 @@ export function createBridge(): Bridge {
     fs: createFs(),
     dialog: createDialog(),
     process: createProcess(),
+    net: createNet(),
     store: createStore(),
     log: createLog(),
     window: createWindow(),

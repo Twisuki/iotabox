@@ -10,6 +10,7 @@ import { createTask } from "../tasks"
 import { getEndpointRegistry } from "./endpoints"
 import { notifications } from "./notifications"
 import { rescanPlugins, setPluginEnabled } from "./plugin-admin"
+import { bridge } from "./state"
 import { storeBinding } from "./store"
 import { uiGuards } from "./tabs"
 
@@ -28,6 +29,9 @@ export function createBindings(host: Host, info: InstanceInfo, controller: Abort
       expose: (owner, name, handler) => getEndpointRegistry().expose(owner, name, handler),
       invoke: (owner, target, name, payload, opts) => getEndpointRegistry().invoke(owner, target, name, payload, opts),
       list: owner => getEndpointRegistry().list(owner),
+    },
+    net: {
+      httpFetch: (owner, url, init) => bridge.net.httpFetch(url, init, owner),
     },
     settings: { changed: applySettings },
     task: {

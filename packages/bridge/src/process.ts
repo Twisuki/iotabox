@@ -2,7 +2,7 @@ import type { ExecOptions, ExecResult, ProcessExit, SpawnHandle, SpawnOptions } 
 import type { BridgeProcess } from "./types"
 import { ContextError } from "@iotabox/types"
 import { Channel } from "@tauri-apps/api/core"
-import { call, execOptions } from "./client"
+import { call, createId, decodeBase64, encodeBase64, execOptions } from "./client"
 
 interface SpawnPayload {
   id: string
@@ -31,22 +31,6 @@ const SPAWN_OPTION_KEYS = [
   "stderrTail",
   "scope",
 ] as const
-
-function encodeBase64(data: Uint8Array): string {
-  let binary = ""
-  const step = 0x8000
-  for (let index = 0; index < data.length; index += step)
-    binary += String.fromCharCode(...data.subarray(index, index + step))
-  return btoa(binary)
-}
-
-function decodeBase64(text: string): Uint8Array {
-  const binary = atob(text)
-  const bytes = new Uint8Array(binary.length)
-  for (let index = 0; index < binary.length; index++)
-    bytes[index] = binary.charCodeAt(index)
-  return bytes
-}
 
 function spawnOptionsPayload(opts?: SpawnOptions): Record<string, unknown> | undefined {
   if (opts === undefined)
@@ -103,15 +87,8 @@ function createStdin(id: string): WritableStream<Uint8Array> {
   })
 }
 
-function execId(): string {
-  const random = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(16).slice(2)}`
-  return `exec-${random}`
-}
-
 async function exec(command: string, args?: string[], opts?: ExecOptions): Promise<ExecResult> {
-  const id = execId()
+  const id = createId("exec")
   const onAbort = (): void => {
     void call("process_exec_cancel", { id }).catch(() => undefined)
   }

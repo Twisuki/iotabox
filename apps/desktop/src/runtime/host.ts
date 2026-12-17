@@ -19,6 +19,7 @@ import { bootPaths, bootPlugins, bootWorkspace } from "./host/boot"
 import { installEndpointRegistry } from "./host/endpoints"
 import { watchGlobalErrors } from "./host/errors"
 import { quitHost, restartHost } from "./host/exit"
+import { trackNet } from "./host/net"
 import { notifications, pushNotification } from "./host/notifications"
 import { createPageContext } from "./host/page-context"
 import { currentManager, inspectPlugin, rescanPlugins, setPluginEnabled as setPluginEnabledOn } from "./host/plugin-admin"
@@ -78,6 +79,7 @@ const host = new Host({
 
 installEndpointRegistry(host)
 trackProcesses(host)
+trackNet(host)
 
 for (const plugin of builtinPlugins) {
   host.register({ manifest: plugin.manifest, source: "builtin", enabled: true })

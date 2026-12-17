@@ -64,7 +64,8 @@ const API_CAPABILITIES = `Common APIs and the capability each needs (calling one
   widget interval below 30s                    ui:fast-refresh
   ctx.store.plugin                             store:plugin
   ctx.store.instance                           store:instance
-  ctx.fs.*                                     fs:data / fs:temp / fs:cwd / fs:abs respectively`
+  ctx.fs.*                                     fs:data / fs:temp / fs:cwd / fs:abs respectively
+  ctx.net.http.fetch                           net:http`
 
 const TYPES = `Types and sources:
   @iotabox/types only exists at compile time and is erased by the build; there is no .d.ts of it in the workspace.
