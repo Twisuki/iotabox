@@ -35,6 +35,42 @@ export interface HttpApi {
   fetch: (url: string, init?: HttpRequestInit) => Promise<HttpResponse>
 }
 
+export type WsMessage
+  = | { type: "text", data: string }
+    | { type: "binary", data: Uint8Array }
+
+export interface WsCloseInfo {
+  code: number | null
+  reason: string
+  by: "local" | "remote" | "error" | "instance-stopped" | "host-quit"
+  error?: { code: string, message: string }
+}
+
+export interface WsConnectOptions {
+  headers?: Record<string, string>
+  subprotocols?: string[]
+  timeoutMs?: number
+  maxMessageBytes?: number
+  rejectUnauthorized?: boolean
+  pingIntervalMs?: number
+  onMessage?: (message: WsMessage) => void
+  onClose?: (info: WsCloseInfo) => void
+}
+
+export interface WsConnection {
+  readonly id: string
+  readonly url: string
+  readonly protocol: string | null
+  send: (message: string | Uint8Array) => Promise<void>
+  close: (code?: number, reason?: string) => Promise<void>
+  closed: Promise<WsCloseInfo>
+}
+
+export interface WsApi {
+  connect: (url: string, opts?: WsConnectOptions) => Promise<WsConnection>
+}
+
 export interface NetApi {
   http: HttpApi
+  ws: WsApi
 }

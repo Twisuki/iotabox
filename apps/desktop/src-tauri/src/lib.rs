@@ -180,6 +180,10 @@ pub fn run() {
             commands::net::http_request,
             commands::net::http_cancel,
             commands::net::http_cancel_owner,
+            commands::net::ws_connect,
+            commands::net::ws_send,
+            commands::net::ws_close,
+            commands::net::ws_close_owner,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

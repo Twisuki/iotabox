@@ -1,4 +1,4 @@
-import type { ExecOptions, ExecResult, FileEntry, HostSettings, HostSettingsPatch, HttpRequestInit, HttpResponse, LogLevel, SpawnHandle, SpawnOptions } from "@iotabox/types"
+import type { ExecOptions, ExecResult, FileEntry, HostSettings, HostSettingsPatch, HttpRequestInit, HttpResponse, LogLevel, SpawnHandle, SpawnOptions, WsConnection, WsConnectOptions } from "@iotabox/types"
 
 export interface BridgeFs {
   readText: (path: string) => Promise<string>
@@ -23,6 +23,7 @@ export interface BridgeProcess {
 
 export interface BridgeNet {
   httpFetch: (url: string, init: HttpRequestInit | undefined, owner: string) => Promise<HttpResponse>
+  wsConnect: (url: string, opts: WsConnectOptions | undefined, owner: string) => Promise<WsConnection>
   cancelOwner: (owner: string) => Promise<void>
 }
 

@@ -1,6 +1,6 @@
 import type { Bridge } from "@iotabox/bridge"
 import type { Host } from "@iotabox/core"
-import type { AgentAccess, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions, AlertOptions, DeclaredCapability, EndpointHandler, EndpointInfo, HostSettings, HttpRequestInit, HttpResponse, InstanceSurface, InvokeOptions, NotifyHandle, NotifyOptions, StoreNamespace, TaskHandle, TaskOptions, ToastHandle, ToastOptions } from "@iotabox/types"
+import type { AgentAccess, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions, AlertOptions, DeclaredCapability, EndpointHandler, EndpointInfo, HostSettings, HttpRequestInit, HttpResponse, InstanceSurface, InvokeOptions, NotifyHandle, NotifyOptions, StoreNamespace, TaskHandle, TaskOptions, ToastHandle, ToastOptions, WsConnection, WsConnectOptions } from "@iotabox/types"
 
 export interface UiBinding {
   setTitle: (title: string) => void
@@ -71,6 +71,7 @@ export interface EndpointBinding {
 
 export interface NetBinding {
   httpFetch: (owner: string, url: string, init?: HttpRequestInit) => Promise<HttpResponse>
+  wsConnect: (owner: string, url: string, opts?: WsConnectOptions) => Promise<WsConnection>
 }
 
 export interface ContextBindings {

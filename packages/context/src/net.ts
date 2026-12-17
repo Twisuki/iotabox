@@ -9,5 +9,9 @@ export function createNetApi(options: ContextOptions, guard: Guard): NetApi {
       fetch: (url, init) => guard.require("net:http", "net.http.fetch")
         .then(() => bindings.net.httpFetch(instanceId, url, init)),
     },
+    ws: {
+      connect: (url, opts) => guard.require("net:ws", "net.ws.connect")
+        .then(() => bindings.net.wsConnect(instanceId, url, opts)),
+    },
   }
 }

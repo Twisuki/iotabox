@@ -8,7 +8,7 @@ use reqwest::{Client, Method};
 use serde::{Deserialize, Serialize};
 use tauri::async_runtime::JoinHandle;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tokio::sync::oneshot;
 
 use crate::error::AppError;
@@ -53,15 +53,15 @@ pub struct HttpEntry {
     pub channel: Channel<HttpFrame>,
 }
 
-struct Prepared {
-    method: Method,
-    url: String,
-    headers: HeaderMap,
-    body: Option<Vec<u8>>,
-    timeout: Option<Duration>,
-    max_bytes: u64,
-    redirect: String,
-    reject_unauthorized: bool,
+pub(crate) struct Prepared {
+    pub method: Method,
+    pub url: String,
+    pub headers: HeaderMap,
+    pub body: Option<Vec<u8>>,
+    pub timeout: Option<Duration>,
+    pub max_bytes: u64,
+    pub redirect: String,
+    pub reject_unauthorized: bool,
 }
 
 fn prepare(url: &str, init: HttpRequestInit) -> Result<Prepared, AppError> {
@@ -136,7 +136,7 @@ fn prepare(url: &str, init: HttpRequestInit) -> Result<Prepared, AppError> {
     })
 }
 
-fn build_client(prepared: &Prepared) -> Result<Client, AppError> {
+pub(crate) fn build_client(prepared: &Prepared) -> Result<Client, AppError> {
     let policy = match prepared.redirect.as_str() {
         "manual" => Policy::none(),
         "error" => Policy::custom(|attempt| attempt.error("redirect not allowed")),
@@ -149,7 +149,7 @@ fn build_client(prepared: &Prepared) -> Result<Client, AppError> {
         .map_err(|error| AppError::Unavailable(error.to_string()))
 }
 
-fn collect_headers(headers: &HeaderMap) -> HashMap<String, String> {
+pub(crate) fn collect_headers(headers: &HeaderMap) -> HashMap<String, String> {
     let mut result: HashMap<String, String> = HashMap::new();
     for (name, value) in headers {
         let text = value.to_str().unwrap_or("").to_string();
@@ -162,123 +162,6 @@ fn collect_headers(headers: &HeaderMap) -> HashMap<String, String> {
             .or_insert(text);
     }
     result
-}
-
-fn map_error(error: reqwest::Error) -> AppError {
-    if error.is_timeout() {
-        AppError::Timeout
-    } else {
-        AppError::Unavailable(error.to_string())
-    }
-}
-
-fn error_code(error: &reqwest::Error) -> &'static str {
-    if error.is_timeout() {
-        "ETIMEDOUT"
-    } else {
-        "EUNAVAILABLE"
-    }
-}
-
-async fn execute(
-    prepared: Prepared,
-    on_event: Channel<HttpFrame>,
-    headers_tx: oneshot::Sender<Result<HttpResponseMeta, AppError>>,
-) {
-    let client = match build_client(&prepared) {
-        Ok(client) => client,
-        Err(error) => {
-            let _ = headers_tx.send(Err(error));
-            return;
-        }
-    };
-
-    let mut builder = client
-        .request(prepared.method.clone(), &prepared.url)
-        .headers(prepared.headers.clone());
-    if let Some(body) = &prepared.body {
-        builder = builder.body(body.clone());
-    }
-
-    let response = match prepared.timeout {
-        Some(duration) => match tokio::time::timeout(duration, builder.send()).await {
-            Ok(result) => result,
-            Err(_) => {
-                let _ = headers_tx.send(Err(AppError::Timeout));
-                return;
-            }
-        },
-        None => builder.send().await,
-    };
-
-    let mut response = match response {
-        Ok(response) => response,
-        Err(error) => {
-            let _ = headers_tx.send(Err(map_error(error)));
-            return;
-        }
-    };
-
-    let meta = HttpResponseMeta {
-        status: response.status().as_u16(),
-        status_text: response
-            .status()
-            .canonical_reason()
-            .unwrap_or("")
-            .to_string(),
-        headers: collect_headers(response.headers()),
-        url: response.url().to_string(),
-    };
-    if headers_tx.send(Ok(meta)).is_err() {
-        return;
-    }
-
-    let mut total: u64 = 0;
-    loop {
-        match response.chunk().await {
-            Ok(Some(bytes)) => {
-                total += bytes.len() as u64;
-                if total > prepared.max_bytes {
-                    let _ = on_event.send(HttpFrame::Error {
-                        code: "EUNAVAILABLE".to_string(),
-                        message: "response body exceeds maxBytes".to_string(),
-                    });
-                    return;
-                }
-                let payload = HttpFrame::Chunk {
-                    data: base64::engine::general_purpose::STANDARD.encode(&bytes),
-                };
-                if on_event.send(payload).is_err() {
-                    return;
-                }
-            }
-            Ok(None) => {
-                let _ = on_event.send(HttpFrame::End);
-                return;
-            }
-            Err(error) => {
-                let _ = on_event.send(HttpFrame::Error {
-                    code: error_code(&error).to_string(),
-                    message: error.to_string(),
-                });
-                return;
-            }
-        }
-    }
-}
-
-async fn run(
-    app: AppHandle,
-    id: String,
-    prepared: Prepared,
-    on_event: Channel<HttpFrame>,
-    headers_tx: oneshot::Sender<Result<HttpResponseMeta, AppError>>,
-    gate: oneshot::Receiver<()>,
-) {
-    let _ = gate.await;
-    execute(prepared, on_event, headers_tx).await;
-    let state = app.state::<AppState>();
-    state.http.lock().unwrap().remove(&id);
 }
 
 pub async fn request(
@@ -303,7 +186,7 @@ pub async fn request(
 
     let (headers_tx, headers_rx) = oneshot::channel();
     let (gate_tx, gate_rx) = oneshot::channel();
-    let task = tauri::async_runtime::spawn(run(
+    let task = tauri::async_runtime::spawn(crate::net::http_task::run(
         app.clone(),
         id.clone(),
         prepared,

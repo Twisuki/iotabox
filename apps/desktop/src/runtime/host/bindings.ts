@@ -32,6 +32,7 @@ export function createBindings(host: Host, info: InstanceInfo, controller: Abort
     },
     net: {
       httpFetch: (owner, url, init) => bridge.net.httpFetch(url, init, owner),
+      wsConnect: (owner, url, opts) => bridge.net.wsConnect(url, opts, owner),
     },
     settings: { changed: applySettings },
     task: {

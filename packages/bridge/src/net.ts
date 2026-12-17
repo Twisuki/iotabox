@@ -1,4 +1,5 @@
-import type { ContextErrorCode, HttpRequestInit, HttpResponse } from "@iotabox/types"
+// 超过 300 行: net 命名空间同时承载 HTTP 与 WebSocket, 拆分将超过 bridge 目录文件上限.
+import type { ContextErrorCode, HttpRequestInit, HttpResponse, WsCloseInfo, WsConnection, WsConnectOptions } from "@iotabox/types"
 import type { BridgeNet } from "./types"
 import { ContextError } from "@iotabox/types"
 import { Channel } from "@tauri-apps/api/core"
@@ -15,6 +16,24 @@ type HttpFrame
   = | { type: "chunk", data: string }
     | { type: "end" }
     | { type: "error", code: ContextErrorCode, message: string }
+
+interface WsConnectResultPayload {
+  id: string
+  protocol: string | null
+}
+
+type WsFrame
+  = | { type: "message", kind: "text" | "binary", data: string }
+    | { type: "close", info: WsCloseInfo }
+
+const WS_OPTION_KEYS = [
+  "headers",
+  "subprotocols",
+  "timeoutMs",
+  "maxMessageBytes",
+  "rejectUnauthorized",
+  "pingIntervalMs",
+] as const
 
 interface HttpBody {
   channel: Channel<HttpFrame>
@@ -213,9 +232,87 @@ async function httpFetch(url: string, init: HttpRequestInit | undefined, owner: 
   }
 }
 
+function wsOptionsPayload(opts?: WsConnectOptions): Record<string, unknown> | undefined {
+  if (opts === undefined)
+    return undefined
+
+  const payload: Record<string, unknown> = {}
+  for (const key of WS_OPTION_KEYS) {
+    if (opts[key] !== undefined)
+      payload[key] = opts[key]
+  }
+  return payload
+}
+
+async function wsConnect(url: string, opts: WsConnectOptions | undefined, owner: string): Promise<WsConnection> {
+  const id = createId("ws")
+  let closedInfo: WsCloseInfo | undefined
+  let resolveClosed: (info: WsCloseInfo) => void = () => undefined
+  const closed = new Promise<WsCloseInfo>((resolve) => {
+    resolveClosed = resolve
+  })
+  const onMessage = opts?.onMessage
+  const onClose = opts?.onClose
+
+  const channel = new Channel<WsFrame>((frame) => {
+    if (frame.type === "message") {
+      if (onMessage === undefined)
+        return
+      if (frame.kind === "text") {
+        onMessage({ type: "text", data: frame.data })
+      }
+      else {
+        onMessage({
+          type: "binary",
+          data: decodeBase64(frame.data),
+        })
+      }
+      return
+    }
+    if (closedInfo !== undefined)
+      return
+    closedInfo = frame.info
+    resolveClosed(frame.info)
+    onClose?.(frame.info)
+  })
+
+  const result = await call<WsConnectResultPayload>("ws_connect", {
+    id,
+    owner,
+    url,
+    opts: wsOptionsPayload(opts),
+    onEvent: channel,
+  })
+
+  return {
+    id: result.id,
+    url,
+    protocol: result.protocol,
+    send: async (message) => {
+      if (typeof message === "string") {
+        await call("ws_send", { id, kind: "text", data: message })
+        return
+      }
+      await call("ws_send", {
+        id,
+        kind: "binary",
+        data: encodeBase64(message),
+      })
+    },
+    close: (code, reason) => call("ws_close", { id, code, reason }),
+    closed,
+  }
+}
+
 export function createNet(): BridgeNet {
   return {
     httpFetch,
-    cancelOwner: owner => call("http_cancel_owner", { owner }),
+    wsConnect,
+    cancelOwner: async (owner) => {
+      await Promise.all([
+        call("http_cancel_owner", { owner }).catch(() => undefined),
+        call("ws_close_owner", { owner }).catch(() => undefined),
+      ])
+    },
   }
 }
