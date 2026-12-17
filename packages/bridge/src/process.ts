@@ -145,17 +145,17 @@ async function spawn(
   }
   const exitChannel = new Channel<ExitPayload>(finish)
 
-  const request: Record<string, unknown> = {
-    command,
-    args,
-    owner,
-    opts: spawnOptionsPayload(opts),
+  const { id, pid } = await call<SpawnPayload>("process_spawn", {
+    input: {
+      command,
+      args,
+      owner,
+      opts: spawnOptionsPayload(opts),
+    },
     onStdout: stdout?.channel ?? new Channel<ChunkPayload>(),
     onStderr: stderr?.channel ?? new Channel<ChunkPayload>(),
     onExit: exitChannel,
-  }
-
-  const { id, pid } = await call<SpawnPayload>("process_spawn", request)
+  })
 
   const handle: SpawnHandle = {
     id,

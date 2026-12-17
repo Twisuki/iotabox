@@ -164,13 +164,19 @@ pub fn process_exec_cancel(state: State<'_, AppState>, id: String) -> Result<(),
     Ok(())
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpawnInput {
+    pub owner: String,
+    pub command: String,
+    pub args: Option<Vec<String>>,
+    pub opts: Option<SpawnOptionsInput>,
+}
+
 #[tauri::command]
 pub fn process_spawn(
     app: AppHandle,
-    owner: String,
-    command: String,
-    args: Option<Vec<String>>,
-    opts: Option<SpawnOptionsInput>,
+    input: SpawnInput,
     on_stdout: Channel<ChunkPayload>,
     on_stderr: Channel<ChunkPayload>,
     on_exit: Channel<ExitPayload>,
@@ -178,10 +184,10 @@ pub fn process_spawn(
     let result = managed_process::spawn(
         &app,
         SpawnSpec {
-            owner,
-            command,
-            args: args.unwrap_or_default(),
-            opts: opts.unwrap_or_default(),
+            owner: input.owner,
+            command: input.command,
+            args: input.args.unwrap_or_default(),
+            opts: input.opts.unwrap_or_default(),
             on_stdout,
             on_stderr,
             on_exit,
