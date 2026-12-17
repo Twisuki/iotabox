@@ -1,16 +1,16 @@
 import type { ExecOptions, ExecResult, FileEntry, HostSettings, HostSettingsPatch, HttpRequestInit, HttpResponse, LogLevel, SpawnHandle, SpawnOptions, WsConnection, WsConnectOptions } from "@iotabox/types"
 
 export interface BridgeFs {
-  readText: (path: string) => Promise<string>
-  writeText: (path: string, data: string) => Promise<void>
-  readBytes: (path: string) => Promise<Uint8Array>
-  writeBytes: (path: string, data: Uint8Array) => Promise<void>
-  list: (path: string) => Promise<FileEntry[]>
-  stat: (path: string) => Promise<FileEntry>
-  mkdir: (path: string, opts?: { recursive?: boolean }) => Promise<void>
-  remove: (path: string, opts?: { recursive?: boolean }) => Promise<void>
-  rename: (path: string, next: string) => Promise<void>
-  copy: (path: string, next: string) => Promise<void>
+  readText: (path: string, root?: string) => Promise<string>
+  writeText: (path: string, data: string, root?: string) => Promise<void>
+  readBytes: (path: string, root?: string) => Promise<Uint8Array>
+  writeBytes: (path: string, data: Uint8Array, root?: string) => Promise<void>
+  list: (path: string, root?: string) => Promise<FileEntry[]>
+  stat: (path: string, root?: string) => Promise<FileEntry>
+  mkdir: (path: string, opts?: { recursive?: boolean }, root?: string) => Promise<void>
+  remove: (path: string, opts?: { recursive?: boolean }, root?: string) => Promise<void>
+  rename: (path: string, next: string, root?: string) => Promise<void>
+  copy: (path: string, next: string, root?: string) => Promise<void>
 }
 
 export interface BridgeProcess {

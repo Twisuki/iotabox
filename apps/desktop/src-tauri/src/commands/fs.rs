@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use serde::Serialize;
@@ -17,6 +17,51 @@ pub struct FileEntry {
 #[serde(rename_all = "camelCase")]
 pub struct MkdirOptions {
     pub recursive: Option<bool>,
+}
+
+fn normalize(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::Prefix(prefix) => out.push(prefix.as_os_str()),
+            Component::RootDir => out.push(Component::RootDir.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::Normal(part) => out.push(part),
+        }
+    }
+    out
+}
+
+fn resolve(path: &str, root: Option<&str>) -> Result<PathBuf, AppError> {
+    let Some(root) = root.filter(|value| !value.is_empty()) else {
+        return Ok(PathBuf::from(path));
+    };
+
+    let root_norm = normalize(Path::new(root));
+    let target = normalize(Path::new(path));
+    if !target.starts_with(&root_norm) {
+        return Err(AppError::Denied(format!("path escapes root: {path}")));
+    }
+
+    let canonical_root = std::fs::canonicalize(&root_norm).unwrap_or_else(|_| root_norm.clone());
+    let mut probe: &Path = &target;
+    loop {
+        if let Ok(canonical) = std::fs::canonicalize(probe) {
+            if !canonical.starts_with(&canonical_root) {
+                return Err(AppError::Denied(format!("path escapes root: {path}")));
+            }
+            break;
+        }
+        match probe.parent() {
+            Some(parent) => probe = parent,
+            None => break,
+        }
+    }
+
+    Ok(target)
 }
 
 fn entry_of(path: &Path) -> Result<FileEntry, AppError> {
@@ -40,27 +85,40 @@ fn entry_of(path: &Path) -> Result<FileEntry, AppError> {
 }
 
 #[tauri::command]
-pub async fn fs_read_text(path: String) -> Result<String, AppError> {
+pub async fn fs_read_text(path: String, root: Option<String>) -> Result<String, AppError> {
+    let path = resolve(&path, root.as_deref())?;
     std::fs::read_to_string(&path).map_err(AppError::from_io)
 }
 
 #[tauri::command]
-pub async fn fs_write_text(path: String, data: String) -> Result<(), AppError> {
+pub async fn fs_write_text(
+    path: String,
+    data: String,
+    root: Option<String>,
+) -> Result<(), AppError> {
+    let path = resolve(&path, root.as_deref())?;
     std::fs::write(&path, data).map_err(AppError::from_io)
 }
 
 #[tauri::command]
-pub async fn fs_read_bytes(path: String) -> Result<Vec<u8>, AppError> {
+pub async fn fs_read_bytes(path: String, root: Option<String>) -> Result<Vec<u8>, AppError> {
+    let path = resolve(&path, root.as_deref())?;
     std::fs::read(&path).map_err(AppError::from_io)
 }
 
 #[tauri::command]
-pub async fn fs_write_bytes(path: String, data: Vec<u8>) -> Result<(), AppError> {
+pub async fn fs_write_bytes(
+    path: String,
+    data: Vec<u8>,
+    root: Option<String>,
+) -> Result<(), AppError> {
+    let path = resolve(&path, root.as_deref())?;
     std::fs::write(&path, data).map_err(AppError::from_io)
 }
 
 #[tauri::command]
-pub async fn fs_list(path: String) -> Result<Vec<FileEntry>, AppError> {
+pub async fn fs_list(path: String, root: Option<String>) -> Result<Vec<FileEntry>, AppError> {
+    let path = resolve(&path, root.as_deref())?;
     let mut items = Vec::new();
     let entries = std::fs::read_dir(&path).map_err(AppError::from_io)?;
 
@@ -73,12 +131,18 @@ pub async fn fs_list(path: String) -> Result<Vec<FileEntry>, AppError> {
 }
 
 #[tauri::command]
-pub async fn fs_stat(path: String) -> Result<FileEntry, AppError> {
-    entry_of(Path::new(&path))
+pub async fn fs_stat(path: String, root: Option<String>) -> Result<FileEntry, AppError> {
+    let path = resolve(&path, root.as_deref())?;
+    entry_of(&path)
 }
 
 #[tauri::command]
-pub async fn fs_mkdir(path: String, opts: Option<MkdirOptions>) -> Result<(), AppError> {
+pub async fn fs_mkdir(
+    path: String,
+    opts: Option<MkdirOptions>,
+    root: Option<String>,
+) -> Result<(), AppError> {
+    let path = resolve(&path, root.as_deref())?;
     let recursive = opts.and_then(|item| item.recursive).unwrap_or(true);
     let result = if recursive {
         std::fs::create_dir_all(&path)
@@ -89,7 +153,12 @@ pub async fn fs_mkdir(path: String, opts: Option<MkdirOptions>) -> Result<(), Ap
 }
 
 #[tauri::command]
-pub async fn fs_remove(path: String, opts: Option<MkdirOptions>) -> Result<(), AppError> {
+pub async fn fs_remove(
+    path: String,
+    opts: Option<MkdirOptions>,
+    root: Option<String>,
+) -> Result<(), AppError> {
+    let path = resolve(&path, root.as_deref())?;
     let recursive = opts.and_then(|item| item.recursive).unwrap_or(false);
     let result = if recursive {
         std::fs::remove_dir_all(&path)
@@ -100,12 +169,16 @@ pub async fn fs_remove(path: String, opts: Option<MkdirOptions>) -> Result<(), A
 }
 
 #[tauri::command]
-pub async fn fs_rename(path: String, next: String) -> Result<(), AppError> {
+pub async fn fs_rename(path: String, next: String, root: Option<String>) -> Result<(), AppError> {
+    let path = resolve(&path, root.as_deref())?;
+    let next = resolve(&next, root.as_deref())?;
     std::fs::rename(&path, &next).map_err(AppError::from_io)
 }
 
 #[tauri::command]
-pub async fn fs_copy(path: String, next: String) -> Result<(), AppError> {
+pub async fn fs_copy(path: String, next: String, root: Option<String>) -> Result<(), AppError> {
+    let path = resolve(&path, root.as_deref())?;
+    let next = resolve(&next, root.as_deref())?;
     std::fs::copy(&path, &next)
         .map(|_| ())
         .map_err(AppError::from_io)
