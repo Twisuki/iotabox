@@ -6,6 +6,7 @@ import styles from "./debug.module.css"
 import { useDebugState } from "./hooks/use-debug-state"
 import { ActionsSection } from "./sections/actions"
 import { AgentSection } from "./sections/agent"
+import { EndpointsSection } from "./sections/endpoints"
 import { InstancesSection } from "./sections/instances"
 import { LauncherSection } from "./sections/launcher"
 import { TasksSection } from "./sections/tasks"
@@ -19,6 +20,7 @@ function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
         <Heading level={1}>调试</Heading>
 
         <InstancesSection ctx={ctx} peers={peers} />
+        <EndpointsSection ctx={ctx} />
         <TasksSection ctx={ctx} />
         <LauncherSection ctx={ctx} />
         <AgentSection ctx={ctx} />
@@ -29,6 +31,14 @@ function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
 }
 
 export default {
+  hooks: {
+    onInit: (ctx: Context) => {
+      ctx.endpoints.expose("echo", (payload, call) => ({
+        echo: payload,
+        caller: call.caller.instanceId,
+      }))
+    },
+  },
   ui: Debug,
   widget: [
     {

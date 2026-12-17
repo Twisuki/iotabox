@@ -9,14 +9,16 @@
   "capabilities": [
     "agent:run",
     "alert",
+    "endpoints:expose",
+    "endpoints:invoke",
     "instances:start",
     "notify",
     "registry:self",
     "store:instance",
     "store:plugin",
-    "ui:control",
     "task:control",
-    "toast"
+    "toast",
+    "ui:control"
   ],
   "icon": "plugin.bug"
 }
