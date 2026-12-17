@@ -9,6 +9,7 @@ import { AgentSection } from "./sections/agent"
 import { EndpointsSection } from "./sections/endpoints"
 import { InstancesSection } from "./sections/instances"
 import { LauncherSection } from "./sections/launcher"
+import { ProcessSection } from "./sections/process"
 import { TasksSection } from "./sections/tasks"
 
 function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
@@ -23,6 +24,7 @@ function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
         <EndpointsSection ctx={ctx} />
         <TasksSection ctx={ctx} />
         <LauncherSection ctx={ctx} />
+        <ProcessSection ctx={ctx} />
         <AgentSection ctx={ctx} />
         <ActionsSection ctx={ctx} count={count} onBump={bump} />
       </Flex>

@@ -13,6 +13,8 @@
     "endpoints:invoke",
     "instances:start",
     "notify",
+    "process:exec",
+    "process:spawn",
     "registry:self",
     "store:instance",
     "store:plugin",
