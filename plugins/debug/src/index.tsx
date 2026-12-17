@@ -12,6 +12,7 @@ import { InstancesSection } from "./sections/instances"
 import { LauncherSection } from "./sections/launcher"
 import { ProcessSection } from "./sections/process"
 import { TasksSection } from "./sections/tasks"
+import { WsSection } from "./sections/ws"
 
 function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
   const { count, peers, bump } = useDebugState(ctx)
@@ -27,6 +28,7 @@ function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
         <LauncherSection ctx={ctx} />
         <ProcessSection ctx={ctx} />
         <HttpSection ctx={ctx} />
+        <WsSection ctx={ctx} />
         <AgentSection ctx={ctx} />
         <ActionsSection ctx={ctx} count={count} onBump={bump} />
       </Flex>

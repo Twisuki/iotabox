@@ -13,6 +13,7 @@
     "endpoints:invoke",
     "instances:start",
     "net:http",
+    "net:ws",
     "notify",
     "process:exec",
     "process:spawn",
