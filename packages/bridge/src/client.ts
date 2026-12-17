@@ -9,12 +9,6 @@ interface ErrorShape {
   detail?: unknown
 }
 
-interface SpawnPayload {
-  pid: number
-}
-
-const EXIT_POLL_MS = 300
-
 function toContextError(error: unknown): ContextError {
   if (error instanceof ContextError)
     return error
@@ -52,14 +46,3 @@ export function execOptions(opts?: ExecOptions): Record<string, unknown> | undef
     payload.timeout = opts.timeout
   return payload
 }
-
-export async function waitForExit(pid: number): Promise<number> {
-  for (;;) {
-    const code = await call<number | null>("process_exit_code", { pid })
-    if (code !== null)
-      return code
-    await new Promise<void>(resolve => setTimeout(resolve, EXIT_POLL_MS))
-  }
-}
-
-export type { SpawnPayload }

@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde_json::{json, Value};
-use tokio::process::Child;
 
 use crate::error::AppError;
+use crate::managed_process::ManagedProcess;
 
 pub enum AgentMessage {
     Line(String),
@@ -25,7 +25,8 @@ pub struct AppState {
     pub temp: PathBuf,
     pub agent: PathBuf,
     pub settings: Mutex<Value>,
-    pub spawned: Mutex<HashMap<u32, Child>>,
+    pub processes: Mutex<HashMap<String, ManagedProcess>>,
+    pub execs: Mutex<HashMap<String, tokio::sync::mpsc::Sender<()>>>,
     pub agents: Mutex<HashMap<String, AgentEntry>>,
 }
 
@@ -148,7 +149,8 @@ impl AppState {
             temp,
             agent,
             settings: Mutex::new(settings),
-            spawned: Mutex::new(HashMap::new()),
+            processes: Mutex::new(HashMap::new()),
+            execs: Mutex::new(HashMap::new()),
             agents: Mutex::new(HashMap::new()),
         })
     }

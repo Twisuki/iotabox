@@ -1,6 +1,6 @@
 use serde::Serialize;
 use serde_json::Value;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::error::AppError;
 use crate::state::AppState;
@@ -103,11 +103,15 @@ pub fn host_open_path(path: String) -> Result<(), AppError> {
 }
 
 #[tauri::command]
-pub fn host_quit(app: AppHandle) {
+pub async fn host_quit(app: AppHandle) {
+    let state = app.state::<AppState>();
+    crate::managed_process::control::stop_all(&state, "host-quit").await;
     app.exit(0);
 }
 
 #[tauri::command]
-pub fn host_restart(app: AppHandle) {
+pub async fn host_restart(app: AppHandle) {
+    let state = app.state::<AppState>();
+    crate::managed_process::control::stop_all(&state, "host-quit").await;
     app.restart();
 }

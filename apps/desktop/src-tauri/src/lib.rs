@@ -2,6 +2,7 @@ mod bridge;
 mod commands;
 mod error;
 mod hotkey;
+mod managed_process;
 mod state;
 mod system;
 
@@ -92,7 +93,14 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => hotkey::show_main_window(app),
-                    "quit" => app.exit(0),
+                    "quit" => {
+                        let handle = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let state = handle.state::<AppState>();
+                            crate::managed_process::control::stop_all(&state, "host-quit").await;
+                            handle.exit(0);
+                        });
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
@@ -144,9 +152,13 @@ pub fn run() {
             commands::store::store_remove,
             commands::plugin::plugin_build,
             commands::process::process_exec,
+            commands::process::process_exec_cancel,
             commands::process::process_spawn,
-            commands::process::process_exit_code,
+            commands::process::process_write,
+            commands::process::process_close_stdin,
             commands::process::process_kill,
+            commands::process::process_alive,
+            commands::process::process_stop_owner,
             commands::process::process_which,
             commands::process::process_open,
             commands::log::log_write,
@@ -165,6 +177,12 @@ pub fn run() {
             commands::host::host_quit,
             commands::host::host_restart,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                let state = app.state::<AppState>();
+                crate::managed_process::control::force_kill_all(&state);
+            }
+        });
 }

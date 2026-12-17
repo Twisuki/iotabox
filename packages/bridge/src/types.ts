@@ -1,4 +1,4 @@
-import type { ExecOptions, ExecResult, FileEntry, HostSettings, HostSettingsPatch, LogLevel, SpawnHandle } from "@iotabox/types"
+import type { ExecOptions, ExecResult, FileEntry, HostSettings, HostSettingsPatch, LogLevel, SpawnHandle, SpawnOptions } from "@iotabox/types"
 
 export interface BridgeFs {
   readText: (path: string) => Promise<string>
@@ -15,9 +15,10 @@ export interface BridgeFs {
 
 export interface BridgeProcess {
   exec: (command: string, args?: string[], opts?: ExecOptions) => Promise<ExecResult>
-  spawn: (command: string, args?: string[], opts?: ExecOptions) => Promise<SpawnHandle>
+  spawn: (command: string, args: string[] | undefined, opts: SpawnOptions | undefined, owner: string) => Promise<SpawnHandle>
   which: (command: string) => Promise<string | null>
   open: (target: string) => Promise<void>
+  stopOwner: (owner: string) => Promise<void>
 }
 
 export interface BridgeStore {

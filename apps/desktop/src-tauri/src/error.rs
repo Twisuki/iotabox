@@ -11,6 +11,8 @@ pub enum AppError {
     Invalid(String),
     #[error("unavailable: {0}")]
     Unavailable(String),
+    #[error("aborted")]
+    Aborted,
     #[error("timed out")]
     Timeout,
 }
@@ -22,6 +24,7 @@ impl AppError {
             AppError::Denied(_) => "EPERM",
             AppError::Invalid(_) => "EINVAL",
             AppError::Unavailable(_) => "EUNAVAILABLE",
+            AppError::Aborted => "EABORTED",
             AppError::Timeout => "ETIMEDOUT",
         }
     }

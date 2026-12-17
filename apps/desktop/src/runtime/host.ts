@@ -22,6 +22,7 @@ import { quitHost, restartHost } from "./host/exit"
 import { notifications, pushNotification } from "./host/notifications"
 import { createPageContext } from "./host/page-context"
 import { currentManager, inspectPlugin, rescanPlugins, setPluginEnabled as setPluginEnabledOn } from "./host/plugin-admin"
+import { trackProcesses } from "./host/process"
 import { bridge, hostPaths } from "./host/state"
 import { storeBinding } from "./host/store"
 import { createTabs, uiGuards } from "./host/tabs"
@@ -76,6 +77,7 @@ const host = new Host({
 })
 
 installEndpointRegistry(host)
+trackProcesses(host)
 
 for (const plugin of builtinPlugins) {
   host.register({ manifest: plugin.manifest, source: "builtin", enabled: true })
