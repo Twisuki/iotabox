@@ -26,7 +26,7 @@ export function createContext(options: ContextOptions): Context {
     fs: createFsApi(options, guard),
     process: createProcessApi(options, guard),
     instances: createInstancesApi(options, guard),
-    endpoints: createEndpointsApi(guard),
+    endpoints: createEndpointsApi(options, guard),
     registry: createRegistryApi(options, guard),
     host: createHostApi(options, guard),
     ui: createUiApi(options, guard),

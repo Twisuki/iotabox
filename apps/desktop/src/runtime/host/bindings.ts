@@ -7,6 +7,7 @@ import { useWorkbenchStore } from "@/stores/workbench"
 import { focusSession, listAgentSessions, runAgentSession, startAgentSession } from "../agent/manager"
 import { applySettings } from "../settings"
 import { createTask } from "../tasks"
+import { getEndpointRegistry } from "./endpoints"
 import { notifications } from "./notifications"
 import { rescanPlugins, setPluginEnabled } from "./plugin-admin"
 import { storeBinding } from "./store"
@@ -22,6 +23,11 @@ export function createBindings(host: Host, info: InstanceInfo, controller: Abort
       run: (owner, opts) => runAgentSession(owner, owner.access, opts),
       list: owner => Promise.resolve(listAgentSessions(owner)),
       focus: (_owner, sessionId) => focusSession(sessionId),
+    },
+    endpoints: {
+      expose: (owner, name, handler) => getEndpointRegistry().expose(owner, name, handler),
+      invoke: (owner, target, name, payload, opts) => getEndpointRegistry().invoke(owner, target, name, payload, opts),
+      list: owner => getEndpointRegistry().list(owner),
     },
     settings: { changed: applySettings },
     task: {

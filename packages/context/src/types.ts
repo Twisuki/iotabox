@@ -1,6 +1,6 @@
 import type { Bridge } from "@iotabox/bridge"
 import type { Host } from "@iotabox/core"
-import type { AgentAccess, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions, AlertOptions, DeclaredCapability, HostSettings, InstanceSurface, NotifyHandle, NotifyOptions, StoreNamespace, TaskHandle, TaskOptions, ToastHandle, ToastOptions } from "@iotabox/types"
+import type { AgentAccess, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions, AlertOptions, DeclaredCapability, EndpointHandler, EndpointInfo, HostSettings, InstanceSurface, InvokeOptions, NotifyHandle, NotifyOptions, StoreNamespace, TaskHandle, TaskOptions, ToastHandle, ToastOptions } from "@iotabox/types"
 
 export interface UiBinding {
   setTitle: (title: string) => void
@@ -50,8 +50,28 @@ export interface HostManageBinding {
   rescan: () => Promise<void>
 }
 
+export interface EndpointOwner {
+  instanceId: string
+  pluginId: string
+  builtin: boolean
+  canInvoke: (targetPluginId: string) => boolean
+}
+
+export interface EndpointBinding {
+  expose: (owner: EndpointOwner, name: string, handler: EndpointHandler) => () => void
+  invoke: (
+    owner: EndpointOwner,
+    target: { instance?: string, plugin?: string },
+    name: string,
+    payload?: unknown,
+    opts?: InvokeOptions,
+  ) => Promise<unknown>
+  list: (owner: EndpointOwner) => Promise<EndpointInfo[]>
+}
+
 export interface ContextBindings {
   agent: AgentBinding
+  endpoints: EndpointBinding
   ui: UiBinding
   task: TaskBinding
   store: StoreBinding

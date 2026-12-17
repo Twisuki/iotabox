@@ -16,6 +16,7 @@ import { createAccess } from "./host/access"
 import { createAgentTools, releaseAgentTasks } from "./host/agent-tools"
 import { createBindings } from "./host/bindings"
 import { bootPaths, bootPlugins, bootWorkspace } from "./host/boot"
+import { installEndpointRegistry } from "./host/endpoints"
 import { watchGlobalErrors } from "./host/errors"
 import { quitHost, restartHost } from "./host/exit"
 import { notifications, pushNotification } from "./host/notifications"
@@ -73,6 +74,8 @@ const host = new Host({
     })
   },
 })
+
+installEndpointRegistry(host)
 
 for (const plugin of builtinPlugins) {
   host.register({ manifest: plugin.manifest, source: "builtin", enabled: true })
