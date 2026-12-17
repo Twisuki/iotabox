@@ -1,7 +1,8 @@
-import { IconArrowsMinimize, IconCheck, IconCopy, IconDots, IconDownload, IconEye, IconFilter, IconGripVertical, IconLock, IconLockOpen, IconPencil, IconPin, IconPlayerPause, IconPlayerPlay, IconPlus, IconPower, IconSend, IconStar, IconTrash, IconUpload, IconX } from "@tabler/icons-react"
+import { IconArrowBackUp, IconArrowsMinimize, IconCheck, IconCopy, IconDots, IconDownload, IconEye, IconFilter, IconGripVertical, IconLock, IconLockOpen, IconPencil, IconPin, IconPlayerPause, IconPlayerPlay, IconPlus, IconPower, IconSend, IconStar, IconTrash, IconUpload, IconX } from "@tabler/icons-react"
 
 export const actionIcons = {
   "action.plus": IconPlus,
+  "action.undo": IconArrowBackUp,
   "action.close": IconX,
   "action.dots": IconDots,
   "action.pencil": IconPencil,

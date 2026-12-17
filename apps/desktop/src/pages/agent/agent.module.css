@@ -368,6 +368,34 @@
   color: var(--iotabox-color-text-muted);
 }
 
+.queueBar {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  padding: var(--iotabox-space-1) var(--iotabox-space-2);
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+  background: var(--iotabox-color-surface);
+}
+
+.queueTextWrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--iotabox-font-size-sm);
+}
+
+.queueText {
+  overflow: hidden;
+  max-height: 4.5em;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.queueMore {
+  line-height: 1.5;
+}
+
 .composer {
   --composer-send-size: calc(var(--iotabox-space-unit) * 9);
 

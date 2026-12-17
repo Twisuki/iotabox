@@ -24,6 +24,7 @@ import {
   setModel,
   setThinkingLevel,
   takeoverSession,
+  takeQueuedMessage,
 } from "@/runtime/agent/manager"
 import { notifHost, toastHost } from "@/runtime/host"
 import { useAgentStore } from "@/stores/agent"
@@ -45,6 +46,9 @@ export function useAgent() {
   const runtime = useAgentStore(state => activeId === null
     ? null
     : state.runtime[activeId] ?? null)
+  const queue = useAgentStore(state => activeId === null
+    ? null
+    : state.queues[activeId] ?? null)
   const [creating, setCreating] = useState(false)
   const [importing, setImporting] = useState(false)
 
@@ -58,6 +62,9 @@ export function useAgent() {
     : items[activeId] ?? []
   const busy = active?.status === "running"
   const request = requests[0] ?? null
+  const queueText = queue === null
+    ? ""
+    : queue.steering.join("\n")
 
   const create = useCallback(async () => {
     setCreating(true)
@@ -98,7 +105,19 @@ export function useAgent() {
   }, [])
 
   const send = useCallback((text: string) => {
-    void sendMessage(text).catch(() => undefined)
+    void sendMessage(text).catch((error: unknown) => {
+      notifHost("warn", "发送失败", messageOf(error))
+    })
+  }, [])
+
+  const takeQueue = useCallback(async (): Promise<string | null> => {
+    try {
+      return await takeQueuedMessage()
+    }
+    catch (error) {
+      notifHost("warn", "撤回待插话失败", messageOf(error))
+      return null
+    }
   }, [])
 
   const interrupt = useCallback(() => {
@@ -194,10 +213,12 @@ export function useAgent() {
     busy,
     creating,
     importing,
+    queueText,
     create,
     importFile,
     select,
     send,
+    takeQueue,
     interrupt,
     retry,
     remove,

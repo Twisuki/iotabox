@@ -47,6 +47,8 @@ export async function start(session: LiveSession, resume: boolean, retried = fal
       }
       if (record.type === "compaction_end")
         void refreshStats(session)
+      if (record.type === "queue_update")
+        store().setQueue(session.id, { steering: record.steering ?? [], followUp: record.followUp ?? [] })
 
       session.transcript.apply(record)
       dispatch(session, toAgentEvent(record))
@@ -65,6 +67,7 @@ export async function start(session: LiveSession, resume: boolean, retried = fal
       for (const line of payload.stderrTail.slice(-5))
         session.transcript.notice("warn", line)
       store().setItems(session.id, session.transcript.snapshot())
+      store().setQueue(session.id, { steering: [], followUp: [] })
       setStatus(session, "stopped")
       dispatch(session, { type: "stopped" })
       void writeIndex()

@@ -1,3 +1,4 @@
+import type { AgentClient } from "../client"
 import { reloadHistory } from "./history"
 import { writeIndex } from "./index-file"
 import { closeProcess, ensureProcess } from "./process"
@@ -5,6 +6,25 @@ import { loadRuntime, refreshStats } from "./runtime"
 import { DEFAULT_TITLE, findLive, live, publish, store, TITLE_LIMIT } from "./state"
 
 const COMPACT_TIMEOUT_MS = 5 * 60 * 1000
+
+interface QueueData {
+  steering?: string[]
+  followUp?: string[]
+}
+
+const queueChains = new Map<string, Promise<unknown>>()
+
+function queueLock<T>(sessionId: string, task: () => Promise<T>): Promise<T> {
+  const previous = queueChains.get(sessionId) ?? Promise.resolve()
+  const run = previous.then(task, task)
+  queueChains.set(sessionId, run.then(() => undefined, () => undefined))
+  return run
+}
+
+async function restoreFollowUp(client: AgentClient, followUp: readonly string[]): Promise<void> {
+  for (const item of followUp)
+    await client.command("follow_up", { message: item })
+}
 
 export async function refreshRuntime(): Promise<void> {
   const session = findLive(store().activeId)
@@ -37,7 +57,7 @@ export async function closeSession(id: string): Promise<void> {
   void writeIndex()
 }
 
-/** 发送一条用户消息, 运行中按插话投递 */
+/** 发送一条用户消息; 运行中并入 pi 的 steering 队列, 多次输入合并成一条 */
 export async function sendMessage(text: string): Promise<void> {
   const session = findLive(store().activeId)
   if (session === null || session.client === null)
@@ -47,11 +67,38 @@ export async function sendMessage(text: string): Promise<void> {
   if (trimmed === "")
     return
 
-  const payload: Record<string, unknown> = { message: trimmed }
-  if (session.status === "running")
-    payload.streamingBehavior = "steer"
+  if (session.status !== "running") {
+    await session.client.command("prompt", { message: trimmed })
+  }
+  else {
+    await queueLock(session.id, async () => {
+      const client = session.client
+      if (client === null)
+        return
 
-  await session.client.command("prompt", payload)
+      const before = await client.command<QueueData>("clear_queue")
+      const steering = before.steering ?? []
+      const followUp = before.followUp ?? []
+      const running = session.status === "running"
+
+      if (steering.length > 0) {
+        const merged = [...steering, trimmed].join("\n")
+        await client.command(running
+          ? "steer"
+          : "prompt", { message: merged })
+      }
+      else {
+        await client.command("prompt", {
+          message: trimmed,
+          ...(running
+            ? { streamingBehavior: "steer" }
+            : {}),
+        })
+      }
+
+      await restoreFollowUp(client, followUp)
+    })
+  }
 
   if (session.title !== DEFAULT_TITLE)
     return
@@ -62,6 +109,26 @@ export async function sendMessage(text: string): Promise<void> {
   publish(session)
   void session.client.command("set_session_name", { name: session.title }).catch(() => undefined)
   void writeIndex()
+}
+
+/** 撤回 pi 队列里的 steering 文本, followUp 原样恢复 */
+export async function takeQueuedMessage(): Promise<string | null> {
+  const session = findLive(store().activeId)
+  if (session === null || session.client === null)
+    return null
+
+  return queueLock(session.id, async () => {
+    const client = session.client
+    if (client === null)
+      return null
+
+    const before = await client.command<QueueData>("clear_queue")
+    const steering = before.steering ?? []
+    await restoreFollowUp(client, before.followUp ?? [])
+    return steering.length === 0
+      ? null
+      : steering.join("\n")
+  })
 }
 
 /** 重命名当前会话, 同步到 pi 的会话名与索引 */

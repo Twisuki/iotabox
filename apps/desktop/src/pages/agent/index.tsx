@@ -124,8 +124,10 @@ export function AgentPage(): ReactNode {
                   commands={agent.runtime?.commands ?? []}
                   usage={agent.runtime?.usage ?? null}
                   model={agent.active?.model ?? null}
+                  queueText={agent.queueText}
                   onSend={agent.send}
                   onStop={agent.interrupt}
+                  onTakeQueue={agent.takeQueue}
                 />
               </div>
             )}

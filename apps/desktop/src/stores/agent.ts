@@ -28,6 +28,11 @@ export interface AgentRuntime {
   autoRetry: boolean
 }
 
+export interface AgentQueue {
+  steering: string[]
+  followUp: string[]
+}
+
 export interface AgentSessionView {
   id: string
   title: string
@@ -44,6 +49,7 @@ interface AgentStore {
   activeId: string | null
   items: Record<string, ChatItem[]>
   runtime: Record<string, AgentRuntime>
+  queues: Record<string, AgentQueue>
   requests: AgentUiRequest[]
   expandThinking: boolean
   expandTools: boolean
@@ -54,6 +60,7 @@ interface AgentStore {
   setActive: (id: string | null) => void
   setItems: (id: string, items: ChatItem[]) => void
   setRuntime: (id: string, patch: Partial<AgentRuntime>) => void
+  setQueue: (id: string, queue: AgentQueue) => void
   removeSession: (id: string) => void
   pushRequest: (request: AgentUiRequest) => void
   removeRequest: (id: string) => void
@@ -65,6 +72,7 @@ export const useAgentStore = create<AgentStore>(set => ({
   activeId: null,
   items: {},
   runtime: {},
+  queues: {},
   requests: [],
   expandThinking: false,
   expandTools: false,
@@ -112,12 +120,21 @@ export const useAgentStore = create<AgentStore>(set => ({
     },
   })),
 
-  removeSession: id => set(state => ({
-    sessions: state.sessions.filter(item => item.id !== id),
-    activeId: state.activeId === id
-      ? null
-      : state.activeId,
+  setQueue: (id, queue) => set(state => ({
+    queues: { ...state.queues, [id]: queue },
   })),
+
+  removeSession: id => set((state) => {
+    const queues = { ...state.queues }
+    delete queues[id]
+    return {
+      sessions: state.sessions.filter(item => item.id !== id),
+      activeId: state.activeId === id
+        ? null
+        : state.activeId,
+      queues,
+    }
+  }),
 
   pushRequest: request => set(state => ({
     requests: state.requests.some(item => item.id === request.id)

@@ -1,8 +1,8 @@
 import type { KeyboardEvent, ReactNode } from "react"
 import type { AgentCommand } from "@/runtime/agent/protocol"
 import { Icon } from "@iotabox/icons"
-import { cx, IconButton, Progress, Scroll } from "@iotabox/ui"
-import { useState } from "react"
+import { cx, IconButton, Progress, Scroll, Spinner } from "@iotabox/ui"
+import { useEffect, useRef, useState } from "react"
 import styles from "./agent.module.css"
 
 const PALETTE_HEIGHT = 200
@@ -24,16 +24,40 @@ function formatTokens(value: number): string {
     : String(value)
 }
 
-export function Composer({ busy, commands, usage, model, onSend, onStop }: Readonly<{
+export function Composer({ busy, commands, usage, model, queueText, onSend, onStop, onTakeQueue }: Readonly<{
   busy: boolean
   commands: AgentCommand[]
   usage: ComposerUsage | null
   model: string | null
+  queueText: string
   onSend: (text: string) => void
   onStop: () => void
+  onTakeQueue: () => Promise<string | null>
 }>): ReactNode {
   const [text, setText] = useState("")
   const [cursor, setCursor] = useState(0)
+  const [queueOverflow, setQueueOverflow] = useState(false)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const queueRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const node = queueRef.current
+    if (node === null) {
+      setQueueOverflow(false)
+      return
+    }
+
+    const measure = (): void => {
+      setQueueOverflow(node.scrollHeight > node.clientHeight + 1)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [queueText])
 
   const query = /^\/(\S*)$/u.exec(text)?.[1] ?? null
   const matches = query === null
@@ -54,6 +78,25 @@ export function Composer({ busy, commands, usage, model, onSend, onStop }: Reado
   function pick(command: AgentCommand): void {
     setText(`/${command.name} `)
     setCursor(0)
+  }
+
+  async function takeQueue(): Promise<void> {
+    const taken = await onTakeQueue()
+    if (taken === null || taken === "")
+      return
+    setText((current) => {
+      const trimmed = current.trim()
+      return trimmed === ""
+        ? taken
+        : `${taken}\n\n${trimmed}`
+    })
+    requestAnimationFrame(() => {
+      const node = textareaRef.current
+      if (node === null)
+        return
+      node.focus()
+      node.setSelectionRange(node.value.length, node.value.length)
+    })
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
@@ -110,11 +153,34 @@ export function Composer({ busy, commands, usage, model, onSend, onStop }: Reado
           )}
 
       <div className={styles.composer}>
+        {queueText === ""
+          ? null
+          : (
+              <div className={styles.queueBar}>
+                <Spinner size="sm" />
+                <div className={styles.queueTextWrap} title={queueText}>
+                  <div ref={queueRef} className={styles.queueText}>{queueText}</div>
+                  {queueOverflow
+                    ? <div className={styles.queueMore}>…</div>
+                    : null}
+                </div>
+                <IconButton
+                  label="撤回"
+                  size="sm"
+                  onClick={() => {
+                    void takeQueue()
+                  }}
+                >
+                  <Icon name="action.undo" />
+                </IconButton>
+              </div>
+            )}
         <textarea
+          ref={textareaRef}
           className={styles.inputField}
           rows={2}
           value={text}
-          placeholder={busy ? "生成中, 回车插话" : "回车发送, Shift 加回车换行, / 唤起命令"}
+          placeholder={busy ? "生成中, 回车加入待插话" : "回车发送, Shift 加回车换行, / 唤起命令"}
           onChange={event => setText(event.target.value)}
         />
         <div className={styles.inputFooter}>
