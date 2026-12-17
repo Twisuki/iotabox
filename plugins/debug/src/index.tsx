@@ -7,6 +7,7 @@ import { useDebugState } from "./hooks/use-debug-state"
 import { ActionsSection } from "./sections/actions"
 import { AgentSection } from "./sections/agent"
 import { EndpointsSection } from "./sections/endpoints"
+import { HttpSection } from "./sections/http"
 import { InstancesSection } from "./sections/instances"
 import { LauncherSection } from "./sections/launcher"
 import { ProcessSection } from "./sections/process"
@@ -25,6 +26,7 @@ function Debug({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
         <TasksSection ctx={ctx} />
         <LauncherSection ctx={ctx} />
         <ProcessSection ctx={ctx} />
+        <HttpSection ctx={ctx} />
         <AgentSection ctx={ctx} />
         <ActionsSection ctx={ctx} count={count} onBump={bump} />
       </Flex>

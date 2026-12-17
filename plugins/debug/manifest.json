@@ -12,6 +12,7 @@
     "endpoints:expose",
     "endpoints:invoke",
     "instances:start",
+    "net:http",
     "notify",
     "process:exec",
     "process:spawn",
