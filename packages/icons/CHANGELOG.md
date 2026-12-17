@@ -1,5 +1,11 @@
 # @iotabox/icons
 
+## 0.3.0
+
+### Minor Changes
+
+- 47b965e: 新增 `action.undo` 图标 (tabler `IconArrowBackUp`).
+
 ## 0.2.0
 
 ### Minor Changes
