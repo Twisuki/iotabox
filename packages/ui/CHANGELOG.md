@@ -1,5 +1,11 @@
 # @iotabox/ui
 
+## 0.6.0
+
+### Minor Changes
+
+- fd11148: `Text` `Heading` `Empty` `ListItem` 支持 `selectable` 放行文本选中, `Dialog` 支持 `selectableTitle`; 新增坐标锚定的 `ContextMenu` 组件.
+
 ## 0.5.1
 
 ### Patch Changes
