@@ -29,6 +29,12 @@
   white-space: nowrap;
 }
 
+.selectable {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
 .color {
   color: var(--ui-color-text);
 }

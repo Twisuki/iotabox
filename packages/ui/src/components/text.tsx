@@ -19,13 +19,15 @@ export interface TextProps {
   mono?: boolean
   strong?: boolean
   truncate?: boolean
+  /** 放行文本选中, 用于需要复制的文本 */
+  selectable?: boolean
   /** 原生 title, 截断时用于展示全文 */
   title?: string
   className?: string
   children?: ReactNode
 }
 
-export function Text({ size = "md", tone = "default", color, mono, strong, truncate, title, className, children }: Readonly<TextProps>): ReactNode {
+export function Text({ size = "md", tone = "default", color, mono, strong, truncate, selectable, title, className, children }: Readonly<TextProps>): ReactNode {
   return (
     <span
       title={title}
@@ -38,6 +40,7 @@ export function Text({ size = "md", tone = "default", color, mono, strong, trunc
         mono === true && styles.mono,
         strong === true && styles.strong,
         truncate === true && styles.truncate,
+        selectable === true && styles.selectable,
         className,
       )}
     >
