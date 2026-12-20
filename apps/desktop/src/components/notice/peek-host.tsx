@@ -18,10 +18,10 @@ export function PeekHost(): ReactNode {
             type="button"
             onClick={() => setNotificationsOpen(true)}
           >
-            <Text strong truncate>{item.title}</Text>
+            <Text strong truncate selectable>{item.title}</Text>
             {item.body === undefined
               ? null
-              : <Text size="sm" tone="muted" truncate>{item.body}</Text>}
+              : <Text size="sm" tone="muted" truncate selectable>{item.body}</Text>}
           </button>
           <IconButton label="关闭通知" size="sm" onClick={() => removePeek(item.id)}>
             <Icon name="action.close" />

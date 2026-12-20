@@ -65,6 +65,7 @@ ${item.body}`}
                     icon={<span className={cx(styles.dot, colorClass[levelColor[item.level]])} />}
                     title={item.title}
                     description={item.body}
+                    selectable
                     onClick={() => setDetail(item)}
                     actions={(
                       <IconButton label="删除通知" size="sm" onClick={() => dismiss(item.id)}>

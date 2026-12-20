@@ -15,6 +15,7 @@ export function NotificationDetail({ notification, onClose }: Readonly<{
       open
       title={notification.title}
       width={480}
+      selectableTitle
       onClose={onClose}
       footer={<Button onClick={onClose}>关闭</Button>}
     >
@@ -22,7 +23,7 @@ export function NotificationDetail({ notification, onClose }: Readonly<{
         ? null
         : (
             <Scroll maxHeight={320}>
-              <Text tone="muted" className={styles.body}>{notification.body}</Text>
+              <Text tone="muted" className={styles.body} selectable>{notification.body}</Text>
             </Scroll>
           )}
     </Dialog>

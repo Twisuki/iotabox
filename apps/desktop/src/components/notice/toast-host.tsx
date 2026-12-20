@@ -13,10 +13,10 @@ export function ToastHost(): ReactNode {
         <div key={item.id} className={styles.toast}>
           <span className={cx(styles.dot, colorClass[levelColor[item.level]])} />
           <span className={styles.body}>
-            <Text>{item.title}</Text>
+            <Text selectable>{item.title}</Text>
             {item.body === undefined
               ? null
-              : <Text size="sm" tone="muted">{item.body}</Text>}
+              : <Text size="sm" tone="muted" selectable>{item.body}</Text>}
           </span>
         </div>
       ))}

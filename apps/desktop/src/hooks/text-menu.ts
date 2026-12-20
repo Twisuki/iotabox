@@ -59,7 +59,14 @@ function selectableItems(selection: string): ContextMenuItem[] {
 }
 
 function isSelectable(element: Element): boolean {
-  return getComputedStyle(element).getPropertyValue("user-select") === "text"
+  for (let node: Element | null = element; node !== null; node = node.parentElement) {
+    const value = getComputedStyle(node).getPropertyValue("user-select")
+    if (value === "text" || value === "all")
+      return true
+    if (value === "none")
+      return false
+  }
+  return false
 }
 
 /** 发布构建的文本右键菜单: 可编辑元素给出编辑项, 可选中区域给出复制 */
