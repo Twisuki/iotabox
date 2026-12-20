@@ -41,6 +41,7 @@ pub fn build_main_window(app: &App) -> tauri::Result<WebviewWindow> {
         .min_inner_size(900.0, 560.0)
         .decorations(false)
         .browser_accelerator_keys(false)
+        .general_autofill_enabled(false)
         .on_navigation(handle_navigation)
         .on_new_window(|url, _features| {
             open_external(&url);
