@@ -12,13 +12,15 @@ export interface DialogProps {
   description?: ReactNode
   footer?: ReactNode
   width?: number
+  /** 放行标题文本的选中, 用于需要复制的通知 */
+  selectableTitle?: boolean
   onClose?: () => void
   overlayClose?: boolean
   className?: string
   children?: ReactNode
 }
 
-export function Dialog({ open, title, description, footer, width = 360, onClose, overlayClose = true, className, children }: Readonly<DialogProps>): ReactNode {
+export function Dialog({ open, title, description, footer, width = 360, selectableTitle, onClose, overlayClose = true, className, children }: Readonly<DialogProps>): ReactNode {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -67,7 +69,7 @@ export function Dialog({ open, title, description, footer, width = 360, onClose,
       >
         <div className={cx(styles.head, !hasBody && !hasFooter && styles.headSolo)}>
           <div className={styles.header} id={titleId}>
-            <Heading level={3}>{title}</Heading>
+            <Heading level={3} selectable={selectableTitle}>{title}</Heading>
           </div>
           {description === undefined
             ? null

@@ -22,11 +22,13 @@ export interface HeadingProps {
   level?: keyof typeof levelClass
   tone?: Tone
   truncate?: boolean
+  /** 放行文本选中, 用于需要复制的标题 */
+  selectable?: boolean
   className?: string
   children?: ReactNode
 }
 
-export function Heading({ level = 2, tone = "default", truncate, className, children }: Readonly<HeadingProps>): ReactNode {
+export function Heading({ level = 2, tone = "default", truncate, selectable, className, children }: Readonly<HeadingProps>): ReactNode {
   const Tag = tagByLevel[level]
 
   return (
@@ -36,6 +38,7 @@ export function Heading({ level = 2, tone = "default", truncate, className, chil
         levelClass[level],
         toneClass[tone],
         truncate === true && styles.truncate,
+        selectable === true && styles.selectable,
         className,
       )}
     >

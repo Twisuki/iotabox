@@ -24,6 +24,12 @@
   font-weight: var(--iotabox-font-weight-bold);
 }
 
+.selectable {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
 .truncate {
   overflow: hidden;
   text-overflow: ellipsis;

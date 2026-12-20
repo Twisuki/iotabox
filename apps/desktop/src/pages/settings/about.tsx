@@ -87,7 +87,7 @@ export function AboutPage({ page, info }: Readonly<{
               key={row.key}
               title={row.title}
               description={row.pick(info)}
-              selectableDescription
+              selectable
               actions={<Button size="sm" variant="outline" onClick={() => openPath(row.key)}>打开</Button>}
             />
           ))}
