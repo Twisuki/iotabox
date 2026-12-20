@@ -6,10 +6,11 @@ mod managed_process;
 mod net;
 mod state;
 mod system;
+mod webview;
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::Manager;
 
 use crate::state::AppState;
 
@@ -64,13 +65,7 @@ pub fn run() {
                 AppState::new(root).map_err(|err| Box::new(err) as Box<dyn std::error::Error>)?;
             app.manage(state);
 
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .title("iotabox")
-                .inner_size(1280.0, 800.0)
-                .min_inner_size(900.0, 560.0)
-                .decorations(false)
-                .browser_accelerator_keys(false)
-                .build()?;
+            webview::build_main_window(app)?;
 
             #[cfg(target_os = "windows")]
             if let Some(window) = app.get_webview_window("main") {
