@@ -1,4 +1,5 @@
 pub mod agent;
+pub mod clipboard;
 pub mod dialog;
 pub mod fs;
 pub mod host;

@@ -139,6 +139,8 @@ pub fn run() {
             commands::agent::agent_spawn,
             commands::agent::agent_send,
             commands::agent::agent_kill,
+            commands::clipboard::clipboard_read_text,
+            commands::clipboard::clipboard_write_text,
             commands::dialog::dialog_pick_file,
             commands::dialog::dialog_pick_folder,
             commands::fs::fs_read_text,

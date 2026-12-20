@@ -1,5 +1,6 @@
 import type { Bridge } from "./types"
 import { createAgent } from "./agent"
+import { createClipboard } from "./clipboard"
 import { createDialog } from "./dialog"
 import { createFs } from "./fs"
 import { createHost } from "./host"
@@ -15,6 +16,7 @@ export function createBridge(): Bridge {
   return {
     fs: createFs(),
     dialog: createDialog(),
+    clipboard: createClipboard(),
     process: createProcess(),
     net: createNet(),
     store: createStore(),

@@ -38,6 +38,11 @@ export interface BridgeDialog {
   pickFile: (title?: string, extensions?: string[]) => Promise<string | null>
 }
 
+export interface BridgeClipboard {
+  readText: () => Promise<string>
+  writeText: (text: string) => Promise<void>
+}
+
 export interface BridgeLog {
   write: (level: LogLevel, scope: string, message: string, meta?: unknown) => void
 }
@@ -100,6 +105,7 @@ export interface PluginBuildResult {
 export interface Bridge {
   fs: BridgeFs
   dialog: BridgeDialog
+  clipboard: BridgeClipboard
   process: BridgeProcess
   net: BridgeNet
   store: BridgeStore
