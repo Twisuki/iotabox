@@ -10,6 +10,7 @@ import { AlertDialog } from "@/components/modal/alert-dialog"
 import { InstallPluginDialog } from "@/components/modal/install-plugin"
 import { PeekHost } from "@/components/notice/peek-host"
 import { ToastHost } from "@/components/notice/toast-host"
+import { TextMenu } from "@/components/text-menu"
 import { useWorkbench } from "@/hooks/workbench"
 import { closeTab, getInstance, getPageView, reportInstanceError } from "@/runtime/host"
 import { builtinPages } from "@/runtime/pages"
@@ -95,6 +96,7 @@ export function App(): ReactNode {
 
       <PeekHost />
       <ToastHost />
+      <TextMenu />
       <AlertDialog />
       <InstallPluginDialog />
     </div>
