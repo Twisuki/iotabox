@@ -1,0 +1,68 @@
+.panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--iotabox-z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: calc(var(--iotabox-space-unit) * 40);
+  max-height: 60vh;
+  padding: var(--iotabox-space-1);
+  overflow-y: auto;
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+  background: var(--iotabox-color-surface);
+  box-shadow: var(--iotabox-shadow-md);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  width: 100%;
+  padding: var(--iotabox-space-2) var(--iotabox-space-3);
+  border: none;
+  border-radius: var(--iotabox-radius-sm);
+  background: transparent;
+  color: var(--iotabox-color-text);
+  font: inherit;
+  font-size: var(--iotabox-font-size-sm);
+  text-align: left;
+  cursor: default;
+}
+
+.item:hover:not(:disabled) {
+  background: var(--iotabox-color-hover);
+}
+
+.item:disabled {
+  opacity: 0.45;
+}
+
+.danger {
+  color: var(--iotabox-color-red-text);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.shortcut {
+  flex: none;
+  color: var(--iotabox-color-text-dimmed);
+  font-size: var(--iotabox-font-size-xs);
+}
+
+.separator {
+  height: var(--iotabox-border-width);
+  margin: var(--iotabox-space-1) 0;
+  background: var(--iotabox-color-border);
+}

@@ -42,7 +42,7 @@ export function Panel() {
 | 表单   | `Button` `IconButton` `Input` `TextArea` `Checkbox` `Select` `Field` |
 | 展示   | `Panel` `Empty` `Spinner` `Progress` `List` `ListItem`               |
 | 小组件 | `Widget` `WidgetHeader` `WidgetActions` `WidgetContent`              |
-| 浮层   | `Dialog` `Popover` `Tooltip`                                         |
+| 浮层   | `Dialog` `Popover` `Tooltip` `ContextMenu`                           |
 
 ## 颜色
 
