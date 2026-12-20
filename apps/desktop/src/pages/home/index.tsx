@@ -43,7 +43,7 @@ export function HomePage({ page }: Readonly<{ page: PageContext }>): ReactNode {
         {home.error !== null
           ? (
               <Flex direction="column" align="center" justify="center" className={styles.empty}>
-                <Empty title="主页加载失败" description={home.error} />
+                <Empty title="主页加载失败" description={home.error} selectable />
               </Flex>
             )
           : home.placements.length === 0

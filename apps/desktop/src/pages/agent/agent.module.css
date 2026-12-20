@@ -199,6 +199,9 @@
 }
 
 .bubble {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
   max-width: 82%;
   padding: var(--iotabox-space-3);
   border-radius: var(--iotabox-radius-lg);
@@ -293,6 +296,9 @@
 }
 
 .toolBody {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
   white-space: pre-wrap;
   word-break: break-word;
   color: var(--iotabox-color-text-muted);
@@ -484,6 +490,9 @@
 }
 
 .markdown {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
   display: flex;
   flex-direction: column;
   gap: var(--iotabox-space-2);

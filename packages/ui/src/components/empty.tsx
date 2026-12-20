@@ -6,11 +6,13 @@ import { Text } from "./text"
 export interface EmptyProps {
   title: ReactNode
   description?: ReactNode
+  /** 放行描述文本的选中, 用于错误信息 */
+  selectable?: boolean
   icon?: ReactNode
   className?: string
 }
 
-export function Empty({ title, description, icon, className }: Readonly<EmptyProps>): ReactNode {
+export function Empty({ title, description, selectable, icon, className }: Readonly<EmptyProps>): ReactNode {
   return (
     <div className={cx(styles.empty, className)}>
       {icon === undefined
@@ -19,7 +21,7 @@ export function Empty({ title, description, icon, className }: Readonly<EmptyPro
       <Text strong>{title}</Text>
       {description === undefined
         ? null
-        : <Text size="sm" tone="muted">{description}</Text>}
+        : <Text size="sm" tone="muted" selectable={selectable}>{description}</Text>}
     </div>
   )
 }

@@ -24,7 +24,7 @@ function Library({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
               )
             : (
                 <Flex direction="column" gap={3}>
-                  <Empty title="加载插件库失败" description={home.error} />
+                  <Empty title="加载插件库失败" description={home.error} selectable />
                   <Flex justify="center">
                     <Button onClick={() => void home.reload()}>重试</Button>
                   </Flex>

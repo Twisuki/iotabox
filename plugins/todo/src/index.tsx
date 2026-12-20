@@ -29,7 +29,7 @@ function Todo({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
             )
           : (
               <Flex direction="column" align="center" gap={3}>
-                <Empty title="加载待办失败" description={todos.error} />
+                <Empty title="加载待办失败" description={todos.error} selectable />
                 <Button onClick={() => void todos.reload()}>重试</Button>
               </Flex>
             )}

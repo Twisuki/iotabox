@@ -25,6 +25,26 @@ body {
   font-size: var(--iotabox-font-size-md);
 }
 
+html {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+input,
+textarea,
+[contenteditable] {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+img,
+svg,
+a {
+  -webkit-user-drag: none;
+}
+
 button {
   font: inherit;
 }

@@ -10,6 +10,8 @@ export interface ListItemProps {
   icon?: ReactNode
   title: ReactNode
   description?: ReactNode
+  /** 放行描述文本的选中, 用于路径等信息 */
+  selectableDescription?: boolean
   /** 标题列固定宽度, 用于让右侧附加区域对齐 */
   titleWidth?: number | string
   /** 内容被截断时展示的提示浮层 */
@@ -25,7 +27,7 @@ export interface ListItemProps {
   className?: string
 }
 
-export function ListItem({ icon, title, description, titleWidth, tooltip, side, actions, revealActions, dense, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
+export function ListItem({ icon, title, description, selectableDescription, titleWidth, tooltip, side, actions, revealActions, dense, selected, onClick, className }: Readonly<ListItemProps>): ReactNode {
   const { open, anchorRef, triggerProps } = useTooltip<HTMLLIElement>()
   const tooltipId = useId()
   const content = (
@@ -47,7 +49,7 @@ export function ListItem({ icon, title, description, titleWidth, tooltip, side, 
         <Text truncate>{title}</Text>
         {description === undefined
           ? null
-          : <Text size="sm" tone="muted" truncate>{description}</Text>}
+          : <Text size="sm" tone="muted" truncate selectable={selectableDescription}>{description}</Text>}
       </span>
       {side === undefined
         ? null

@@ -67,7 +67,7 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
             )
           : (
               <Flex direction="column" align="center" gap={3}>
-                <Empty title="加载设置失败" description={error} />
+                <Empty title="加载设置失败" description={error} selectable />
                 <Button onClick={() => void load()}>重试</Button>
               </Flex>
             )}

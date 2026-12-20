@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     return (
       <div className={styles.fallback}>
-        <Empty title="页面出错" description={error.message} />
+        <Empty title="页面出错" description={error.message} selectable />
         <Flex gap={2}>
           <Button onClick={this.reset}>重试</Button>
           {this.props.onClose === undefined
