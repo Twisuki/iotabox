@@ -1,5 +1,11 @@
 # @iotabox/icons
 
+## 0.4.0
+
+### Minor Changes
+
+- ed61903: 新增 `brand.qq` 图标.
+
 ## 0.3.0
 
 ### Minor Changes
