@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react"
 import { createElement } from "react"
 import { actionIcons } from "./action"
+import { brandIcons } from "./brand"
 import { contentIcons } from "./content"
 import { navIcons } from "./nav"
 import { pluginIcons } from "./plugin"
@@ -9,6 +10,7 @@ import { stateIcons } from "./state"
 import { windowIcons } from "./window"
 
 const ICONS = {
+  ...brandIcons,
   ...pluginIcons,
   ...shellIcons,
   ...navIcons,
