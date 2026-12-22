@@ -34,6 +34,9 @@ export const WIDGET_INTERVAL_FAST_FLOOR = 1_000
 /** 标签页视图签名 */
 export type ViewComponent = (props: { ctx: Context }) => unknown
 
+/** 图标组件签名: 渲染 inline svg, className 由宿主控制尺寸 */
+export type IconComponent = (props: { className?: string }) => unknown
+
 /** 小组件视图签名: 多一个 size, 改尺寸时只 re-render, 不重启实例 */
 export type WidgetViewComponent = (props: { ctx: Context, size: WidgetSpan }) => unknown
 
@@ -90,6 +93,8 @@ export interface WidgetEntry {
 
 /** 插件的全部行为: 生命周期, 标签页视图与小组件 */
 export interface PluginDefinition {
+  /** 插件图标组件, 优先于清单 icon 字符串 */
+  icon?: IconComponent
   hooks?: InstanceHooks
   /** 标签页视图, null 或省略表示没有标签页 */
   ui?: ViewComponent | null

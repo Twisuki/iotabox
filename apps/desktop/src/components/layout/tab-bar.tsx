@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
 import { cx, IconButton, Scroll, Text } from "@iotabox/ui"
+import { PluginIcon } from "@/components/plugin-icon"
 import { useWorkbench } from "@/hooks/workbench"
 import { fallbackPage } from "@/runtime/pages"
 import styles from "./tab-bar.module.css"
@@ -21,7 +22,13 @@ export function TabBar({ className }: Readonly<{ className?: string }>): ReactNo
               className={cx(styles.item, tab.id === activeTabId && styles.active)}
             >
               <button className={styles.label} type="button" title={tab.title} onClick={() => select(tab.id)}>
-                <Icon name={tab.icon} className={styles.icon} />
+                <PluginIcon
+                  pluginId={tab.kind === "plugin"
+                    ? tab.pluginId
+                    : undefined}
+                  name={tab.icon}
+                  className={styles.icon}
+                />
                 {sidebarCollapsed
                   ? null
                   : (

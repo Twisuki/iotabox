@@ -8,6 +8,7 @@ import {
 
 } from "@iotabox/types"
 import { log } from "@/logger"
+import { usePluginIconStore } from "@/stores/plugin-icon"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { releaseOwnerSessions } from "./agent/manager"
 import { configureAgentTools, installAgentToolBridge } from "./agent/tools"
@@ -37,22 +38,30 @@ let closeTabLater: (id: string) => Promise<void> = () => Promise.resolve()
 
 const loader = createPluginLoader({ bridge })
 
+function rememberIcon(pluginId: string, definition: PluginDefinition): void {
+  if (definition.icon !== undefined)
+    usePluginIconStore.getState().setPluginIcon(pluginId, definition.icon)
+}
+
 const host = new Host({
   async createDefinition(entry: RegistryEntry): Promise<PluginDefinition> {
     if (entry.source === "external") {
       if (entry.baseUrl === undefined)
         throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no artifact`)
-      return loader.load({
+      const definition = await loader.load({
         pluginId: entry.manifest.id,
         manifest: entry.manifest,
         baseUrl: entry.baseUrl,
         fingerprint: entry.fingerprint ?? "",
       })
+      rememberIcon(entry.manifest.id, definition)
+      return definition
     }
 
     const plugin = builtinPlugins.find(item => item.manifest.id === entry.manifest.id)
     if (plugin === undefined)
       throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no module`)
+    rememberIcon(entry.manifest.id, plugin.definition)
     return plugin.definition
   },
   createContext({ record, controller, host: owner }): Context {
@@ -83,6 +92,7 @@ trackNet(host)
 
 for (const plugin of builtinPlugins) {
   host.register({ manifest: plugin.manifest, source: "builtin", enabled: true })
+  rememberIcon(plugin.manifest.id, plugin.definition)
 }
 
 const access = createAccess(host)

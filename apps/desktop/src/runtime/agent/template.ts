@@ -156,6 +156,7 @@ This is an iotabox plugin skeleton.
 
 - Edit name / capabilities / icon in \`manifest.json\`. Host version is ${hostApi}; keep \`hostApi\` at \`^${hostApi}\`.
 - Edit \`src/index.tsx\`; the default export renders the tab content and uses host APIs through \`ctx\`.
+- For an icon outside the icon list, import it from \`@tabler/icons-react\` and set \`icon: IconX\` on the default export; it is bundled into dist and overrides the manifest icon.
 - Put styles in \`${id}.module.css\` and keep the file name, since class names get the \`${id}_\` prefix.
 - Call the \`iotabox_guide\` tool for the full contract (capability list, icon list, build rules).
 - When done, call \`iotabox_plugin_build\` with directory \`${id}\` to compile, then \`iotabox_plugin_install\` to install.

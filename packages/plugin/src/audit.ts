@@ -79,8 +79,11 @@ function readDefinition(input: unknown): PluginDefinition {
   const raw = input as Record<string, unknown>
   if (raw.ui !== undefined && raw.ui !== null && typeof raw.ui !== "function")
     throw new ContextError("EINVAL", "定义的 ui 需要是组件或 null")
+  if (raw.icon !== undefined && typeof raw.icon !== "function")
+    throw new ContextError("EINVAL", "定义的 icon 需要是组件")
 
   return {
+    icon: raw.icon as PluginDefinition["icon"],
     hooks: raw.hooks as PluginDefinition["hooks"],
     ui: typeof raw.ui === "function"
       ? raw.ui as ViewComponent

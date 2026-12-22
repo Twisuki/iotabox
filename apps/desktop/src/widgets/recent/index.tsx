@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
-import { Icon } from "@iotabox/icons"
 import { cx, Empty, Scroll, Text } from "@iotabox/ui"
+import { PluginIcon } from "@/components/plugin-icon"
 import { useWorkbenchStore } from "@/stores/workbench"
 import styles from "./recent.module.css"
 
@@ -28,7 +28,14 @@ export function RecentWidget(): ReactNode {
             className={cx(styles.item, tab.id === activeTabId && styles.active)}
             onClick={() => selectTab(tab.id)}
           >
-            <span className={styles.icon}><Icon name={tab.icon} /></span>
+            <span className={styles.icon}>
+              <PluginIcon
+                pluginId={tab.kind === "plugin"
+                  ? tab.pluginId
+                  : undefined}
+                name={tab.icon}
+              />
+            </span>
             <Text truncate className={styles.title}>{tab.title}</Text>
             {tab.badge === null
               ? null

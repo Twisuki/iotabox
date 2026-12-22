@@ -3,6 +3,7 @@ import type { PluginInfo, PluginManifest } from "@iotabox/types"
 import type { PluginInstallMode, PluginManager } from "../plugins"
 import { auditManifest, checkHostApi, parseManifest } from "@iotabox/plugin"
 import { ContextError } from "@iotabox/types"
+import { usePluginIconStore } from "@/stores/plugin-icon"
 import { applySettings } from "../settings"
 import { bridge, getHostVersion } from "./state"
 
@@ -77,10 +78,14 @@ export function installPlugin(source: string, mode: PluginInstallMode): Promise<
   return requireManager().install({ source, mode })
 }
 
-export function updatePlugin(pluginId: string): Promise<PluginInfo[]> {
-  return requireManager().update(pluginId)
+export async function updatePlugin(pluginId: string): Promise<PluginInfo[]> {
+  const infos = await requireManager().update(pluginId)
+  usePluginIconStore.getState().clearPluginIcon(pluginId)
+  return infos
 }
 
-export function removePlugin(pluginId: string): Promise<PluginInfo[]> {
-  return requireManager().remove(pluginId)
+export async function removePlugin(pluginId: string): Promise<PluginInfo[]> {
+  const infos = await requireManager().remove(pluginId)
+  usePluginIconStore.getState().clearPluginIcon(pluginId)
+  return infos
 }

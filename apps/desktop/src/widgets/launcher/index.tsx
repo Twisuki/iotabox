@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
-import { Icon } from "@iotabox/icons"
 import { Empty, Scroll, Text } from "@iotabox/ui"
+import { PluginIcon } from "@/components/plugin-icon"
 import { openPlugin } from "@/runtime/host"
 import { useWorkbenchStore } from "@/stores/workbench"
 import styles from "./launcher.module.css"
@@ -30,7 +30,7 @@ export function LauncherWidget(): ReactNode {
               void openPlugin(plugin.id)
             }}
           >
-            <span className={styles.icon}><Icon name={plugin.icon} /></span>
+            <span className={styles.icon}><PluginIcon pluginId={plugin.id} name={plugin.icon} /></span>
             <Text truncate className={styles.name}>{plugin.name}</Text>
           </button>
         ))}

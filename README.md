@@ -154,6 +154,8 @@ export default pluginConfig()
 
 `react` 与 `@iotabox/{types,ui,icons}` 由 import map 复用宿主的实例, 必须写在 `peerDependencies`, 写进 `dependencies` 会被构建进产物, 构建期直接报错.
 
+**图标**: 清单 `icon` 填 `@iotabox/icons` 里的图标名; 需要图标集之外的图标时, 在定义对象里给 `icon` 组件, 会覆盖清单项. 组件随插件构建进 `dist/index.js`, 例如直接引入 `@tabler/icons-react` 的图标 (写进 `dependencies`, 由插件构建打包). 插件未加载或禁用时显示清单里的图标名.
+
 **权限**: 调用 `ctx` 上任何接口都要在清单的 `capabilities` 里声明, 未声明会 reject `EPERM`. 完整清单见 `@iotabox/types`; `fs:abs` `process:exec` 等高风险能力会在安装对话框里单独标注, `registry:all` `host:manage` 只有内置插件能拿到.
 
 ### 小组件

@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
 import { Flex, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
 import { useState } from "react"
+import { PluginIcon } from "@/components/plugin-icon"
 import { usePluginAdmin } from "@/hooks/plugins"
 import { useWorkbench } from "@/hooks/workbench"
 import styles from "./plugin-center.module.css"
@@ -30,7 +31,7 @@ export function PluginCenter(): ReactNode {
   const renderItem = (plugin: PluginInfo): ReactNode => (
     <ListItem
       key={plugin.id}
-      icon={<Icon name={plugin.icon} />}
+      icon={<PluginIcon pluginId={plugin.id} name={plugin.icon} />}
       title={plugin.name}
       description={statusOf(plugin)}
       onClick={plugin.loaded && plugin.enabled

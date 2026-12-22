@@ -2,8 +2,9 @@ import { ICON_NAMES as ICONS } from "@iotabox/icons"
 import { CAPABILITIES, HIGH_RISK_CAPABILITIES } from "@iotabox/types"
 
 const SHAPE = `The module default-exports one definition object; the host reads it when the plugin loads:
-  { hooks?: InstanceHooks, ui?: ViewComponent | null, widget?: WidgetEntry[] }
+  { icon?: IconComponent, hooks?: InstanceHooks, ui?: ViewComponent | null, widget?: WidgetEntry[] }
   Anything you export outside the default is ignored.
+  icon is a component ({ className }) => ReactNode rendered by the host and overrides the manifest icon name; for an icon outside the host list, import it from @tabler/icons-react in src/index.tsx and put @tabler/icons-react in dependencies so it is bundled into dist.
 
 Decide the shape first:
   Needs a persistent view (shows content and stays open while the user interacts with it) -> ui: ({ ctx }) => <View />, and manifest ui: true
@@ -46,7 +47,7 @@ const MANIFEST_FIELDS = `manifest fields:
   ui            optional; whether the plugin needs a tab view
   multiInstance optional; false means a singleton
   capabilities  optional; requested interfaces, see below
-  icon          optional; taken from the icon list, unknown values fall back to plugin.puzzle
+  icon          optional; fallback icon name from the icon list; definition.icon overrides it; unknown values fall back to plugin.puzzle
   autostart     optional; whether it starts together with the host`
 
 const API_CAPABILITIES = `Common APIs and the capability each needs (calling one without declaring it rejects with EPERM, which looks like a silently failing plugin):
