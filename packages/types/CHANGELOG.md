@@ -1,5 +1,11 @@
 # @iotabox/types
 
+## 0.6.0
+
+### Minor Changes
+
+- 2f9f01d: `PluginDefinition` 新增 `icon` 组件字段与 `IconComponent` 类型, 用于插件自带图标并覆盖清单 `icon` 名称.
+
 ## 0.5.0
 
 ### Minor Changes
