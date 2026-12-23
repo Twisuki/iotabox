@@ -569,6 +569,12 @@ function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
   }
 
   peer.onEvent((name, eventPayload) => {
+    if (name === "theme") {
+      const style = document.querySelector("style[data-iotabox-theme]")
+      if (style !== null && typeof eventPayload === "string")
+        style.textContent = eventPayload
+      return
+    }
     if (name !== "handle.event")
       return
     const payloadEvent = eventPayload as { handleId?: unknown, event?: unknown, payload?: unknown }

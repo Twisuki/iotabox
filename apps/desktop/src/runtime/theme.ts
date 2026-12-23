@@ -2,6 +2,7 @@ import type { ThemePrimary, ThemeSettings } from "@iotabox/types"
 import type { ColorMode, HueSlots, Palette } from "@iotabox/ui"
 import { createPalette } from "@iotabox/ui"
 import { log } from "@/logger"
+import { notifyThemeChange } from "./sandbox/theme"
 
 const LIGHT_QUERY = "(prefers-color-scheme: light)"
 
@@ -64,6 +65,8 @@ function apply(): void {
   catch (error) {
     log.warn("generate palette failed, fallback to static colors", error)
   }
+
+  notifyThemeChange()
 }
 
 function watch(): void {

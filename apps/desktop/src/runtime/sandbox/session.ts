@@ -6,6 +6,7 @@ import { loadSandboxAssets } from "./assets"
 import { buildSandboxDocument } from "./document"
 import { createHostBridge } from "./host"
 import { RpcPeer } from "./rpc"
+import { collectThemeCss, subscribeTheme } from "./theme"
 
 export type SandboxSessionState = "created" | "loading" | "running" | "failed" | "stopped"
 
@@ -102,6 +103,7 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
   let bridge: ReturnType<typeof createHostBridge> | null = null
   let assetsPromise: Promise<SandboxAssets> | null = null
   let detachAbort: (() => void) | null = null
+  let detachTheme: (() => void) | null = null
 
   const fail = (error: unknown): void => {
     state = "failed"
@@ -117,6 +119,8 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
     state = "stopped"
     detachAbort?.()
     detachAbort = null
+    detachTheme?.()
+    detachTheme = null
     bridge?.dispose()
     bridge = null
     peer?.dispose()
@@ -139,6 +143,7 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
         bootstrapJs: assets.bootstrapJs,
         pluginJs: options.plugin.code,
         pluginCss: options.plugin.css,
+        themeCss: collectThemeCss(),
       })
       const loaded = waitLoad(frame)
       options.container.appendChild(frame)
@@ -201,6 +206,10 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
           const message = (eventPayload as { message?: string } | undefined)?.message ?? "沙箱运行错误"
           options.onError?.(new Error(message))
         }
+      })
+
+      detachTheme = subscribeTheme((css) => {
+        rpc.sendEvent("theme", css)
       })
 
       if (signal !== undefined) {
