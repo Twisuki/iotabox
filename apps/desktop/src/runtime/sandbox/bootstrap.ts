@@ -1,8 +1,77 @@
+import type { Context, DeclaredCapability, StoreNamespace } from "@iotabox/types"
 import type { SandboxInitMessage, SandboxInitPayload, SandboxReadyMessage } from "./protocol"
+import type { RpcErrorShape } from "./rpc"
+import { RpcPeer } from "./rpc"
+
+interface RuntimeModules {
+  react: {
+    createElement: (type: unknown, props: Record<string, unknown> | null) => unknown
+  }
+  reactDomClient: {
+    createRoot: (container: Element) => { render: (node: unknown) => void }
+  }
+  types: {
+    ContextError: new (code: string, message: string, cause?: unknown) => Error
+    BUILTIN_ONLY_CAPABILITIES: readonly string[]
+  }
+}
 
 interface PluginModule {
   default?: unknown
   icon?: unknown
+}
+
+interface DefinitionShape {
+  ui?: unknown
+  widget?: unknown
+}
+
+const FS_METHODS = [
+  "readText",
+  "writeText",
+  "readBytes",
+  "writeBytes",
+  "list",
+  "stat",
+  "mkdir",
+  "remove",
+  "rename",
+  "copy",
+] as const
+
+const INSTANCES_METHODS = [
+  "start",
+  "stop",
+  "stopForce",
+  "reactivate",
+] as const
+
+const REGISTRY_METHODS = [
+  "selfPlugin",
+  "query",
+  "plugins",
+] as const
+
+const HOST_METHODS = [
+  "plugins",
+  "info",
+  "setEnabled",
+  "rescan",
+  "openPath",
+  "restart",
+  "settings",
+  "patchSettings",
+  "quit",
+] as const
+
+const PROCESS_METHODS = [
+  "exec",
+  "which",
+  "open",
+] as const
+
+function runtimeModules(): RuntimeModules {
+  return (globalThis as typeof globalThis & { __iotabox: RuntimeModules }).__iotabox
 }
 
 function pluginModule(): PluginModule | null {
@@ -12,7 +81,7 @@ function pluginModule(): PluginModule | null {
   return value as PluginModule
 }
 
-function validateDefinition(): void {
+function pluginDefinition(): DefinitionShape {
   const mod = pluginModule()
   if (mod === null)
     throw new Error("插件产物未导出 __iotaboxPlugin")
@@ -22,6 +91,236 @@ function validateDefinition(): void {
   const raw = definition as Record<string, unknown>
   if (raw.ui !== undefined && raw.ui !== null && typeof raw.ui !== "function")
     throw new Error("插件定义的 ui 需要是组件或 null")
+  return definition as DefinitionShape
+}
+
+function canCapability(payload: SandboxInitPayload, runtime: RuntimeModules, capability: string): boolean {
+  if (runtime.types.BUILTIN_ONLY_CAPABILITIES.includes(capability) && payload.source !== "builtin")
+    return false
+  if (payload.capabilities.includes(capability as DeclaredCapability))
+    return true
+  if (capability.startsWith("endpoints:invoke:"))
+    return payload.capabilities.includes("endpoints:invoke")
+  return false
+}
+
+function createContextProxy(peer: RpcPeer, payload: SandboxInitPayload, runtime: RuntimeModules): Context {
+  const call = <T = unknown>(method: string, args: unknown[] = []): Promise<T> => peer.call(method, args) as Promise<T>
+  const notify = (method: string, args: unknown[] = []): void => {
+    peer.notify(method, args)
+  }
+  const reportError = (error: unknown): void => {
+    peer.sendEvent("error", {
+      message: error instanceof Error
+        ? error.message
+        : String(error),
+    })
+  }
+  const handleCall = (handleId: number, method: string, args: unknown[] = []): void => {
+    notify("handle.call", [handleId, method, args])
+  }
+  const unavailable = <T = never>(feature: string): Promise<T> => Promise.reject(
+    new runtime.types.ContextError("EUNAVAILABLE", `${feature} is not available in sandbox yet`),
+  )
+  const can = (capability: string): boolean => canCapability(payload, runtime, capability)
+
+  function subscribe(method: string, args: unknown[]): () => void {
+    let disposed = false
+    let handleId: number | null = null
+    void call<{ handleId: number }>(method, args).then((result) => {
+      handleId = result.handleId
+      if (disposed)
+        notify("handle.release", [handleId])
+    }).catch((error: unknown) => {
+      if (!disposed)
+        reportError(error)
+    })
+    return () => {
+      if (disposed)
+        return
+      disposed = true
+      if (handleId !== null)
+        notify("handle.release", [handleId])
+    }
+  }
+
+  function apiProxy<T>(prefix: string, methods: readonly string[]): T {
+    const out: Record<string, unknown> = {}
+    for (const method of methods)
+      out[method] = (...args: unknown[]) => call(`${prefix}.${method}`, args)
+    return out as T
+  }
+
+  function storeNamespace(namespace: "instance" | "plugin" | "global", read: string): StoreNamespace {
+    const base = `store.${namespace}`
+    return {
+      get: <T = unknown>(key: string) => call<T | undefined>(`${base}.get`, [key]),
+      set: (key, value) => call(`${base}.set`, [key, value]),
+      delete: key => call(`${base}.delete`, [key]),
+      keys: () => call<string[]>(`${base}.keys`),
+      watch: (key, cb) => {
+        if (!can(read))
+          return () => undefined
+        return subscribe(`${base}.watch`, [key, cb])
+      },
+    }
+  }
+
+  const abortController = new AbortController()
+  if (payload.aborted)
+    abortController.abort()
+
+  peer.onEvent((name, eventPayload) => {
+    if (name === "abort") {
+      const reason = (eventPayload as { reason?: unknown } | undefined)?.reason
+      abortController.abort(reason)
+    }
+  })
+
+  const context: Context = {
+    self: {
+      id: payload.instanceId,
+      pluginId: payload.pluginId,
+      args: payload.args,
+      signal: abortController.signal,
+      stop: () => call("self.stop"),
+      abort: (reason?: string) => call("self.abort", [reason]),
+    },
+    log: {
+      debug: (msg, meta) => notify("log.debug", [msg, meta]),
+      info: (msg, meta) => notify("log.info", [msg, meta]),
+      warn: (msg, meta) => notify("log.warn", [msg, meta]),
+      error: (msg, meta) => notify("log.error", [msg, meta]),
+    },
+    paths: {
+      data: payload.paths.data,
+      temp: payload.paths.temp,
+      cwd: payload.paths.cwd,
+    },
+    fs: apiProxy<Context["fs"]>("fs", FS_METHODS),
+    process: {
+      ...apiProxy<Pick<Context["process"], "exec" | "which" | "open">>("process", PROCESS_METHODS),
+      spawn: () => unavailable("process.spawn"),
+    },
+    instances: apiProxy<Context["instances"]>("instances", INSTANCES_METHODS),
+    endpoints: {
+      expose: (name, handler) => {
+        if (!can("endpoints:expose"))
+          throw new runtime.types.ContextError("EPERM", "endpoints.expose requires endpoints:expose")
+        return subscribe("endpoints.expose", [name, handler])
+      },
+      invoke: (target, name, payloadValue, opts) => call("endpoints.invoke", [target, name, payloadValue, opts]),
+      list: () => call("endpoints.list"),
+    },
+    registry: apiProxy<Context["registry"]>("registry", REGISTRY_METHODS),
+    net: {
+      http: {
+        fetch: () => unavailable("net.http.fetch"),
+      },
+      ws: {
+        connect: () => unavailable("net.ws.connect"),
+      },
+    },
+    host: apiProxy<Context["host"]>("host", HOST_METHODS),
+    task: {
+      create: options => call<{ id: string, handleId: number }>("task.create", [options]).then(({ id, handleId }) => ({
+        id,
+        setTitle: (title: string) => handleCall(handleId, "setTitle", [title]),
+        setDetail: (detail: string | null) => handleCall(handleId, "setDetail", [detail]),
+        setProgress: progress => handleCall(handleId, "setProgress", [progress]),
+        finish: () => handleCall(handleId, "finish"),
+        fail: (detail?: string) => handleCall(handleId, "fail", [detail]),
+        remove: () => handleCall(handleId, "remove"),
+      })),
+    },
+    toast: options => call<{ handleId: number }>("toast", [options]).then(({ handleId }) => ({
+      dismiss: () => handleCall(handleId, "dismiss"),
+    })),
+    notify: options => call<{ id: string, handleId: number }>("notify", [options]).then(({ id, handleId }) => ({
+      id,
+      dismiss: () => handleCall(handleId, "dismiss"),
+    })),
+    alert: options => call<boolean>("alert", [options]),
+    ui: {
+      surface: payload.surface,
+      widgetId: payload.widgetId,
+      setTitle: title => call("ui.setTitle", [title]),
+      setBadge: text => call("ui.setBadge", [text]),
+      focus: () => call("ui.focus"),
+      close: () => call("ui.close"),
+      guard: fn => call<{ handleId: number }>("ui.guard", [fn]).then(({ handleId }) => () => {
+        notify("handle.release", [handleId])
+      }),
+    },
+    store: {
+      instance: storeNamespace("instance", "store:instance"),
+      plugin: storeNamespace("plugin", "store:plugin"),
+      global: storeNamespace("global", "store:global:read"),
+    },
+    agent: {
+      start: () => unavailable("agent.start"),
+      run: () => unavailable("agent.run"),
+      list: () => unavailable("agent.list"),
+    },
+    can: capability => can(capability),
+  }
+
+  return context
+}
+
+function mountView(runtime: RuntimeModules, definition: DefinitionShape, ctx: Context): void {
+  const view = definition.ui
+  if (typeof view !== "function")
+    return
+  const container = document.getElementById("root")
+  if (container === null)
+    throw new Error("沙箱缺少根节点")
+  const root = runtime.reactDomClient.createRoot(container)
+  root.render(runtime.react.createElement(view, { ctx }))
+}
+
+function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
+  const runtime = runtimeModules()
+  const handlers: Record<string, (args: unknown[]) => unknown> = {
+    ping: () => "pong",
+  }
+  const peer = new RpcPeer(port, {
+    call: (method, args) => {
+      const handler = handlers[method]
+      if (handler === undefined)
+        throw new runtime.types.ContextError("EINVAL", `unknown sandbox method: ${method}`)
+      return handler(args)
+    },
+    makeError: (shape: RpcErrorShape) => {
+      if (shape.code !== undefined)
+        return new runtime.types.ContextError(shape.code, shape.message, shape.detail)
+      return new Error(shape.message)
+    },
+  })
+
+  const context = createContextProxy(peer, payload, runtime)
+
+  window.addEventListener("error", (event) => {
+    peer.sendEvent("error", {
+      message: event.message,
+    })
+  })
+  window.addEventListener("unhandledrejection", (event) => {
+    peer.sendEvent("error", {
+      message: String(event.reason),
+    })
+  })
+
+  try {
+    mountView(runtime, pluginDefinition(), context)
+  }
+  catch (error) {
+    peer.sendEvent("error", {
+      message: error instanceof Error
+        ? error.message
+        : String(error),
+    })
+  }
 }
 
 function handleInit(event: MessageEvent): void {
@@ -39,7 +338,7 @@ function handleInit(event: MessageEvent): void {
   const payload = message.payload as SandboxInitPayload
 
   try {
-    validateDefinition()
+    pluginDefinition()
     const ready: SandboxReadyMessage = {
       type: "iotabox:ready",
       token: payload.token,
@@ -57,7 +356,10 @@ function handleInit(event: MessageEvent): void {
         : String(error),
     }
     port.postMessage(ready)
+    return
   }
+
+  startPeer(port, payload)
 }
 
 window.addEventListener("message", handleInit)

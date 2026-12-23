@@ -1,8 +1,11 @@
-import type { Context, DeclaredCapability } from "@iotabox/types"
+import type { Context, ContextErrorCode, DeclaredCapability } from "@iotabox/types"
 import type { SandboxAssets } from "./assets"
 import type { SandboxInitMessage, SandboxInitPayload, SandboxReadyMessage } from "./protocol"
+import { ContextError } from "@iotabox/types"
 import { loadSandboxAssets } from "./assets"
 import { buildSandboxDocument } from "./document"
+import { createHostBridge } from "./host"
+import { RpcPeer } from "./rpc"
 
 export type SandboxSessionState = "created" | "loading" | "running" | "failed" | "stopped"
 
@@ -26,6 +29,7 @@ export interface SandboxSession {
   readonly state: SandboxSessionState
   start: () => Promise<void>
   stop: () => void
+  call: <T = unknown>(method: string, args?: unknown[]) => Promise<T>
 }
 
 const LOAD_TIMEOUT_MS = 10_000
@@ -86,7 +90,10 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
   const { context } = options
   let state: SandboxSessionState = "created"
   let port: MessagePort | null = null
+  let peer: RpcPeer | null = null
+  let bridge: ReturnType<typeof createHostBridge> | null = null
   let assetsPromise: Promise<SandboxAssets> | null = null
+  let detachAbort: (() => void) | null = null
 
   const fail = (error: unknown): void => {
     state = "failed"
@@ -100,6 +107,12 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
     if (state === "stopped")
       return
     state = "stopped"
+    detachAbort?.()
+    detachAbort = null
+    bridge?.dispose()
+    bridge = null
+    peer?.dispose()
+    peer = null
     port?.close()
     port = null
     frame.remove()
@@ -147,6 +160,43 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
       }
       frame.contentWindow?.postMessage(init, "*", [channel.port2])
       await ready
+
+      const hostBridge = createHostBridge(context)
+      const rpc = new RpcPeer(port, {
+        call: (method, args) => hostBridge.dispatch(method, args),
+        notify: (method, args) => {
+          hostBridge.notify(method, args)
+        },
+        makeError: (shape) => {
+          if (shape.code !== undefined)
+            return new ContextError(shape.code as ContextErrorCode, shape.message, shape.detail)
+          return new Error(shape.message)
+        },
+      })
+      bridge = hostBridge
+      peer = rpc
+      rpc.onEvent((name, eventPayload) => {
+        if (name === "error") {
+          const message = (eventPayload as { message?: string } | undefined)?.message ?? "沙箱运行错误"
+          options.onError?.(new Error(message))
+        }
+      })
+
+      const onAbort = (): void => {
+        const reason = signal.reason
+        rpc.sendEvent("abort", {
+          reason: typeof reason === "string"
+            ? reason
+            : undefined,
+        })
+      }
+      if (!signal.aborted)
+        signal.addEventListener("abort", onAbort, { once: true })
+      else
+        onAbort()
+      detachAbort = () => {
+        signal.removeEventListener("abort", onAbort)
+      }
       state = "running"
     }
     catch (error) {
@@ -164,5 +214,10 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
     },
     start,
     stop,
+    call<T = unknown>(method: string, args: unknown[] = []): Promise<T> {
+      if (peer === null)
+        return Promise.reject(new Error("sandbox session is not running"))
+      return peer.call(method, args) as Promise<T>
+    },
   }
 }
