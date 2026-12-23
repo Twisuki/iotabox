@@ -1,6 +1,7 @@
-import type { InstanceDriver, RegistryEntry } from "@iotabox/core"
+import type { InstanceDriver, InstanceDriverInput, RegistryEntry } from "@iotabox/core"
 import type { Context, PluginDefinition } from "@iotabox/types"
 import type { PluginDescriptor } from "./sandbox/descriptor"
+import type { SandboxSession } from "./sandbox/session"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
 import {
@@ -28,38 +29,28 @@ import { notifications, pushNotification } from "./host/notifications"
 import { createPageContext } from "./host/page-context"
 import { currentManager, inspectPlugin, rescanPlugins, setPluginEnabled as setPluginEnabledOn } from "./host/plugin-admin"
 import { trackProcesses } from "./host/process"
+import { removeSession, sessionOf, setSession } from "./host/sessions"
 import { bridge, hostPaths } from "./host/state"
 import { storeBinding } from "./host/store"
 import { createTabs, uiGuards } from "./host/tabs"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
+import { createSandboxSession } from "./sandbox/session"
+import { hiddenContainer, removeSurfaceContainer, tabContainer, widgetSlot } from "./sandbox/surface"
 import { toggleSidebar } from "./settings"
 import { releaseTasks } from "./tasks"
 import { toggleFullscreenWindow } from "./window"
 
 let closeTabLater: (id: string) => Promise<void> = () => Promise.resolve()
 
-const loader = createPluginLoader({ bridge })
+const loader = createPluginLoader()
 
 function rememberIcon(pluginId: string, definition: PluginDefinition): void {
   if (definition.icon !== undefined)
     usePluginIconStore.getState().setPluginIcon(pluginId, definition.icon)
 }
 
-async function loadDefinition(entry: RegistryEntry): Promise<PluginDefinition> {
-  if (entry.source === "external") {
-    if (entry.baseUrl === undefined)
-      throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no artifact`)
-    const definition = await loader.load({
-      pluginId: entry.manifest.id,
-      manifest: entry.manifest,
-      baseUrl: entry.baseUrl,
-      fingerprint: entry.fingerprint ?? "",
-    })
-    rememberIcon(entry.manifest.id, definition)
-    return definition
-  }
-
+async function loadBuiltinDefinition(entry: RegistryEntry): Promise<PluginDefinition> {
   const plugin = builtinPlugins.find(item => item.manifest.id === entry.manifest.id)
   if (plugin === undefined)
     throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no module`)
@@ -67,50 +58,118 @@ async function loadDefinition(entry: RegistryEntry): Promise<PluginDefinition> {
   return plugin.definition
 }
 
+function createInstanceCtx(entry: RegistryEntry, { record, controller, host: owner }: InstanceDriverInput): Context {
+  return createInstanceContext({
+    instanceId: record.info.instanceId,
+    pluginId: record.info.pluginId,
+    surface: record.info.surface,
+    widgetId: record.info.widgetId,
+    args: record.info.args,
+    source: entry.source,
+    capabilities: entry.manifest.capabilities ?? [],
+    signal: controller.signal,
+    paths: { data: hostPaths.data, temp: hostPaths.temp, cwd: null },
+    bridge,
+    host: owner,
+    bindings: createBindings(owner, record.info, controller, closeTabLater),
+  })
+}
+
+function inProcessDriver(instanceId: string, definition: PluginDefinition, ctx: Context): InstanceDriver {
+  return {
+    init: async () => {
+      const init = await definition.hooks?.onInit?.(ctx)
+      if (typeof init === "object" && init !== null && "abort" in init)
+        return { abort: true }
+    },
+    mount: async () => {
+      await definition.hooks?.onMount?.(ctx)
+    },
+    reactivate: async (args) => {
+      await definition.hooks?.onReactivate?.(ctx, args)
+    },
+    stop: async () => {
+      await definition.hooks?.onStop?.(ctx)
+    },
+    error: async (reason) => {
+      await definition.hooks?.onError?.(ctx, reason)
+    },
+    dispose: () => {
+      removeLiveInstance(instanceId)
+    },
+  }
+}
+
+function sandboxDriver(instanceId: string, session: SandboxSession): InstanceDriver {
+  return {
+    init: async () => {
+      await session.start()
+      const result = await session.call("lifecycle", ["init"])
+      if (typeof result === "object" && result !== null && "abort" in result)
+        return { abort: true }
+    },
+    mount: async () => {
+      await session.call("lifecycle", ["mount"])
+    },
+    reactivate: async (args) => {
+      await session.call("lifecycle", ["reactivate", args])
+    },
+    stop: async () => {
+      await session.call("lifecycle", ["stop"]).catch(() => undefined)
+    },
+    error: async (reason) => {
+      const payload = reason instanceof Error
+        ? {
+            name: reason.name,
+            message: reason.message,
+          }
+        : String(reason)
+      await session.call("lifecycle", ["error", payload]).catch(() => undefined)
+    },
+    dispose: () => {
+      session.stop()
+      removeSession(instanceId)
+      removeSurfaceContainer(instanceId)
+    },
+  }
+}
+
 const host = new Host({
-  async createDriver(entry: RegistryEntry, { record, controller, host: owner }): Promise<InstanceDriver> {
-    const definition = await loadDefinition(entry)
-    if (record.info.surface === "widget" && definition.widget?.every(item => item.id !== record.info.widgetId))
-      throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no widget ${record.info.widgetId}`)
-
-    const ctx: Context = createInstanceContext({
-      instanceId: record.info.instanceId,
-      pluginId: record.info.pluginId,
-      surface: record.info.surface,
-      widgetId: record.info.widgetId,
-      args: record.info.args,
-      source: entry.source,
-      capabilities: entry.manifest.capabilities ?? [],
-      signal: controller.signal,
-      paths: { data: hostPaths.data, temp: hostPaths.temp, cwd: null },
-      bridge,
-      host: owner,
-      bindings: createBindings(owner, record.info, controller, closeTabLater),
-    })
-    setLiveInstance(record.info.instanceId, { ctx, definition, widgetId: record.info.widgetId })
-
-    return {
-      init: async () => {
-        const init = await definition.hooks?.onInit?.(ctx)
-        if (typeof init === "object" && init !== null && "abort" in init)
-          return { abort: true }
-      },
-      mount: async () => {
-        await definition.hooks?.onMount?.(ctx)
-      },
-      reactivate: async (args) => {
-        await definition.hooks?.onReactivate?.(ctx, args)
-      },
-      stop: async () => {
-        await definition.hooks?.onStop?.(ctx)
-      },
-      error: async (reason) => {
-        await definition.hooks?.onError?.(ctx, reason)
-      },
-      dispose: () => {
-        removeLiveInstance(record.info.instanceId)
-      },
+  async createDriver(entry: RegistryEntry, input: InstanceDriverInput): Promise<InstanceDriver> {
+    const { record } = input
+    const needsWidget = record.info.surface === "widget"
+    if (entry.source === "external") {
+      const descriptor = await describePlugin(entry.manifest.id)
+      if (needsWidget && !descriptor.widgets.some(item => item.id === record.info.widgetId))
+        throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no widget ${record.info.widgetId}`)
+      const artifact = await loader.loadArtifact(entry)
+      const ctx = createInstanceCtx(entry, input)
+      const info = record.info
+      const container = info.surface === "widget"
+        ? widgetSlot(info.instanceId) ?? hiddenContainer(info.instanceId)
+        : info.hasTab
+          ? tabContainer(info.instanceId)
+          : hiddenContainer(info.instanceId)
+      const session = createSandboxSession({
+        context: ctx,
+        capabilities: entry.manifest.capabilities ?? [],
+        source: entry.source,
+        plugin: artifact,
+        container,
+        onError: (error) => {
+          void input.host.markFailed(info.instanceId, error.message).catch(() => undefined)
+        },
+      })
+      setSession(info.instanceId, session)
+      return sandboxDriver(info.instanceId, session)
     }
+
+    const definition = await loadBuiltinDefinition(entry)
+    if (needsWidget && definition.widget?.every(item => item.id !== record.info.widgetId))
+      throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no widget ${record.info.widgetId}`)
+    const ctx = createInstanceCtx(entry, input)
+    setLiveInstance(record.info.instanceId, { ctx, definition, widgetId: record.info.widgetId })
+    return inProcessDriver(record.info.instanceId, definition, ctx)
   },
 })
 
@@ -278,6 +337,10 @@ export const getPageView = (pageId: string) => tabs.getPageView(pageId)
 export const descriptorOf = (pluginId: string): Promise<PluginDescriptor> => describePlugin(pluginId)
 export const invalidateDescriptor = (pluginId?: string): void => invalidateDescriptorCache(pluginId)
 export { runWidgetAction, widgetActionEnabled } from "./host/widget-actions"
+
+export function setWidgetSize(instanceId: string, w: number, h: number): void {
+  sessionOf(instanceId)?.sendEvent("widget.size", { w, h })
+}
 
 /** 启动一个小组件实例, 返回实例 id; 同一摆放重复调用复用同一实例 */
 export async function openWidget(pluginId: string, widgetId: string, placementId: string, modes: Record<string, string>, config: unknown): Promise<string> {

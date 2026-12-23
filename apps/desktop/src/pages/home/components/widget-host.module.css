@@ -4,6 +4,7 @@
 }
 
 .frame {
+  position: relative;
   display: flex;
   flex: 1;
   min-width: 0;
@@ -16,4 +17,19 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--iotabox-color-surface);
 }

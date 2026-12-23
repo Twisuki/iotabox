@@ -32,6 +32,7 @@ export interface SandboxSession {
   start: () => Promise<void>
   stop: () => void
   call: <T = unknown>(method: string, args?: unknown[]) => Promise<T>
+  sendEvent: (name: string, payload?: unknown) => void
 }
 
 const LOAD_TIMEOUT_MS = 10_000
@@ -240,6 +241,9 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
       if (peer === null)
         return Promise.reject(new Error("sandbox session is not running"))
       return peer.call(method, args) as Promise<T>
+    },
+    sendEvent(name: string, payload?: unknown): void {
+      peer?.sendEvent(name, payload)
     },
   }
 }

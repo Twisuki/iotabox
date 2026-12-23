@@ -1,8 +1,7 @@
-import type { Context } from "@iotabox/types"
 import type { ReactNode } from "react"
 import type { TabView } from "@/stores/workbench"
 import { cx } from "@iotabox/ui"
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { TabBar } from "@/components/layout/tab-bar"
 import { TopBar } from "@/components/layout/top-bar"
@@ -12,21 +11,13 @@ import { PeekHost } from "@/components/notice/peek-host"
 import { ToastHost } from "@/components/notice/toast-host"
 import { TextMenu } from "@/components/text-menu"
 import { useWorkbench } from "@/hooks/workbench"
-import { closeTab, getInstance, getPageView, reportInstanceError } from "@/runtime/host"
+import { closeTab, getPageView, reportInstanceError } from "@/runtime/host"
 import { builtinPages } from "@/runtime/pages"
+import { setActiveSandboxTab, setTabLayerRect } from "@/runtime/sandbox/surface"
 import styles from "./app.module.css"
 
-function PluginView({ tabId }: Readonly<{ tabId: string }>): ReactNode {
-  const instance = getInstance(tabId)
-  const View = instance?.view as ((props: { ctx: Context }) => ReactNode) | undefined
-  if (instance === undefined || View === undefined)
-    return null
-
-  return (
-    <div className={styles.framed}>
-      <View ctx={instance.ctx} />
-    </div>
-  )
+function PluginView(): ReactNode {
+  return <div className={styles.framed} />
 }
 
 function PageView({ pageId }: Readonly<{ pageId: string }>): ReactNode {
@@ -59,7 +50,7 @@ function TabPane({ tab, active }: Readonly<{ tab: TabView, active: boolean }>): 
         }}
       >
         {tab.kind === "plugin"
-          ? <PluginView tabId={tab.id} />
+          ? <PluginView />
           : <PageView pageId={tab.pageId} />}
       </ErrorBoundary>
     </div>
@@ -69,16 +60,50 @@ function TabPane({ tab, active }: Readonly<{ tab: TabView, active: boolean }>): 
 export function App(): ReactNode {
   const { activeTabId, sidebarCollapsed, tabs } = useWorkbench()
   const mountedRef = useRef<Set<string>>(new Set())
+  const contentRef = useRef<HTMLElement>(null)
 
   if (activeTabId !== null)
     mountedRef.current.add(activeTabId)
+
+  const activeTab = tabs.find(tab => tab.id === activeTabId)
+
+  useEffect(() => {
+    setActiveSandboxTab(activeTab?.kind === "plugin"
+      ? activeTabId
+      : null)
+  }, [activeTab?.kind, activeTabId])
+
+  useEffect(() => {
+    const node = contentRef.current
+    if (node === null)
+      return
+    const sync = (): void => {
+      const rect = node.getBoundingClientRect()
+      setTabLayerRect({
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      })
+    }
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(node)
+    window.addEventListener("resize", sync)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("resize", sync)
+      setTabLayerRect(null)
+      setActiveSandboxTab(null)
+    }
+  }, [])
 
   return (
     <div className={cx(styles.workbench, sidebarCollapsed && styles.collapsed)}>
       <TopBar className={styles.top} />
       <TabBar className={styles.tabs} />
 
-      <main className={styles.content}>
+      <main ref={contentRef} className={styles.content}>
         {tabs.length === 0
           ? (
               <div className={styles.pane}>

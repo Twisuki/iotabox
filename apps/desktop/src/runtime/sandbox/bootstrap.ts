@@ -1,4 +1,4 @@
-import type { AgentRunResult, AgentSessionInfo, Context, DeclaredCapability, ProcessExit, StoreNamespace, WsCloseInfo } from "@iotabox/types"
+import type { AgentRunResult, AgentSessionInfo, Context, DeclaredCapability, InstanceHooks, ProcessExit, StoreNamespace, WidgetSpan, WsCloseInfo } from "@iotabox/types"
 import type { SandboxInitMessage, SandboxInitPayload, SandboxReadyMessage } from "./protocol"
 import type { RpcErrorShape } from "./rpc"
 import { describeDefinition } from "./descriptor"
@@ -7,6 +7,8 @@ import { RpcPeer } from "./rpc"
 interface RuntimeModules {
   react: {
     createElement: (type: unknown, props: Record<string, unknown> | null) => unknown
+    useState: <T>(initial: T | (() => T)) => [T, (next: T | ((prev: T) => T)) => void]
+    useEffect: (effect: () => void | (() => void), deps?: readonly unknown[]) => void
   }
   reactDomClient: {
     createRoot: (container: Element) => { render: (node: unknown) => void }
@@ -22,9 +24,24 @@ interface PluginModule {
   icon?: unknown
 }
 
+interface WidgetActionShape {
+  id: string
+  title: string
+  run: (ctx: Context) => unknown
+  enabled?: (ctx: Context) => boolean | Promise<boolean>
+}
+
+interface WidgetDefinitionShape {
+  id: string
+  name?: string
+  view?: unknown
+  actions?: WidgetActionShape[]
+}
+
 interface DefinitionShape {
   ui?: unknown
-  widget?: unknown
+  hooks?: InstanceHooks
+  widget?: WidgetDefinitionShape[]
 }
 
 const FS_METHODS = [
@@ -432,23 +449,49 @@ function createContextProxy(peer: RpcPeer, payload: SandboxInitPayload, runtime:
   return context
 }
 
-function mountView(runtime: RuntimeModules, definition: DefinitionShape, ctx: Context): void {
-  const view = definition.ui
-  if (typeof view !== "function")
+function mountSurface(runtime: RuntimeModules, definition: DefinitionShape, ctx: Context, payload: SandboxInitPayload, peer: RpcPeer): void {
+  if (payload.mode === "descriptor")
     return
   const container = document.getElementById("root")
   if (container === null)
     throw new Error("沙箱缺少根节点")
   const root = runtime.reactDomClient.createRoot(container)
+
+  if (payload.surface === "widget") {
+    const widget = Array.isArray(definition.widget)
+      ? definition.widget.find(item => item.id === payload.widgetId)
+      : undefined
+    const view = widget?.view
+    if (widget === undefined || typeof view !== "function")
+      throw new Error(`插件缺少小组件: ${String(payload.widgetId)}`)
+
+    function WidgetRoot(): unknown {
+      const [size, setSize] = runtime.react.useState<WidgetSpan>({ w: 1, h: 1 })
+      runtime.react.useEffect(() => peer.onEvent((name, eventPayload) => {
+        if (name !== "widget.size")
+          return
+        const next = eventPayload as { w?: unknown, h?: unknown } | undefined
+        if (typeof next?.w === "number" && typeof next?.h === "number")
+          setSize({ w: next.w, h: next.h })
+      }), [])
+      return runtime.react.createElement(view, { ctx, size })
+    }
+
+    root.render(runtime.react.createElement(WidgetRoot, null))
+    return
+  }
+
+  const view = definition.ui
+  if (typeof view !== "function")
+    return
   root.render(runtime.react.createElement(view, { ctx }))
 }
 
 function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
   const runtime = runtimeModules()
-  const handlers: Record<string, (args: unknown[]) => unknown> = {
-    ping: () => "pong",
-    describe: () => describeDefinition(pluginDefinition(), payload.capabilities),
-  }
+  const definition = pluginDefinition()
+  let context: Context | null = null
+  let handlers: Record<string, (args: unknown[]) => unknown> = {}
   const peer = new RpcPeer(port, {
     call: (method, args) => {
       const handler = handlers[method]
@@ -463,7 +506,67 @@ function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
     },
   })
 
-  const context = createContextProxy(peer, payload, runtime)
+  context = createContextProxy(peer, payload, runtime)
+  const activeContext = context
+
+  const requireContext = (): Context => {
+    if (context === null)
+      throw new Error("sandbox context is not ready")
+    return context
+  }
+
+  const widgetOf = (): WidgetDefinitionShape | undefined => (Array.isArray(definition.widget)
+    ? definition.widget.find(item => item.id === payload.widgetId)
+    : undefined)
+
+  handlers = {
+    "ping": () => "pong",
+    "describe": () => describeDefinition(definition, payload.capabilities),
+    "lifecycle": async (args) => {
+      const name = args[0]
+      const hooks = definition.hooks
+      if (name === "init")
+        return await hooks?.onInit?.(requireContext())
+      if (name === "mount") {
+        await hooks?.onMount?.(requireContext())
+        mountSurface(runtime, definition, activeContext, payload, peer)
+        return
+      }
+      if (name === "reactivate") {
+        await hooks?.onReactivate?.(requireContext(), args[1])
+        return
+      }
+      if (name === "stop") {
+        await hooks?.onStop?.(requireContext())
+        return
+      }
+      if (name === "error") {
+        const raw = args[1] as { name?: unknown, message?: unknown } | string | undefined
+        const error = typeof raw === "string"
+          ? new Error(raw)
+          : Object.assign(new Error(typeof raw?.message === "string"
+              ? raw.message
+              : "instance error"), {
+              name: typeof raw?.name === "string"
+                ? raw.name
+                : "Error",
+            })
+        await hooks?.onError?.(requireContext(), error)
+      }
+    },
+    "widget.action": async (args) => {
+      const action = widgetOf()?.actions?.find(item => item.id === args[0])
+      if (action === undefined)
+        throw new Error(`widget action ${String(args[0])} is missing`)
+      await action.run(requireContext())
+    },
+    "widget.actionEnabled": async (args) => {
+      const action = widgetOf()?.actions?.find(item => item.id === args[0])
+      if (action === undefined)
+        return false
+      return (await action.enabled?.(requireContext())) ?? true
+    },
+  }
 
   peer.onEvent((name, eventPayload) => {
     if (name !== "handle.event")
@@ -483,18 +586,6 @@ function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
       message: String(event.reason),
     })
   })
-
-  try {
-    if (payload.mode !== "descriptor")
-      mountView(runtime, pluginDefinition(), context)
-  }
-  catch (error) {
-    peer.sendEvent("error", {
-      message: error instanceof Error
-        ? error.message
-        : String(error),
-    })
-  }
 }
 
 function handleInit(event: MessageEvent): void {
