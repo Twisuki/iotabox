@@ -113,7 +113,7 @@ pnpm workspace 加 Turbo, 分三层:
   "id": "hello",
   "name": "问候",
   "version": "0.1.0",
-  "hostApi": "^0.4.0",
+  "hostApi": "^0.6.0",
   "entry": "index.js",
   "ui": true,
   "capabilities": ["toast"],
