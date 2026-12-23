@@ -200,6 +200,21 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
             return new ContextError(shape.code as ContextErrorCode, shape.message, shape.detail)
           return new Error(shape.message)
         },
+        formatError: (error) => {
+          const shape = error as { code?: unknown, message?: unknown } | null
+          const code = typeof shape?.code === "string"
+            ? shape.code
+            : undefined
+          const message = typeof shape?.message === "string"
+            ? shape.message
+            : String(error)
+          return {
+            code,
+            message: message.length > 2000
+              ? `${message.slice(0, 2000)}...`
+              : message,
+          }
+        },
       })
       peer = rpc
       hostBridge?.attachPeer(rpc)

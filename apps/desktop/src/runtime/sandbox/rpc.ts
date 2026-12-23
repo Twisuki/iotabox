@@ -10,6 +10,7 @@ export interface RpcPeerOptions {
   onAbort?: (id: number) => void
   onRaw?: (message: unknown) => void
   makeError?: (shape: RpcErrorShape) => Error
+  formatError?: (error: unknown) => RpcErrorShape
 }
 
 interface Pending {
@@ -55,6 +56,32 @@ type KnownMessage = RequestMessage | ResponseMessage | NotifyMessage | EventMess
 
 const FN_MARKER = "__iotaboxFn"
 const ABORT_MARKER = "__iotaboxAbort"
+const MAX_PAYLOAD_BYTES = 16 * 1024 * 1024
+
+function payloadBytes(value: unknown, seen = new Set<unknown>()): number {
+  if (typeof value === "string")
+    return value.length * 2
+  if (typeof value === "number" || typeof value === "boolean" || value === null || value === undefined)
+    return 8
+  if (value instanceof Uint8Array)
+    return value.byteLength
+  if (typeof value !== "object")
+    return 16
+  if (seen.has(value))
+    return 8
+  seen.add(value)
+  if (Array.isArray(value))
+    return value.reduce((sum, item) => sum + payloadBytes(item, seen) + 8, 0)
+  let total = 0
+  for (const [key, item] of Object.entries(value as Record<string, unknown>))
+    total += key.length * 2 + payloadBytes(item, seen) + 8
+  return total
+}
+
+function assertPayloadSize(value: unknown): void {
+  if (payloadBytes(value) > MAX_PAYLOAD_BYTES)
+    throw new Error(`rpc payload too large (> ${MAX_PAYLOAD_BYTES} bytes)`)
+}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object")
@@ -123,6 +150,8 @@ export class RpcPeer {
   }
 
   private readonly handleMessage = (event: MessageEvent): void => {
+    if (this.disposed)
+      return
     const data: unknown = event.data
     if (!isKnownMessage(data)) {
       this.rawHandlers.forEach(handler => handler(data))
@@ -150,11 +179,26 @@ export class RpcPeer {
   }
 
   private async handleRequest(message: RequestMessage): Promise<void> {
-    const args = this.decode(message.args) as unknown[]
+    if (typeof message.id !== "number") {
+      this.send({
+        t: "res",
+        id: -1,
+        ok: false,
+        error: { message: "invalid rpc request" },
+      } satisfies ResponseMessage)
+      return
+    }
+    const args = this.decode(Array.isArray(message.args)
+      ? message.args
+      : []) as unknown[]
     try {
       const value = message.kind === "call"
-        ? await this.options.call(message.method ?? "", args)
-        : await this.invokeLocalFn(message.fn ?? 0, args)
+        ? await this.options.call(typeof message.method === "string"
+            ? message.method
+            : "", args)
+        : await this.invokeLocalFn(typeof message.fn === "number"
+            ? message.fn
+            : 0, args)
       this.send({
         t: "res",
         id: message.id,
@@ -163,11 +207,12 @@ export class RpcPeer {
       } satisfies ResponseMessage)
     }
     catch (error) {
+      const format = this.options.formatError ?? normalizeError
       this.send({
         t: "res",
         id: message.id,
         ok: false,
-        error: normalizeError(error),
+        error: format(error),
       } satisfies ResponseMessage)
     }
   }
@@ -235,39 +280,71 @@ export class RpcPeer {
   }
 
   sendEvent(name: string, payload?: unknown): void {
-    this.send({
-      t: "event",
-      name,
-      payload: this.encode(payload),
-    } satisfies EventMessage)
+    try {
+      const encoded = this.encode(payload)
+      assertPayloadSize(encoded)
+      this.send({
+        t: "event",
+        name,
+        payload: encoded,
+      } satisfies EventMessage)
+    }
+    catch {
+      // 过大或不可编码的事件直接丢弃
+    }
   }
 
   call(method: string, args: unknown[] = []): Promise<unknown> {
-    return this.request({
-      t: "req",
-      id: this.nextRequest++,
-      kind: "call",
-      method,
-      args: this.encode(args) as unknown[],
-    })
+    try {
+      const encoded = this.encode(args) as unknown[]
+      assertPayloadSize(encoded)
+      return this.request({
+        t: "req",
+        id: this.nextRequest++,
+        kind: "call",
+        method,
+        args: encoded,
+      })
+    }
+    catch (error) {
+      return Promise.reject(error instanceof Error
+        ? error
+        : new Error(String(error)))
+    }
   }
 
   notify(method: string, args: unknown[] = []): void {
-    this.send({
-      t: "notify",
-      method,
-      args: this.encode(args) as unknown[],
-    } satisfies NotifyMessage)
+    try {
+      const encoded = this.encode(args) as unknown[]
+      assertPayloadSize(encoded)
+      this.send({
+        t: "notify",
+        method,
+        args: encoded,
+      } satisfies NotifyMessage)
+    }
+    catch {
+      // 通知类调用忽略错误
+    }
   }
 
   invokeRemoteFn(fn: number, args: unknown[]): Promise<unknown> {
-    return this.request({
-      t: "req",
-      id: this.nextRequest++,
-      kind: "fn",
-      fn,
-      args: this.encode(args) as unknown[],
-    })
+    try {
+      const encoded = this.encode(args) as unknown[]
+      assertPayloadSize(encoded)
+      return this.request({
+        t: "req",
+        id: this.nextRequest++,
+        kind: "fn",
+        fn,
+        args: encoded,
+      })
+    }
+    catch (error) {
+      return Promise.reject(error instanceof Error
+        ? error
+        : new Error(String(error)))
+    }
   }
 
   private request(message: RequestMessage): Promise<unknown> {

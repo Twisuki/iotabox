@@ -1,6 +1,6 @@
 import { SANDBOX_BASE_CSS } from "./theme"
 
-const SANDBOX_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'"
+const SANDBOX_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'"
 
 export interface SandboxDocumentInput {
   runtimeJs: string
