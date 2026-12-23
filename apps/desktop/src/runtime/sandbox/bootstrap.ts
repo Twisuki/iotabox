@@ -1,4 +1,4 @@
-import type { Context, DeclaredCapability, StoreNamespace } from "@iotabox/types"
+import type { AgentRunResult, AgentSessionInfo, Context, DeclaredCapability, ProcessExit, StoreNamespace, WsCloseInfo } from "@iotabox/types"
 import type { SandboxInitMessage, SandboxInitPayload, SandboxReadyMessage } from "./protocol"
 import type { RpcErrorShape } from "./rpc"
 import { RpcPeer } from "./rpc"
@@ -104,6 +104,74 @@ function canCapability(payload: SandboxInitPayload, runtime: RuntimeModules, cap
   return false
 }
 
+const handleLast = new Map<string, unknown>()
+const handleSubs = new Map<string, Set<(payload: unknown) => void>>()
+
+function eventKey(handleId: number, name: string): string {
+  return `${handleId}:${name}`
+}
+
+function dispatchHandleEvent(handleId: number, name: string, payload: unknown): void {
+  const key = eventKey(handleId, name)
+  handleLast.set(key, payload)
+  const subs = handleSubs.get(key)
+  if (subs === undefined)
+    return
+  for (const callback of [...subs])
+    callback(payload)
+}
+
+function onHandleEvent(handleId: number, name: string, callback: (payload: unknown) => void): () => void {
+  const key = eventKey(handleId, name)
+  if (handleLast.has(key)) {
+    const payload = handleLast.get(key)
+    queueMicrotask(() => {
+      callback(payload)
+    })
+  }
+  let subs = handleSubs.get(key)
+  if (subs === undefined) {
+    subs = new Set()
+    handleSubs.set(key, subs)
+  }
+  subs.add(callback)
+  return () => {
+    subs?.delete(callback)
+  }
+}
+
+function readableStream(peer: RpcPeer, streamId: number): ReadableStream<Uint8Array> {
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const result = await peer.call("stream.pull", [streamId]) as { done: boolean, chunk?: Uint8Array }
+        if (result.done)
+          controller.close()
+        else if (result.chunk !== undefined)
+          controller.enqueue(result.chunk)
+      }
+      catch (error) {
+        controller.error(error instanceof Error
+          ? error
+          : new Error(String(error)))
+      }
+    },
+    cancel() {
+      peer.notify("stream.cancel", [streamId])
+    },
+  })
+}
+
+function writableStream(peer: RpcPeer, streamId: number): WritableStream<Uint8Array> {
+  return new WritableStream<Uint8Array>({
+    write: chunk => peer.call("stream.write", [streamId, chunk]) as Promise<void>,
+    close: () => peer.call("stream.close", [streamId]) as Promise<void>,
+    abort: () => {
+      peer.notify("stream.abort", [streamId])
+    },
+  })
+}
+
 function createContextProxy(peer: RpcPeer, payload: SandboxInitPayload, runtime: RuntimeModules): Context {
   const call = <T = unknown>(method: string, args: unknown[] = []): Promise<T> => peer.call(method, args) as Promise<T>
   const notify = (method: string, args: unknown[] = []): void => {
@@ -119,9 +187,6 @@ function createContextProxy(peer: RpcPeer, payload: SandboxInitPayload, runtime:
   const handleCall = (handleId: number, method: string, args: unknown[] = []): void => {
     notify("handle.call", [handleId, method, args])
   }
-  const unavailable = <T = never>(feature: string): Promise<T> => Promise.reject(
-    new runtime.types.ContextError("EUNAVAILABLE", `${feature} is not available in sandbox yet`),
-  )
   const can = (capability: string): boolean => canCapability(payload, runtime, capability)
 
   function subscribe(method: string, args: unknown[]): () => void {
@@ -200,7 +265,38 @@ function createContextProxy(peer: RpcPeer, payload: SandboxInitPayload, runtime:
     fs: apiProxy<Context["fs"]>("fs", FS_METHODS),
     process: {
       ...apiProxy<Pick<Context["process"], "exec" | "which" | "open">>("process", PROCESS_METHODS),
-      spawn: () => unavailable("process.spawn"),
+      spawn: (command, argv, opts) => call<{
+        handleId: number
+        props: { id: string, pid: number }
+        streams: { stdin: number | null, stdout: number | null, stderr: number | null }
+      }>("process.spawn", [command, argv, opts]).then((result) => {
+        let resolveExit: (exit: ProcessExit) => void = () => undefined
+        const exit = new Promise<ProcessExit>((resolve) => {
+          resolveExit = resolve
+        })
+        onHandleEvent(result.handleId, "exit", payload => resolveExit(payload as ProcessExit))
+        return {
+          id: result.props.id,
+          pid: result.props.pid,
+          stdin: result.streams.stdin === null
+            ? null
+            : writableStream(peer, result.streams.stdin),
+          stdout: result.streams.stdout === null
+            ? null
+            : readableStream(peer, result.streams.stdout),
+          stderr: result.streams.stderr === null
+            ? null
+            : readableStream(peer, result.streams.stderr),
+          exit,
+          kill: (signal?: "SIGTERM" | "SIGINT" | "SIGKILL") => call("handle.call", [
+            result.handleId,
+            "kill",
+            [signal],
+          ]) as Promise<void>,
+          alive: () => call<boolean>("handle.call", [result.handleId, "alive"]),
+          onExit: callback => onHandleEvent(result.handleId, "exit", payload => callback(payload as ProcessExit)),
+        }
+      }),
     },
     instances: apiProxy<Context["instances"]>("instances", INSTANCES_METHODS),
     endpoints: {
@@ -215,10 +311,51 @@ function createContextProxy(peer: RpcPeer, payload: SandboxInitPayload, runtime:
     registry: apiProxy<Context["registry"]>("registry", REGISTRY_METHODS),
     net: {
       http: {
-        fetch: () => unavailable("net.http.fetch"),
+        fetch: (url, init) => call<{
+          handleId: number
+          props: { status: number, statusText: string, headers: Record<string, string>, url: string }
+          stream: number | null
+        }>("net.http.fetch", [url, init]).then(result => ({
+          status: result.props.status,
+          statusText: result.props.statusText,
+          headers: result.props.headers,
+          url: result.props.url,
+          body: result.stream === null
+            ? new ReadableStream<Uint8Array>()
+            : readableStream(peer, result.stream),
+          arrayBuffer: () => call<Uint8Array>("handle.call", [result.handleId, "arrayBuffer"]),
+          text: () => call<string>("handle.call", [result.handleId, "text"]),
+          json: <T = unknown>() => call<T>("handle.call", [result.handleId, "json"]),
+          cancel: () => call("handle.call", [result.handleId, "cancel"]) as Promise<void>,
+        })),
       },
       ws: {
-        connect: () => unavailable("net.ws.connect"),
+        connect: (url, opts) => call<{
+          handleId: number
+          props: { id: string, url: string, protocol: string | null }
+        }>("net.ws.connect", [url, opts]).then((result) => {
+          let resolveClosed: (info: WsCloseInfo) => void = () => undefined
+          const closed = new Promise<WsCloseInfo>((resolve) => {
+            resolveClosed = resolve
+          })
+          onHandleEvent(result.handleId, "closed", payload => resolveClosed(payload as WsCloseInfo))
+          return {
+            id: result.props.id,
+            url: result.props.url,
+            protocol: result.props.protocol,
+            send: message => call("handle.call", [
+              result.handleId,
+              "send",
+              [message],
+            ]) as Promise<void>,
+            close: (code?: number, reason?: string) => call("handle.call", [
+              result.handleId,
+              "close",
+              [code, reason],
+            ]) as Promise<void>,
+            closed,
+          }
+        }),
       },
     },
     host: apiProxy<Context["host"]>("host", HOST_METHODS),
@@ -258,9 +395,35 @@ function createContextProxy(peer: RpcPeer, payload: SandboxInitPayload, runtime:
       global: storeNamespace("global", "store:global:read"),
     },
     agent: {
-      start: () => unavailable("agent.start"),
-      run: () => unavailable("agent.run"),
-      list: () => unavailable("agent.list"),
+      start: opts => call<{
+        handleId: number
+        props: { id: string, cwd: string, access: "read" | "write" | "exec", status: "starting" | "idle" | "running" | "stopped" }
+      }>("agent.start", [opts]).then((result) => {
+        const handleId = result.handleId
+        return {
+          id: result.props.id,
+          cwd: result.props.cwd,
+          access: result.props.access,
+          status: result.props.status,
+          prompt: (text, promptOpts) => call("handle.call", [
+            handleId,
+            "prompt",
+            [text, promptOpts],
+          ]) as Promise<"started" | "queued" | "handled">,
+          steer: text => call("handle.call", [
+            handleId,
+            "steer",
+            [text],
+          ]) as Promise<void>,
+          abort: () => call("handle.call", [handleId, "abort"]) as Promise<void>,
+          stop: () => call("handle.call", [handleId, "stop"]) as Promise<void>,
+          messages: () => call<unknown[]>("handle.call", [handleId, "messages"]),
+          on: callback => subscribe("agent.on", [handleId, callback]),
+          focus: () => call("handle.call", [handleId, "focus"]) as Promise<void>,
+        }
+      }),
+      run: opts => call<AgentRunResult>("agent.run", [opts]),
+      list: () => call<AgentSessionInfo[]>("agent.list"),
     },
     can: capability => can(capability),
   }
@@ -299,6 +462,14 @@ function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
   })
 
   const context = createContextProxy(peer, payload, runtime)
+
+  peer.onEvent((name, eventPayload) => {
+    if (name !== "handle.event")
+      return
+    const payloadEvent = eventPayload as { handleId?: unknown, event?: unknown, payload?: unknown }
+    if (typeof payloadEvent.handleId === "number" && typeof payloadEvent.event === "string")
+      dispatchHandleEvent(payloadEvent.handleId, payloadEvent.event, payloadEvent.payload)
+  })
 
   window.addEventListener("error", (event) => {
     peer.sendEvent("error", {

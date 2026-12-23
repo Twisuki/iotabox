@@ -175,6 +175,7 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
       })
       bridge = hostBridge
       peer = rpc
+      hostBridge.attachPeer(rpc)
       rpc.onEvent((name, eventPayload) => {
         if (name === "error") {
           const message = (eventPayload as { message?: string } | undefined)?.message ?? "沙箱运行错误"

@@ -1,4 +1,5 @@
-import type { AlertOptions, Context, EndpointHandler, NotifyOptions, TaskOptions, ToastOptions } from "@iotabox/types"
+import type { AgentEvent, AgentSessionHandle, AlertOptions, Context, EndpointHandler, HttpRequestInit, NotifyOptions, ProcessExit, SpawnOptions, TaskOptions, ToastOptions, WsCloseInfo, WsConnectOptions } from "@iotabox/types"
+import type { RpcPeer } from "./rpc"
 import { ContextError } from "@iotabox/types"
 
 type Handler = (args: unknown[]) => unknown
@@ -10,6 +11,7 @@ interface HandleRecord {
 }
 
 export interface HostBridge {
+  attachPeer: (peer: RpcPeer) => void
   dispatch: (method: string, args: unknown[]) => unknown
   notify: (method: string, args: unknown[]) => void
   dispose: () => void
@@ -110,7 +112,40 @@ export function createHostBridge(context: Context): HostBridge {
   const handlers = new Map<string, Handler>()
   const handles = new Map<number, HandleRecord>()
   const disposers = new Map<number, () => void>()
+  const outStreams = new Map<number, { source: ReadableStream<Uint8Array>, reader: ReadableStreamDefaultReader<Uint8Array> | null }>()
+  const inStreams = new Map<number, { target: WritableStream<Uint8Array>, writer: WritableStreamDefaultWriter<Uint8Array> | null }>()
   let nextHandle = 1
+  let peer: RpcPeer | null = null
+
+  const sendHandleEvent = (handleId: number, event: string, payload: unknown): void => {
+    peer?.sendEvent("handle.event", {
+      handleId,
+      event,
+      payload,
+    })
+  }
+
+  const registerOutStream = (source: ReadableStream<Uint8Array> | null): number | null => {
+    if (source === null)
+      return null
+    const id = nextHandle++
+    outStreams.set(id, {
+      source,
+      reader: null,
+    })
+    return id
+  }
+
+  const registerInStream = (target: WritableStream<Uint8Array> | null): number | null => {
+    if (target === null)
+      return null
+    const id = nextHandle++
+    inStreams.set(id, {
+      target,
+      writer: null,
+    })
+    return id
+  }
 
   const registerHandle = (kind: string, target: object, allowed: string[]): number => {
     const id = nextHandle++
@@ -187,6 +222,162 @@ export function createHostBridge(context: Context): HostBridge {
 
   handlers.set("alert", args => context.alert(args[0] as AlertOptions))
 
+  handlers.set("process.spawn", async (args) => {
+    const [command, argv, opts] = args as [string, string[] | undefined, SpawnOptions | undefined]
+    const handle = await context.process.spawn(command, argv, opts)
+    const handleId = registerHandle("spawn", handle as unknown as object, ["kill", "alive"])
+    void handle.exit.then((exit: ProcessExit) => {
+      sendHandleEvent(handleId, "exit", exit)
+    })
+    return {
+      handleId,
+      props: {
+        id: handle.id,
+        pid: handle.pid,
+      },
+      streams: {
+        stdin: registerInStream(handle.stdin),
+        stdout: registerOutStream(handle.stdout),
+        stderr: registerOutStream(handle.stderr),
+      },
+    }
+  })
+
+  handlers.set("net.http.fetch", async (args) => {
+    const [url, init] = args as [string, HttpRequestInit | undefined]
+    const response = await context.net.http.fetch(url, init)
+    const handleId = registerHandle("http", response as unknown as object, [
+      "arrayBuffer",
+      "text",
+      "json",
+      "cancel",
+    ])
+    return {
+      handleId,
+      props: {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+        url: response.url,
+      },
+      stream: registerOutStream(response.body),
+    }
+  })
+
+  handlers.set("net.ws.connect", async (args) => {
+    const [url, opts] = args as [string, WsConnectOptions | undefined]
+    const connection = await context.net.ws.connect(url, opts)
+    const handleId = registerHandle("ws", connection as unknown as object, ["send", "close"])
+    void connection.closed.then((info: WsCloseInfo) => {
+      sendHandleEvent(handleId, "closed", info)
+    })
+    return {
+      handleId,
+      props: {
+        id: connection.id,
+        url: connection.url,
+        protocol: connection.protocol,
+      },
+    }
+  })
+
+  handlers.set("agent.start", async (args) => {
+    const handle = await context.agent.start(args[0] as Parameters<Context["agent"]["start"]>[0])
+    const handleId = registerHandle("agent", handle as unknown as object, [
+      "prompt",
+      "steer",
+      "abort",
+      "stop",
+      "messages",
+      "focus",
+    ])
+    return {
+      handleId,
+      props: {
+        id: handle.id,
+        cwd: handle.cwd,
+        access: handle.access,
+        status: handle.status,
+      },
+    }
+  })
+
+  handlers.set("agent.run", args => context.agent.run(args[0] as Parameters<Context["agent"]["run"]>[0]))
+  handlers.set("agent.list", () => context.agent.list())
+
+  handlers.set("agent.on", (args) => {
+    const handleId = args[0] as number
+    const record = handles.get(handleId)
+    if (record === undefined || record.kind !== "agent")
+      throw new ContextError("ENOENT", `agent session ${handleId} is missing`)
+    const handle = record.target as unknown as AgentSessionHandle
+    const dispose = handle.on(args[1] as (event: AgentEvent) => void)
+    return {
+      handleId: registerDispose(dispose),
+    }
+  })
+
+  handlers.set("stream.pull", async (args) => {
+    const streamId = args[0] as number
+    const entry = outStreams.get(streamId)
+    if (entry === undefined)
+      throw new ContextError("ENOENT", `stream ${streamId} is missing`)
+    entry.reader ??= entry.source.getReader()
+    const result = await entry.reader.read()
+    if (result.done) {
+      outStreams.delete(streamId)
+      return { done: true }
+    }
+    return {
+      done: false,
+      chunk: result.value,
+    }
+  })
+
+  handlers.set("stream.cancel", (args) => {
+    const streamId = args[0] as number
+    const entry = outStreams.get(streamId)
+    if (entry === undefined)
+      return
+    outStreams.delete(streamId)
+    if (entry.reader !== null)
+      void entry.reader.cancel().catch(() => undefined)
+    else
+      void entry.source.cancel().catch(() => undefined)
+  })
+
+  handlers.set("stream.write", async (args) => {
+    const streamId = args[0] as number
+    const chunk = args[1] as Uint8Array
+    const entry = inStreams.get(streamId)
+    if (entry === undefined)
+      throw new ContextError("ENOENT", `stream ${streamId} is missing`)
+    entry.writer ??= entry.target.getWriter()
+    await entry.writer.write(chunk)
+  })
+
+  handlers.set("stream.close", async (args) => {
+    const streamId = args[0] as number
+    const entry = inStreams.get(streamId)
+    if (entry === undefined)
+      return
+    inStreams.delete(streamId)
+    entry.writer ??= entry.target.getWriter()
+    await entry.writer.close()
+  })
+
+  handlers.set("stream.abort", (args) => {
+    const streamId = args[0] as number
+    const entry = inStreams.get(streamId)
+    if (entry === undefined)
+      return
+    inStreams.delete(streamId)
+    if (entry.writer !== null)
+      void entry.writer.abort().catch(() => undefined)
+    else
+      void entry.target.abort().catch(() => undefined)
+  })
+
   handlers.set("handle.call", async (args) => {
     const handleId = args[0] as number
     const method = args[1] as string
@@ -231,10 +422,24 @@ export function createHostBridge(context: Context): HostBridge {
     }
     disposers.clear()
     handles.clear()
+    for (const entry of outStreams.values()) {
+      if (entry.reader !== null)
+        void entry.reader.cancel().catch(() => undefined)
+      else
+        void entry.source.cancel().catch(() => undefined)
+    }
+    outStreams.clear()
+    for (const entry of inStreams.values())
+      void entry.target.abort().catch(() => undefined)
+    inStreams.clear()
     handlers.clear()
+    peer = null
   }
 
   return {
+    attachPeer(next) {
+      peer = next
+    },
     dispatch,
     notify(method, args) {
       try {
