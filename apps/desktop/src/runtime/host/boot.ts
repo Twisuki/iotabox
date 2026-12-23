@@ -16,6 +16,7 @@ export async function bootPaths(): Promise<void> {
     setHostVersion(paths.version)
     Object.assign(hostPaths, {
       root: paths.root,
+      builtinPlugins: paths.builtinPlugins,
       data: paths.data,
       plugins: paths.plugins,
       logs: paths.logs,

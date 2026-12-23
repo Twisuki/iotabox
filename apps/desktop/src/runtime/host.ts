@@ -1,5 +1,5 @@
 import type { InstanceDriver, InstanceDriverInput, RegistryEntry } from "@iotabox/core"
-import type { Context, PluginDefinition } from "@iotabox/types"
+import type { Context } from "@iotabox/types"
 import type { PluginDescriptor } from "./sandbox/descriptor"
 import type { SandboxSession } from "./sandbox/session"
 import { createContext as createInstanceContext } from "@iotabox/context"
@@ -10,7 +10,6 @@ import {
 
 } from "@iotabox/types"
 import { log } from "@/logger"
-import { usePluginIconStore } from "@/stores/plugin-icon"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { releaseOwnerSessions } from "./agent/manager"
 import { configureAgentTools, installAgentToolBridge } from "./agent/tools"
@@ -23,7 +22,6 @@ import { bindDescriptorHost, describePlugin, invalidateDescriptor as invalidateD
 import { installEndpointRegistry } from "./host/endpoints"
 import { watchGlobalErrors } from "./host/errors"
 import { quitHost, restartHost } from "./host/exit"
-import { removeLiveInstance, setLiveInstance } from "./host/live"
 import { trackNet } from "./host/net"
 import { notifications, pushNotification } from "./host/notifications"
 import { createPageContext } from "./host/page-context"
@@ -45,19 +43,6 @@ let closeTabLater: (id: string) => Promise<void> = () => Promise.resolve()
 
 const loader = createPluginLoader()
 
-function rememberIcon(pluginId: string, definition: PluginDefinition): void {
-  if (definition.icon !== undefined)
-    usePluginIconStore.getState().setPluginIcon(pluginId, definition.icon)
-}
-
-async function loadBuiltinDefinition(entry: RegistryEntry): Promise<PluginDefinition> {
-  const plugin = builtinPlugins.find(item => item.manifest.id === entry.manifest.id)
-  if (plugin === undefined)
-    throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no module`)
-  rememberIcon(entry.manifest.id, plugin.definition)
-  return plugin.definition
-}
-
 function createInstanceCtx(entry: RegistryEntry, { record, controller, host: owner }: InstanceDriverInput): Context {
   return createInstanceContext({
     instanceId: record.info.instanceId,
@@ -73,31 +58,6 @@ function createInstanceCtx(entry: RegistryEntry, { record, controller, host: own
     host: owner,
     bindings: createBindings(owner, record.info, controller, closeTabLater),
   })
-}
-
-function inProcessDriver(instanceId: string, definition: PluginDefinition, ctx: Context): InstanceDriver {
-  return {
-    init: async () => {
-      const init = await definition.hooks?.onInit?.(ctx)
-      if (typeof init === "object" && init !== null && "abort" in init)
-        return { abort: true }
-    },
-    mount: async () => {
-      await definition.hooks?.onMount?.(ctx)
-    },
-    reactivate: async (args) => {
-      await definition.hooks?.onReactivate?.(ctx, args)
-    },
-    stop: async () => {
-      await definition.hooks?.onStop?.(ctx)
-    },
-    error: async (reason) => {
-      await definition.hooks?.onError?.(ctx, reason)
-    },
-    dispose: () => {
-      removeLiveInstance(instanceId)
-    },
-  }
 }
 
 function sandboxDriver(instanceId: string, session: SandboxSession): InstanceDriver {
@@ -137,39 +97,29 @@ function sandboxDriver(instanceId: string, session: SandboxSession): InstanceDri
 const host = new Host({
   async createDriver(entry: RegistryEntry, input: InstanceDriverInput): Promise<InstanceDriver> {
     const { record } = input
-    const needsWidget = record.info.surface === "widget"
-    if (entry.source === "external") {
-      const descriptor = await describePlugin(entry.manifest.id)
-      if (needsWidget && !descriptor.widgets.some(item => item.id === record.info.widgetId))
-        throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no widget ${record.info.widgetId}`)
-      const artifact = await loader.loadArtifact(entry)
-      const ctx = createInstanceCtx(entry, input)
-      const info = record.info
-      const container = info.surface === "widget"
-        ? widgetSlot(info.instanceId) ?? hiddenContainer(info.instanceId)
-        : info.hasTab
-          ? tabContainer(info.instanceId)
-          : hiddenContainer(info.instanceId)
-      const session = createSandboxSession({
-        context: ctx,
-        capabilities: entry.manifest.capabilities ?? [],
-        source: entry.source,
-        plugin: artifact,
-        container,
-        onError: (error) => {
-          void input.host.markFailed(info.instanceId, error.message).catch(() => undefined)
-        },
-      })
-      setSession(info.instanceId, session)
-      return sandboxDriver(info.instanceId, session)
-    }
-
-    const definition = await loadBuiltinDefinition(entry)
-    if (needsWidget && definition.widget?.every(item => item.id !== record.info.widgetId))
+    const descriptor = await describePlugin(entry.manifest.id)
+    if (record.info.surface === "widget" && !descriptor.widgets.some(item => item.id === record.info.widgetId))
       throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no widget ${record.info.widgetId}`)
+    const artifact = await loader.loadArtifact(entry)
     const ctx = createInstanceCtx(entry, input)
-    setLiveInstance(record.info.instanceId, { ctx, definition, widgetId: record.info.widgetId })
-    return inProcessDriver(record.info.instanceId, definition, ctx)
+    const info = record.info
+    const container = info.surface === "widget"
+      ? widgetSlot(info.instanceId) ?? hiddenContainer(info.instanceId)
+      : info.hasTab
+        ? tabContainer(info.instanceId)
+        : hiddenContainer(info.instanceId)
+    const session = createSandboxSession({
+      context: ctx,
+      capabilities: entry.manifest.capabilities ?? [],
+      source: entry.source,
+      plugin: artifact,
+      container,
+      onError: (error) => {
+        void input.host.markFailed(info.instanceId, error.message).catch(() => undefined)
+      },
+    })
+    setSession(info.instanceId, session)
+    return sandboxDriver(info.instanceId, session)
   },
 })
 
@@ -178,9 +128,8 @@ trackProcesses(host)
 trackNet(host)
 bindDescriptorHost(host)
 
-for (const plugin of builtinPlugins) {
-  host.register({ manifest: plugin.manifest, source: "builtin", enabled: true })
-  rememberIcon(plugin.manifest.id, plugin.definition)
+for (const manifest of builtinPlugins) {
+  host.register({ manifest, source: "builtin", enabled: true })
 }
 
 const access = createAccess(host)
@@ -324,7 +273,6 @@ export { quitHost, restartHost } from "./host/exit"
 export { confirmHost, notifHost, resolveAlert, settlePluginInstall, toastHost } from "./host/notifications"
 export { inspectPlugin, installPlugin, pickPluginFolder, removePlugin, rescanPlugins, updatePlugin } from "./host/plugin-admin"
 
-export const getInstance = (instanceId: string) => access.getInstance(instanceId)
 export const reportInstanceError = (instanceId: string, error: unknown): void => access.reportInstanceError(instanceId, error)
 
 export { closeTab }

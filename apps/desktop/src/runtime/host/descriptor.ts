@@ -2,8 +2,6 @@ import type { Host, RegistryEntry } from "@iotabox/core"
 import type { PluginDescriptor } from "../sandbox/descriptor"
 import type { SandboxSession } from "../sandbox/session"
 import { ContextError } from "@iotabox/types"
-import { builtinPlugins } from "../builtin"
-import { describeDefinition } from "../sandbox/descriptor"
 import { createSandboxSession } from "../sandbox/session"
 import { loadPluginArtifact } from "./artifact"
 
@@ -36,13 +34,6 @@ function entryOf(pluginId: string): RegistryEntry {
   if (!entry.enabled)
     throw new ContextError("EPERM", `plugin ${pluginId} is disabled`)
   return entry
-}
-
-async function builtinDescriptor(entry: RegistryEntry): Promise<PluginDescriptor> {
-  const plugin = builtinPlugins.find(item => item.manifest.id === entry.manifest.id)
-  if (plugin === undefined)
-    throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no module`)
-  return describeDefinition(plugin.definition, entry.manifest.capabilities ?? [])
 }
 
 async function sandboxDescriptor(entry: RegistryEntry): Promise<PluginDescriptor> {
@@ -79,9 +70,7 @@ export async function describePlugin(pluginId: string): Promise<PluginDescriptor
   if (cached !== undefined && cached.key === key)
     return cached.value
 
-  const value = entry.source === "builtin"
-    ? await builtinDescriptor(entry)
-    : await sandboxDescriptor(entry)
+  const value = await sandboxDescriptor(entry)
   cache.set(pluginId, {
     key,
     value,

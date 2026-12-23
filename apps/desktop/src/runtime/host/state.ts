@@ -4,6 +4,7 @@ export const bridge = createBridge()
 
 export const hostPaths = {
   root: "",
+  builtinPlugins: "",
   data: "",
   plugins: "",
   logs: "",

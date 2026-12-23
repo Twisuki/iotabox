@@ -59,6 +59,7 @@ export interface BridgeWindow {
 
 export interface HostPaths {
   root: string
+  builtinPlugins: string
   data: string
   plugins: string
   logs: string

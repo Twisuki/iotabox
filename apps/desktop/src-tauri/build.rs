@@ -22,6 +22,17 @@ fn ensure_dev_resources() {
     let candidates = [
         manifest.join("resources").join("esbuild.exe"),
         manifest.join("../../../packages/pi-extension/dist/index.mjs"),
+        manifest.join("resources/plugins/debug/index.js"),
+        manifest.join("resources/plugins/debug/index.css"),
+        manifest.join("resources/plugins/debug/manifest.json"),
+        manifest.join("resources/plugins/launcher/index.js"),
+        manifest.join("resources/plugins/launcher/manifest.json"),
+        manifest.join("resources/plugins/library/index.js"),
+        manifest.join("resources/plugins/library/index.css"),
+        manifest.join("resources/plugins/library/manifest.json"),
+        manifest.join("resources/plugins/todo/index.js"),
+        manifest.join("resources/plugins/todo/index.css"),
+        manifest.join("resources/plugins/todo/manifest.json"),
     ];
 
     for path in candidates {

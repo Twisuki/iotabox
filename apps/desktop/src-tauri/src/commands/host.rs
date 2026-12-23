@@ -18,6 +18,8 @@ pub struct PathsPayload {
     #[serde(rename = "piAgent")]
     pub pi_agent: String,
     pub extension: String,
+    #[serde(rename = "builtinPlugins")]
+    pub builtin_plugins: String,
     pub version: String,
     pub identifier: String,
 }
@@ -65,9 +67,28 @@ pub fn host_paths(app: AppHandle, state: State<'_, AppState>) -> PathsPayload {
             .map(|path| path.to_string_lossy().to_string())
             .unwrap_or_default(),
         extension: crate::commands::agent::extension_path(&app),
+        builtin_plugins: builtin_plugins_dir(&app)
+            .map(|path| path.to_string_lossy().to_string())
+            .unwrap_or_default(),
         version: app.package_info().version.to_string(),
         identifier: app.config().identifier.clone(),
     }
+}
+
+fn builtin_plugins_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
+    if let Ok(resources) = app.path().resource_dir() {
+        let dir = resources.join("plugins");
+        if dir.is_dir() {
+            return Some(dir);
+        }
+    }
+    let dev = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("resources")
+        .join("plugins");
+    if dev.is_dir() {
+        return Some(dev);
+    }
+    None
 }
 
 #[tauri::command]
