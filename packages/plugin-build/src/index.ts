@@ -18,58 +18,67 @@ const ENTRY_PATTERN = /^[\w.-]+\.js$/
 const MANIFEST_FILE = "manifest.json"
 const STYLE_FILE = "index.css"
 
-/** 插件与宿主共享的模块, 由 import map 映射到宿主实例 */
+/** 插件与宿主共享的模块, 由沙箱运行时注入到 globalThis.__iotabox */
 export interface HostModule {
   /** 插件侧裸标识符 */
   specifier: string
   /** 宿主共享入口的文件名 */
   entry: string
+  /** globalThis.__iotabox 下的命名空间 */
+  namespace: string
 }
 
 export const HOST_MODULES = [
   {
     specifier: "react",
     entry: "react",
+    namespace: "react",
   },
   {
     specifier: "react/jsx-runtime",
     entry: "jsx-runtime",
+    namespace: "jsxRuntime",
   },
   {
     specifier: "react-dom",
     entry: "react-dom",
+    namespace: "reactDom",
   },
   {
     specifier: "react-dom/client",
     entry: "react-dom-client",
+    namespace: "reactDomClient",
   },
   {
     specifier: "@iotabox/types",
     entry: "types",
+    namespace: "types",
   },
   {
     specifier: "@iotabox/ui",
     entry: "ui",
+    namespace: "ui",
   },
   {
     specifier: "@iotabox/icons",
     entry: "icons",
+    namespace: "icons",
   },
 ] as const satisfies readonly HostModule[]
 
 /** 插件构建的 external 列表 */
 export const HOST_EXTERNALS: string[] = HOST_MODULES.map(item => item.specifier)
 
+/** 外部模块到沙箱运行时全局表达式的映射 */
+export const HOST_GLOBALS: Record<string, string> = Object.fromEntries(
+  HOST_MODULES.map(item => [item.specifier, `globalThis.__iotabox.${item.namespace}`]),
+)
+
 export interface PluginBuildOptions {
   /** 入口文件, 默认 src/index.tsx */
   entry?: string
   /** 清单文件, 相对包根, 默认 manifest.json */
   manifest?: string
-}
-
-interface PackageJson {
-  dependencies?: Record<string, string>
-  peerDependencies?: Record<string, string>
 }
 
 function readJson(path: string): unknown {
@@ -94,43 +103,6 @@ function renameStyles(outDir: string, bundle: OutputBundle): void {
     writeFileSync(join(outDir, STYLE_FILE), style.source)
     rmSync(source, { force: true })
   }
-}
-
-/** 共享模块所属的包名 */
-function packageOf(specifier: string): string {
-  const parts = specifier.split("/")
-  return specifier.startsWith("@")
-    ? parts.slice(0, 2).join("/")
-    : (parts[0] ?? specifier)
-}
-
-function assertPeerDependencies(root: string, code: string): string[] {
-  const pkgPath = join(root, "package.json")
-  if (!existsSync(pkgPath))
-    return []
-
-  const pkg = readJson(pkgPath) as PackageJson
-  const dependencies = pkg.dependencies ?? {}
-  const peerDependencies = pkg.peerDependencies ?? {}
-  const errors: string[] = []
-  const seen = new Set<string>()
-
-  for (const item of HOST_MODULES) {
-    if (!code.includes(`"${item.specifier}"`))
-      continue
-
-    const name = packageOf(item.specifier)
-    if (seen.has(name))
-      continue
-    seen.add(name)
-
-    if (name in dependencies)
-      errors.push(`宿主包 ${name} 不得写进 dependencies, 否则会被构建进产物`)
-    if (!(name in peerDependencies))
-      errors.push(`宿主包 ${name} 需声明在 peerDependencies (范围 "*")`)
-  }
-
-  return errors
 }
 
 function assertNoInlinedHost(code: string): string[] {
@@ -180,7 +152,6 @@ function artifactPlugin(manifestFile: string): Plugin {
       const errors: string[] = []
 
       renameStyles(outDir, bundle)
-      errors.push(...assertPeerDependencies(root, code))
       errors.push(...assertNoInlinedHost(code))
 
       try {
@@ -208,11 +179,16 @@ export function pluginConfig(options: PluginBuildOptions = {}): UserConfig {
       cssCodeSplit: false,
       lib: {
         entry: options.entry ?? "src/index.tsx",
-        formats: ["es"],
-        fileName: "index",
+        formats: ["iife"],
+        name: "__iotaboxPlugin",
+        fileName: () => "index.js",
       },
       rolldownOptions: {
         external: [...HOST_EXTERNALS],
+        output: {
+          exports: "named",
+          globals: HOST_GLOBALS,
+        },
       },
     },
     plugins: [
