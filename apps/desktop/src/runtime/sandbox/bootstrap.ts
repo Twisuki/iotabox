@@ -2,6 +2,7 @@ import type { AgentRunResult, AgentSessionInfo, Context, DeclaredCapability, Ins
 import type { SandboxInitMessage, SandboxInitPayload, SandboxReadyMessage } from "./protocol"
 import type { RpcErrorShape } from "./rpc"
 import { describeDefinition } from "./descriptor"
+import { installIframeNativeBehaviors } from "./iframe-menu"
 import { RpcPeer } from "./rpc"
 
 interface RuntimeModules {
@@ -490,6 +491,8 @@ function mountSurface(runtime: RuntimeModules, definition: DefinitionShape, ctx:
 function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
   const runtime = runtimeModules()
   const definition = pluginDefinition()
+  if (payload.mode === "instance")
+    installIframeNativeBehaviors(payload.production)
   let context: Context | null = null
   let handlers: Record<string, (args: unknown[]) => unknown> = {}
   const peer = new RpcPeer(port, {

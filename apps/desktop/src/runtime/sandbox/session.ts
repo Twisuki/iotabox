@@ -41,6 +41,7 @@ const LOAD_TIMEOUT_MS = 10_000
 function makeFrame(): HTMLIFrameElement {
   const frame = document.createElement("iframe")
   frame.setAttribute("sandbox", "allow-scripts")
+  frame.setAttribute("allow", "clipboard-read; clipboard-write")
   frame.style.width = "100%"
   frame.style.height = "100%"
   frame.style.border = "0"
@@ -156,6 +157,7 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
       const payload: SandboxInitPayload = {
         token,
         mode,
+        production: !import.meta.env.DEV,
         instanceId,
         pluginId,
         surface: context?.ui.surface ?? "tab",

@@ -11,6 +11,7 @@ export type SandboxMode = "instance" | "descriptor"
 export interface SandboxInitPayload {
   token: string
   mode: SandboxMode
+  production: boolean
   instanceId: string
   pluginId: string
   surface: InstanceSurface
