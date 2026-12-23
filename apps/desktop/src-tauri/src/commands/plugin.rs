@@ -19,6 +19,8 @@ const EXTERNALS: [&str; 7] = [
     "react-dom/client",
 ];
 
+const REQUIRE_SHIM: &str = r#"var require=(n)=>globalThis.__iotabox[({react:"react","react/jsx-runtime":"jsxRuntime","react-dom":"reactDom","react-dom/client":"reactDomClient","@iotabox/types":"types","@iotabox/ui":"ui","@iotabox/icons":"icons"})[n]];"#;
+
 #[derive(Serialize)]
 pub struct BuildResult {
     pub code: i32,
@@ -104,10 +106,12 @@ pub async fn plugin_build(
     cmd.current_dir(&source)
         .arg(&entry)
         .arg("--bundle")
-        .arg("--format=esm")
+        .arg("--format=iife")
+        .arg("--global-name=__iotaboxPlugin")
         .arg("--target=es2022")
         .arg("--jsx=automatic")
         .arg("--loader:.module.css=local-css")
+        .arg(format!("--banner:js={REQUIRE_SHIM}"))
         .arg("--outfile=dist/index.js");
 
     for name in EXTERNALS {
