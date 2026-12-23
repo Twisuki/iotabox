@@ -152,9 +152,11 @@ import { pluginConfig } from "@iotabox/plugin-build"
 export default pluginConfig()
 ```
 
-`react` 与 `@iotabox/{types,ui,icons}` 由 import map 复用宿主的实例, 必须写在 `peerDependencies`, 写进 `dependencies` 会被构建进产物, 构建期直接报错.
+`react` 与 `@iotabox/{types,ui,icons}` 不再打包进插件: 插件构建时把宿主模块映射到 `globalThis.__iotabox`, 产物为不含 `import` 的 IIFE; 宿主在沙箱 iframe 加载时注入单实例运行时 (React / ReactDOM / types / ui / icons), 插件不需要写 `dependencies` 与 `peerDependencies`.
 
-**图标**: 清单 `icon` 填 `@iotabox/icons` 里的图标名; 需要图标集之外的图标时, 在定义对象里给 `icon` 组件, 会覆盖清单项. 组件随插件构建进 `dist/index.js`, 例如直接引入 `@tabler/icons-react` 的图标 (写进 `dependencies`, 由插件构建打包). 插件未加载或禁用时显示清单里的图标名.
+**沙箱**: 每个插件实例运行在 `sandbox="allow-scripts"` 的 iframe 中, `window` / `document` / `localStorage` 属于 iframe 自己, 无法触碰宿主 DOM; 宿主能力只能经 `ctx`。`ctx` 参数与返回值需可结构化克隆; iframe 内 `Dialog` / `Popover` 等浮层会被 iframe 视口裁剪, 宿主级弹窗/通知请用 `ctx.alert` / `ctx.notify`; 宿主全局快捷键在 iframe 聚焦时不生效.
+
+**图标**: 宿主界面 (插件列表 / 标签栏 / 启动器) 只读清单 `icon`, 填 `@iotabox/icons` 里的图标名; 定义对象的 `icon` 组件不再由宿主渲染, 仅在插件自有 UI 中使用 (可自行引入 `@tabler/icons-react`, 写进 `dependencies` 随插件构建打包).
 
 **权限**: 调用 `ctx` 上任何接口都要在清单的 `capabilities` 里声明, 未声明会 reject `EPERM`. 完整清单见 `@iotabox/types`; `fs:abs` `process:exec` 等高风险能力会在安装对话框里单独标注, `registry:all` `host:manage` 只有内置插件能拿到.
 

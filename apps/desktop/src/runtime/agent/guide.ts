@@ -2,9 +2,11 @@ import { ICON_NAMES as ICONS } from "@iotabox/icons"
 import { CAPABILITIES, HIGH_RISK_CAPABILITIES } from "@iotabox/types"
 
 const SHAPE = `The module default-exports one definition object; the host reads it when the plugin loads:
-  { icon?: IconComponent, hooks?: InstanceHooks, ui?: ViewComponent | null, widget?: WidgetEntry[] }
+  { hooks?: InstanceHooks, ui?: ViewComponent | null, widget?: WidgetEntry[] }
   Anything you export outside the default is ignored.
-  icon is a component ({ className }) => ReactNode rendered by the host and overrides the manifest icon name; for an icon outside the host list, import it from @tabler/icons-react in src/index.tsx and put @tabler/icons-react in dependencies so it is bundled into dist.
+  The host reads a serializable descriptor (widget metadata) and runs your views and hooks inside a sandboxed iframe.
+  The iframe has its own window/document; it has no access to the host DOM or localStorage. Use ctx for all host capabilities.
+  Values crossing the ctx boundary must be structured-cloneable (no functions or DOM nodes in payloads).
 
 Decide the shape first:
   Needs a persistent view (shows content and stays open while the user interacts with it) -> ui: ({ ctx }) => <View />, and manifest ui: true
@@ -30,13 +32,15 @@ const WIDGET = `Home page widgets:
 
 const PLUGIN_LAYOUT = `Plugin view layout:
   A plugin tab gets the full tab area with no outer padding; add your own padding (e.g. space-5) on your root element.
-  Use the Scroll component from @iotabox/ui for scrollable areas (direction / scrollbar props) instead of raw overflow: auto.`
+  Use the Scroll component from @iotabox/ui for scrollable areas (direction / scrollbar props) instead of raw overflow: auto.
+  UI runs inside the plugin iframe: Dialog / Popover / Tooltip are clipped to the iframe viewport, so use ctx.alert / ctx.notify for host-level dialogs and notifications.
+  Host global keyboard shortcuts do not fire while focus is inside the iframe.`
 
 const FILE_LAYOUT = `Layout (relative to the agent workspace):
   <id>/manifest.json        required
   <id>/src/index.tsx        required; default-export the definition object (ui / widget / hooks)
   <id>/<id>.module.css      optional; the style file must be named <id>.module.css
-Build output goes to <id>/dist, produced by iotabox_plugin_build and installed by iotabox_plugin_install.`
+Build output goes to <id>/dist as a self-contained IIFE (no import statements) produced by iotabox_plugin_build and installed by iotabox_plugin_install.`
 
 const MANIFEST_FIELDS = `manifest fields:
   id            required; lowercase letters, digits and hyphens, dots allowed as separators
@@ -47,7 +51,7 @@ const MANIFEST_FIELDS = `manifest fields:
   ui            optional; whether the plugin needs a tab view
   multiInstance optional; false means a singleton
   capabilities  optional; requested interfaces, see below
-  icon          optional; fallback icon name from the icon list; definition.icon overrides it; unknown values fall back to plugin.puzzle
+  icon          optional; host chrome icon name from the icon list; unknown values fall back to plugin.puzzle
   autostart     optional; whether it starts together with the host`
 
 const API_CAPABILITIES = `Common APIs and the capability each needs (calling one without declaring it rejects with EPERM, which looks like a silently failing plugin):
@@ -75,7 +79,8 @@ const TYPES = `Types and sources:
 
 const BUILD_RULES = `Build:
   esbuild ships with the host; do not install dependencies or change the build configuration.
-  Keep these bare specifiers external and out of dependencies: react, react-dom, react/jsx-runtime, react-dom/client, @iotabox/types, @iotabox/ui, @iotabox/icons.
+  Import react, react-dom, react/jsx-runtime, react-dom/client, @iotabox/types, @iotabox/ui and @iotabox/icons normally in source; the build maps them to the runtime injected by the host (globalThis.__iotabox), so never bundle them or list them in dependencies.
+  Other packages (e.g. @tabler/icons-react) may be listed in dependencies and are bundled into the artifact.
   CSS Module class names are renamed to <id>_<class>, so the file must be named <id>.module.css or styles from different plugins collide.
   A failed build returns the esbuild stderr; fix the source as the message says.
   Building neither installs nor asks the user, so you can run it repeatedly until it passes; installing is a separate step that asks the user to confirm the manifest and capabilities.

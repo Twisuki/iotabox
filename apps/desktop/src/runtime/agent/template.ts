@@ -143,6 +143,7 @@ This is an iotabox home page widget skeleton (\`ui: false\` in the manifest, \`w
 - \`min\` / \`max\` are \`{ w, h }\` spans (1..12); defaults are 2x2 and 12x12. \`modes\` are menu radio groups whose selection arrives in \`ctx.self.args.modes\`; \`actions\` with an \`icon\` become header buttons, others go into the three-dot menu. Actions do not remount the widget.
 - Store per-placement state in \`ctx.store.instance\` (capability \`store:instance\`) and shared plugin data in \`ctx.store.plugin\`.
 - Use the \`Scroll\` component from \`@iotabox/ui\` for scrollable content.
+- The widget view runs in a sandboxed iframe: no host DOM or localStorage; use \`ctx\` for host capabilities and \`ctx.alert\` for host-level dialogs.
 - Host version is ${hostApi}; keep \`hostApi\` at \`^${hostApi}\`.
 - Call the \`iotabox_guide\` tool for the full contract (capability list, icon list, build rules).
 - When done, call \`iotabox_plugin_build\` with directory \`${id}\` to compile, then \`iotabox_plugin_install\` to install.
@@ -156,7 +157,8 @@ This is an iotabox plugin skeleton.
 
 - Edit name / capabilities / icon in \`manifest.json\`. Host version is ${hostApi}; keep \`hostApi\` at \`^${hostApi}\`.
 - Edit \`src/index.tsx\`; the default export renders the tab content and uses host APIs through \`ctx\`.
-- For an icon outside the icon list, import it from \`@tabler/icons-react\` and set \`icon: IconX\` on the default export; it is bundled into dist and overrides the manifest icon.
+- The plugin runs in a sandboxed iframe: your \`window\` / \`document\` belong to the iframe, there is no host DOM or localStorage; use \`ctx\` for host capabilities, and \`ctx.alert\` / \`ctx.notify\` for host-level dialogs and notifications.
+- Keep \`icon\` in \`manifest.json\` (icon list name); the host chrome only reads that field.
 - Put styles in \`${id}.module.css\` and keep the file name, since class names get the \`${id}_\` prefix.
 - Call the \`iotabox_guide\` tool for the full contract (capability list, icon list, build rules).
 - When done, call \`iotabox_plugin_build\` with directory \`${id}\` to compile, then \`iotabox_plugin_install\` to install.
