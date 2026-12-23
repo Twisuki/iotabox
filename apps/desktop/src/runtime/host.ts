@@ -1,5 +1,6 @@
 import type { InstanceDriver, RegistryEntry } from "@iotabox/core"
 import type { Context, PluginDefinition } from "@iotabox/types"
+import type { PluginDescriptor } from "./sandbox/descriptor"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
 import {
@@ -17,6 +18,7 @@ import { createAccess } from "./host/access"
 import { createAgentTools, releaseAgentTasks } from "./host/agent-tools"
 import { createBindings } from "./host/bindings"
 import { bootPaths, bootPlugins, bootWorkspace } from "./host/boot"
+import { bindDescriptorHost, describePlugin, invalidateDescriptor as invalidateDescriptorCache } from "./host/descriptor"
 import { installEndpointRegistry } from "./host/endpoints"
 import { watchGlobalErrors } from "./host/errors"
 import { quitHost, restartHost } from "./host/exit"
@@ -85,7 +87,7 @@ const host = new Host({
       host: owner,
       bindings: createBindings(owner, record.info, controller, closeTabLater),
     })
-    setLiveInstance(record.info.instanceId, { ctx, definition })
+    setLiveInstance(record.info.instanceId, { ctx, definition, widgetId: record.info.widgetId })
 
     return {
       init: async () => {
@@ -115,6 +117,7 @@ const host = new Host({
 installEndpointRegistry(host)
 trackProcesses(host)
 trackNet(host)
+bindDescriptorHost(host)
 
 for (const plugin of builtinPlugins) {
   host.register({ manifest: plugin.manifest, source: "builtin", enabled: true })
@@ -272,14 +275,9 @@ export const openPage = (pageId: string): void => tabs.openPage(pageId)
 export const openPlugin = (pluginId: string): Promise<void> => tabs.openPlugin(pluginId)
 export const getPageView = (pageId: string) => tabs.getPageView(pageId)
 
-export function definitionOf(pluginId: string): Promise<PluginDefinition> {
-  const entry = host.getPlugin(pluginId)
-  if (entry === undefined)
-    return Promise.reject(new ContextError("ENOENT", `plugin ${pluginId} is not registered`))
-  if (!entry.enabled)
-    return Promise.reject(new ContextError("EPERM", `plugin ${pluginId} is disabled`))
-  return loadDefinition(entry)
-}
+export const descriptorOf = (pluginId: string): Promise<PluginDescriptor> => describePlugin(pluginId)
+export const invalidateDescriptor = (pluginId?: string): void => invalidateDescriptorCache(pluginId)
+export { runWidgetAction, widgetActionEnabled } from "./host/widget-actions"
 
 /** 启动一个小组件实例, 返回实例 id; 同一摆放重复调用复用同一实例 */
 export async function openWidget(pluginId: string, widgetId: string, placementId: string, modes: Record<string, string>, config: unknown): Promise<string> {

@@ -1,8 +1,11 @@
-import type { Context, WidgetAction, WidgetEntry, WidgetPlacement } from "@iotabox/types"
+import type { WidgetPlacement } from "@iotabox/types"
 import type { CSSProperties, PointerEvent, ReactNode } from "react"
+import type { CatalogWidget } from "../lib/catalog"
+import type { WidgetActionDescriptor } from "@/runtime/sandbox/descriptor"
 import { Icon } from "@iotabox/icons"
 import { cx, Empty, IconButton, Widget, WidgetActions, WidgetContent, WidgetHeader } from "@iotabox/ui"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
+import { runWidgetAction, widgetActionEnabled } from "@/runtime/host"
 import { resolveModes } from "../lib/modes"
 import styles from "./widget-card.module.css"
 import { WidgetHost } from "./widget-host"
@@ -21,7 +24,7 @@ export interface CardHandlers {
 
 export interface CardProps {
   placement: WidgetPlacement
-  entry: WidgetEntry | undefined
+  entry: CatalogWidget | undefined
   editable: boolean
   dragging: boolean
   /** 拖动时相对起点的位移 */
@@ -32,7 +35,8 @@ export interface CardProps {
 }
 
 export function WidgetCard({ placement, entry, editable, dragging, offset, refreshToken, actions }: Readonly<CardProps>): ReactNode {
-  const [ctx, setCtx] = useState<Context | null>(null)
+  const [instanceId, setInstanceId] = useState<string | null>(null)
+  const [actionEnabled, setActionEnabled] = useState<Record<string, boolean>>({})
   const immersive = entry?.chrome === "immersive"
   const menuActions = (entry?.actions ?? []).filter(action => action.icon === undefined)
   const headerActions = (entry?.actions ?? []).flatMap(action => action.icon === undefined
@@ -48,12 +52,25 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
     [entry?.modes, placement.modes],
   )
 
-  function runAction(action: WidgetAction): void {
-    if (ctx === null)
+  useEffect(() => {
+    const list = entry?.actions ?? []
+    if (instanceId === null || list.length === 0)
       return
-    void Promise.resolve()
-      .then(() => action.run(ctx))
-      .catch(() => undefined)
+    let cancelled = false
+    void Promise.all(list.map(async action => [action.id, await widgetActionEnabled(instanceId, action.id)] as const))
+      .then((pairs) => {
+        if (!cancelled)
+          setActionEnabled(Object.fromEntries(pairs))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [instanceId, entry?.actions])
+
+  function runAction(action: WidgetActionDescriptor): void {
+    if (instanceId === null)
+      return
+    void runWidgetAction(instanceId, action.id).catch(() => undefined)
   }
 
   return (
@@ -103,7 +120,7 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
                   key={action.id}
                   size="sm"
                   label={action.title}
-                  disabled={ctx === null || action.enabled?.(ctx) === false}
+                  disabled={instanceId === null || actionEnabled[action.id] === false}
                   onClick={() => runAction(action)}
                 >
                   <Icon name={icon} />
@@ -111,9 +128,9 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
               ))}
               <WidgetMenu
                 entry={entry}
-                ctx={ctx}
                 editable={editable}
                 menuActions={menuActions}
+                isDisabled={actionId => instanceId === null || actionEnabled[actionId] === false}
                 modes={modes}
                 actions={{
                   onMode: actions.onMode,
@@ -135,7 +152,7 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
                   entry={entry}
                   modes={modes}
                   refreshToken={refreshToken}
-                  onContext={setCtx}
+                  onInstance={setInstanceId}
                 />
               )}
         </WidgetContent>

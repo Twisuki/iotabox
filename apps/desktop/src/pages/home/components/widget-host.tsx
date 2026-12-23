@@ -1,5 +1,6 @@
-import type { Context, WidgetEntry, WidgetPlacement, WidgetSpan, WidgetViewComponent } from "@iotabox/types"
+import type { Context, WidgetPlacement, WidgetSpan, WidgetViewComponent } from "@iotabox/types"
 import type { ReactNode } from "react"
+import type { CatalogWidget } from "../lib/catalog"
 import type { BuiltinWidgetProps } from "@/widgets"
 import { Button, Flex, Spinner, Text } from "@iotabox/ui"
 import { useEffect, useRef, useState } from "react"
@@ -15,9 +16,10 @@ interface Mounted {
 
 interface MountProps {
   placement: WidgetPlacement
-  entry: WidgetEntry
+  entry: CatalogWidget
   modes: Record<string, string>
   onContext?: (ctx: Context | null) => void
+  onInstance?: (instanceId: string | null) => void
   onRetry: () => void
 }
 
@@ -27,7 +29,7 @@ function messageOf(error: unknown): string {
     : String(error)
 }
 
-function WidgetMount({ placement, entry, modes, onContext, onRetry }: Readonly<MountProps>): ReactNode {
+function WidgetMount({ placement, entry, modes, onContext, onInstance, onRetry }: Readonly<MountProps>): ReactNode {
   const [mounted, setMounted] = useState<Mounted | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [visible, setVisible] = useState(true)
@@ -54,6 +56,7 @@ function WidgetMount({ placement, entry, modes, onContext, onRetry }: Readonly<M
         ctx: instance.ctx,
         view: instance.view as WidgetViewComponent,
       })
+      onInstance?.(instanceId)
       onContext?.(instance.ctx)
     }).catch((caught: unknown) => {
       if (!cancelled)
@@ -63,6 +66,7 @@ function WidgetMount({ placement, entry, modes, onContext, onRetry }: Readonly<M
     return () => {
       cancelled = true
       onContext?.(null)
+      onInstance?.(null)
       void closeWidget(placement.id).catch(() => undefined)
     }
   }, [
@@ -72,6 +76,7 @@ function WidgetMount({ placement, entry, modes, onContext, onRetry }: Readonly<M
     modes,
     entry.id,
     onContext,
+    onInstance,
   ])
 
   useEffect(() => {
@@ -142,7 +147,7 @@ function View({ ctx, view, size }: Readonly<{ ctx: Context, view: WidgetViewComp
 }
 
 /** 内置小组件不接实例, 直接用宿主组件渲染, 只把摆放与模式传进去 */
-function BuiltinMount({ placement, entry, modes }: Readonly<{ placement: WidgetPlacement, entry: WidgetEntry, modes: Record<string, string> }>): ReactNode {
+function BuiltinMount({ placement, entry, modes }: Readonly<{ placement: WidgetPlacement, entry: CatalogWidget, modes: Record<string, string> }>): ReactNode {
   const frameRef = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(true)
   const [token, setToken] = useState(0)
@@ -189,12 +194,13 @@ function BuiltinMount({ placement, entry, modes }: Readonly<{ placement: WidgetP
 }
 
 /** 挂载一个小组件实例; 失败、主动重试或外部刷新时整体重建, 顺手停掉旧实例 */
-export function WidgetHost({ placement, entry, modes, refreshToken, onContext }: Readonly<{
+export function WidgetHost({ placement, entry, modes, refreshToken, onContext, onInstance }: Readonly<{
   placement: WidgetPlacement
-  entry: WidgetEntry
+  entry: CatalogWidget
   modes: Record<string, string>
   refreshToken?: number
   onContext?: (ctx: Context | null) => void
+  onInstance?: (instanceId: string | null) => void
 }>): ReactNode {
   const [attempt, setAttempt] = useState(0)
 
@@ -208,6 +214,7 @@ export function WidgetHost({ placement, entry, modes, refreshToken, onContext }:
       entry={entry}
       modes={modes}
       onContext={onContext}
+      onInstance={onInstance}
       onRetry={() => setAttempt(value => value + 1)}
     />
   )

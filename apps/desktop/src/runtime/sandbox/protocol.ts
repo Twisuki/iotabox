@@ -6,8 +6,11 @@ export interface SandboxPaths {
   cwd: string | null
 }
 
+export type SandboxMode = "instance" | "descriptor"
+
 export interface SandboxInitPayload {
   token: string
+  mode: SandboxMode
   instanceId: string
   pluginId: string
   surface: InstanceSurface

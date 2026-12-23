@@ -1,5 +1,5 @@
-import type { Context, WidgetAction, WidgetEntry } from "@iotabox/types"
 import type { ReactNode } from "react"
+import type { WidgetActionDescriptor, WidgetDescriptor } from "@/runtime/sandbox/descriptor"
 import { Icon } from "@iotabox/icons"
 import { cx, IconButton, Popover } from "@iotabox/ui"
 import { useState } from "react"
@@ -18,22 +18,22 @@ export interface MenuHandlers {
   onRefresh: () => void
   onMove: (delta: number) => void
   onRemove: () => void
-  onAction: (action: WidgetAction) => void
+  onAction: (action: WidgetActionDescriptor) => void
 }
 
 export interface WidgetMenuProps {
-  entry: WidgetEntry | undefined
-  ctx: Context | null
+  entry: WidgetDescriptor | undefined
   editable: boolean
   /** 没有图标的插件动作, 有图标的已常驻在 header */
-  menuActions: readonly WidgetAction[]
+  menuActions: readonly WidgetActionDescriptor[]
+  isDisabled: (actionId: string) => boolean
   /** 每组已解析的选中项 */
   modes: Record<string, string>
   actions: MenuHandlers
 }
 
 /** 卡片菜单: 顶部模式单选组, 底部列表操作 (插件动作在前, 宿主操作在后) */
-export function WidgetMenu({ entry, ctx, editable, menuActions, modes, actions }: Readonly<WidgetMenuProps>): ReactNode {
+export function WidgetMenu({ entry, editable, menuActions, isDisabled, modes, actions }: Readonly<WidgetMenuProps>): ReactNode {
   const [open, setOpen] = useState(false)
   const modeGroups = entry?.modes ?? []
 
@@ -88,7 +88,7 @@ export function WidgetMenu({ entry, ctx, editable, menuActions, modes, actions }
                           <MenuItem
                             key={action.id}
                             title={action.title}
-                            disabled={ctx === null || action.enabled?.(ctx) === false}
+                            disabled={isDisabled(action.id)}
                             onClick={() => pick(() => actions.onAction(action))}
                           />
                         ))}

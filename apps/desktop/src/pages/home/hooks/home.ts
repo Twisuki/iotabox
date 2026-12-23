@@ -1,5 +1,5 @@
-import type { PluginInfo, WidgetEntry, WidgetPlacement } from "@iotabox/types"
-import type { CatalogEntry } from "../lib/catalog"
+import type { PluginInfo, WidgetPlacement } from "@iotabox/types"
+import type { CatalogEntry, CatalogWidget } from "../lib/catalog"
 import type { PageContext } from "@/runtime/page-context"
 import { DEFAULT_WIDGET_SPAN } from "@iotabox/types"
 import { useCallback, useEffect } from "react"
@@ -18,7 +18,7 @@ function messageOf(error: unknown): string {
 
 export interface HomeState {
   placements: WidgetPlacement[]
-  entries: Map<string, WidgetEntry>
+  entries: Map<string, CatalogWidget>
   catalog: CatalogEntry[]
   editing: boolean
   error: string | null

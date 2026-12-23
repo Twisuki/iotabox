@@ -3,6 +3,7 @@ import type { Context, PluginDefinition } from "@iotabox/types"
 export interface LivePluginInstance {
   ctx: Context
   definition: PluginDefinition
+  widgetId: string | null
 }
 
 const live = new Map<string, LivePluginInstance>()

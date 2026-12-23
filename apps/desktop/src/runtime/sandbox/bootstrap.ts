@@ -1,6 +1,7 @@
 import type { AgentRunResult, AgentSessionInfo, Context, DeclaredCapability, ProcessExit, StoreNamespace, WsCloseInfo } from "@iotabox/types"
 import type { SandboxInitMessage, SandboxInitPayload, SandboxReadyMessage } from "./protocol"
 import type { RpcErrorShape } from "./rpc"
+import { describeDefinition } from "./descriptor"
 import { RpcPeer } from "./rpc"
 
 interface RuntimeModules {
@@ -446,6 +447,7 @@ function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
   const runtime = runtimeModules()
   const handlers: Record<string, (args: unknown[]) => unknown> = {
     ping: () => "pong",
+    describe: () => describeDefinition(pluginDefinition(), payload.capabilities),
   }
   const peer = new RpcPeer(port, {
     call: (method, args) => {
@@ -483,7 +485,8 @@ function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
   })
 
   try {
-    mountView(runtime, pluginDefinition(), context)
+    if (payload.mode !== "descriptor")
+      mountView(runtime, pluginDefinition(), context)
   }
   catch (error) {
     peer.sendEvent("error", {

@@ -15,9 +15,11 @@ export interface SandboxPluginInput {
 }
 
 export interface SandboxSessionOptions {
-  context: Context
+  context?: Context
+  pluginId?: string
   capabilities: DeclaredCapability[]
   source: "builtin" | "external"
+  mode?: "instance" | "descriptor"
   plugin: SandboxPluginInput
   container: HTMLElement
   onError?: (error: Error) => void
@@ -88,6 +90,11 @@ function waitReady(port: MessagePort, token: string): Promise<void> {
 export function createSandboxSession(options: SandboxSessionOptions): SandboxSession {
   const frame = makeFrame()
   const { context } = options
+  const mode = options.mode ?? "instance"
+  const pluginId = context?.self.pluginId ?? options.pluginId
+  if (pluginId === undefined)
+    throw new Error("sandbox session requires context or pluginId")
+  const instanceId = context?.self.id ?? `describe-${pluginId}`
   let state: SandboxSessionState = "created"
   let port: MessagePort | null = null
   let peer: RpcPeer | null = null
@@ -139,18 +146,23 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
       const channel = new MessageChannel()
       port = channel.port1
       const token = crypto.randomUUID()
-      const signal = context.self.signal
+      const signal = context?.self.signal
       const payload: SandboxInitPayload = {
         token,
-        instanceId: context.self.id,
-        pluginId: context.self.pluginId,
-        surface: context.ui.surface,
-        widgetId: context.ui.widgetId,
-        args: context.self.args,
-        paths: context.paths,
+        mode,
+        instanceId,
+        pluginId,
+        surface: context?.ui.surface ?? "tab",
+        widgetId: context?.ui.widgetId ?? null,
+        args: context?.self.args ?? null,
+        paths: context?.paths ?? {
+          data: "",
+          temp: "",
+          cwd: null,
+        },
         capabilities: options.capabilities,
         source: options.source,
-        aborted: signal.aborted,
+        aborted: signal?.aborted ?? false,
       }
       const ready = waitReady(port, token)
       const init: SandboxInitMessage = {
@@ -161,11 +173,19 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
       frame.contentWindow?.postMessage(init, "*", [channel.port2])
       await ready
 
-      const hostBridge = createHostBridge(context)
+      let hostBridge: ReturnType<typeof createHostBridge> | null = null
+      if (context !== undefined) {
+        hostBridge = createHostBridge(context)
+        bridge = hostBridge
+      }
       const rpc = new RpcPeer(port, {
-        call: (method, args) => hostBridge.dispatch(method, args),
+        call: (method, args) => {
+          if (hostBridge === null)
+            throw new ContextError("EINVAL", "descriptor session has no context")
+          return hostBridge.dispatch(method, args)
+        },
         notify: (method, args) => {
-          hostBridge.notify(method, args)
+          hostBridge?.notify(method, args)
         },
         makeError: (shape) => {
           if (shape.code !== undefined)
@@ -173,9 +193,8 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
           return new Error(shape.message)
         },
       })
-      bridge = hostBridge
       peer = rpc
-      hostBridge.attachPeer(rpc)
+      hostBridge?.attachPeer(rpc)
       rpc.onEvent((name, eventPayload) => {
         if (name === "error") {
           const message = (eventPayload as { message?: string } | undefined)?.message ?? "沙箱运行错误"
@@ -183,20 +202,22 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
         }
       })
 
-      const onAbort = (): void => {
-        const reason = signal.reason
-        rpc.sendEvent("abort", {
-          reason: typeof reason === "string"
-            ? reason
-            : undefined,
-        })
-      }
-      if (!signal.aborted)
-        signal.addEventListener("abort", onAbort, { once: true })
-      else
-        onAbort()
-      detachAbort = () => {
-        signal.removeEventListener("abort", onAbort)
+      if (signal !== undefined) {
+        const onAbort = (): void => {
+          const reason = signal.reason
+          rpc.sendEvent("abort", {
+            reason: typeof reason === "string"
+              ? reason
+              : undefined,
+          })
+        }
+        if (!signal.aborted)
+          signal.addEventListener("abort", onAbort, { once: true })
+        else
+          onAbort()
+        detachAbort = () => {
+          signal.removeEventListener("abort", onAbort)
+        }
       }
       state = "running"
     }
@@ -208,7 +229,7 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
   }
 
   return {
-    instanceId: context.self.id,
+    instanceId,
     frame,
     get state() {
       return state
