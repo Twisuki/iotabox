@@ -9,3 +9,5 @@ target
 apps/desktop/src-tauri/gen
 apps/desktop/src-tauri/resources/
 apps/desktop/public/sandbox-*
+
+apps/desktop/src-tauri/permissions/
