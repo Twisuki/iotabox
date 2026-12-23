@@ -1,11 +1,10 @@
-import type { Context, InstanceInfo, InstanceState, InstanceSurface, PluginDefinition, StartResult, StartWidgetInput } from "@iotabox/types"
-import type { HostEvent, HostEventType, InstanceFactory, InstanceRecord, RegistryEntry } from "./types"
+import type { InstanceInfo, InstanceState, InstanceSurface, StartResult, StartWidgetInput } from "@iotabox/types"
+import type { HostEvent, HostEventType, InstanceDriver, InstanceFactory, InstanceRecord, RegistryEntry } from "./types"
 import { ContextError } from "@iotabox/types"
 
 interface LiveInstance {
   record: InstanceRecord
-  definition: PluginDefinition
-  ctx: Context
+  driver: InstanceDriver
   controller: AbortController
 }
 
@@ -93,14 +92,6 @@ export class Host {
       })
   }
 
-  getContext(instanceId: string): Context | undefined {
-    return this.live.get(instanceId)?.ctx
-  }
-
-  getDefinition(instanceId: string): PluginDefinition | undefined {
-    return this.live.get(instanceId)?.definition
-  }
-
   subscribe(listener: (event: HostEvent) => void): () => void {
     this.listeners.add(listener)
     return () => {
@@ -175,11 +166,6 @@ export class Host {
     return this.live.get(instanceId)?.record.info
   }
 
-  /** 载入插件定义, 供画廊与小组件枚举使用 */
-  async definitionOf(pluginId: string): Promise<PluginDefinition> {
-    return this.factory.createDefinition(this.entryOf(pluginId))
-  }
-
   private entryOf(pluginId: string): RegistryEntry {
     const entry = this.plugins.get(pluginId)
     if (entry === undefined)
@@ -191,14 +177,6 @@ export class Host {
 
   private async launch(entry: RegistryEntry, input: LaunchInput): Promise<StartResult> {
     const { manifest } = entry
-    const definition = await this.factory.createDefinition(entry)
-
-    if (input.surface === "widget" && definition.widget?.every(item => item.id !== input.widgetId))
-      throw new ContextError("ENOENT", `plugin ${manifest.id} has no widget ${input.widgetId}`)
-
-    const instanceId = input.instanceId === ""
-      ? this.nextInstanceId(manifest.id)
-      : input.instanceId
 
     if (input.surface === "tab" && manifest.multiInstance === false) {
       const reused = await this.reuse(manifest.id, input.args)
@@ -206,6 +184,9 @@ export class Host {
         return reused
     }
 
+    const instanceId = input.instanceId === ""
+      ? this.nextInstanceId(manifest.id)
+      : input.instanceId
     const hasTab = manifest.ui === true && input.surface === "tab"
     const record: InstanceRecord = {
       info: {
@@ -221,13 +202,12 @@ export class Host {
     }
 
     const controller = new AbortController()
-    const ctx = this.factory.createContext({
+    const driver = await this.factory.createDriver(entry, {
       record,
-      definition,
       controller,
       host: this,
     })
-    this.live.set(instanceId, { record, definition, ctx, controller })
+    this.live.set(instanceId, { record, driver, controller })
 
     if (this.closed.delete(instanceId)) {
       await this.stop(instanceId)
@@ -235,11 +215,12 @@ export class Host {
     }
 
     try {
-      const init = await definition.hooks?.onInit?.(ctx)
-      if (typeof init === "object" && init !== null && "abort" in init) {
+      const init = await driver.init()
+      if (init !== undefined && "abort" in init) {
         if (this.live.has(instanceId)) {
           this.live.delete(instanceId)
           controller.abort(new Error("aborted during init"))
+          driver.dispose()
         }
         return { instanceId, reused: false }
       }
@@ -249,7 +230,7 @@ export class Host {
 
       record.info.state = "running"
       this.emit("start", record.info)
-      await definition.hooks?.onMount?.(ctx)
+      await driver.mount()
     }
     catch (error) {
       await this.fail(instanceId, error)
@@ -273,7 +254,7 @@ export class Host {
     existing.record.info.args = args
 
     try {
-      await existing.definition.hooks?.onReactivate?.(existing.ctx, args)
+      await existing.driver.reactivate(args)
     }
     catch (error) {
       await this.fail(existing.record.info.instanceId, error)
@@ -308,7 +289,7 @@ export class Host {
     this.emit("update", live.record.info, messageOf(error))
 
     try {
-      await live.definition.hooks?.onError?.(live.ctx, error)
+      await live.driver.error(error)
     }
     catch {
     }
@@ -326,14 +307,14 @@ export class Host {
 
     if (!force) {
       try {
-        const task = live.definition.hooks?.onStop?.(live.ctx)
-        await settle(Promise.resolve(task), STOP_TIMEOUT)
+        await settle(Promise.resolve(live.driver.stop()), STOP_TIMEOUT)
       }
       catch {
       }
     }
 
     live.controller.abort(new Error("instance stopped"))
+    live.driver.dispose()
     this.live.delete(instanceId)
     this.emit("stop", live.record.info)
   }
@@ -354,7 +335,7 @@ export class Host {
     live.record.info.args = args
 
     try {
-      await live.definition.hooks?.onReactivate?.(live.ctx, args)
+      await live.driver.reactivate(args)
     }
     catch (error) {
       await this.fail(instanceId, error)

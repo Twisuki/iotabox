@@ -1,4 +1,4 @@
-import type { RegistryEntry } from "@iotabox/core"
+import type { InstanceDriver, RegistryEntry } from "@iotabox/core"
 import type { Context, PluginDefinition } from "@iotabox/types"
 import { createContext as createInstanceContext } from "@iotabox/context"
 import { Host } from "@iotabox/core"
@@ -20,6 +20,7 @@ import { bootPaths, bootPlugins, bootWorkspace } from "./host/boot"
 import { installEndpointRegistry } from "./host/endpoints"
 import { watchGlobalErrors } from "./host/errors"
 import { quitHost, restartHost } from "./host/exit"
+import { removeLiveInstance, setLiveInstance } from "./host/live"
 import { trackNet } from "./host/net"
 import { notifications, pushNotification } from "./host/notifications"
 import { createPageContext } from "./host/page-context"
@@ -43,33 +44,34 @@ function rememberIcon(pluginId: string, definition: PluginDefinition): void {
     usePluginIconStore.getState().setPluginIcon(pluginId, definition.icon)
 }
 
+async function loadDefinition(entry: RegistryEntry): Promise<PluginDefinition> {
+  if (entry.source === "external") {
+    if (entry.baseUrl === undefined)
+      throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no artifact`)
+    const definition = await loader.load({
+      pluginId: entry.manifest.id,
+      manifest: entry.manifest,
+      baseUrl: entry.baseUrl,
+      fingerprint: entry.fingerprint ?? "",
+    })
+    rememberIcon(entry.manifest.id, definition)
+    return definition
+  }
+
+  const plugin = builtinPlugins.find(item => item.manifest.id === entry.manifest.id)
+  if (plugin === undefined)
+    throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no module`)
+  rememberIcon(entry.manifest.id, plugin.definition)
+  return plugin.definition
+}
+
 const host = new Host({
-  async createDefinition(entry: RegistryEntry): Promise<PluginDefinition> {
-    if (entry.source === "external") {
-      if (entry.baseUrl === undefined)
-        throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no artifact`)
-      const definition = await loader.load({
-        pluginId: entry.manifest.id,
-        manifest: entry.manifest,
-        baseUrl: entry.baseUrl,
-        fingerprint: entry.fingerprint ?? "",
-      })
-      rememberIcon(entry.manifest.id, definition)
-      return definition
-    }
+  async createDriver(entry: RegistryEntry, { record, controller, host: owner }): Promise<InstanceDriver> {
+    const definition = await loadDefinition(entry)
+    if (record.info.surface === "widget" && definition.widget?.every(item => item.id !== record.info.widgetId))
+      throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no widget ${record.info.widgetId}`)
 
-    const plugin = builtinPlugins.find(item => item.manifest.id === entry.manifest.id)
-    if (plugin === undefined)
-      throw new ContextError("ENOENT", `plugin ${entry.manifest.id} has no module`)
-    rememberIcon(entry.manifest.id, plugin.definition)
-    return plugin.definition
-  },
-  createContext({ record, controller, host: owner }): Context {
-    const entry = owner.getPlugin(record.info.pluginId)
-    if (entry === undefined)
-      throw new ContextError("ENOENT", `plugin ${record.info.pluginId} is missing`)
-
-    return createInstanceContext({
+    const ctx: Context = createInstanceContext({
       instanceId: record.info.instanceId,
       pluginId: record.info.pluginId,
       surface: record.info.surface,
@@ -83,6 +85,30 @@ const host = new Host({
       host: owner,
       bindings: createBindings(owner, record.info, controller, closeTabLater),
     })
+    setLiveInstance(record.info.instanceId, { ctx, definition })
+
+    return {
+      init: async () => {
+        const init = await definition.hooks?.onInit?.(ctx)
+        if (typeof init === "object" && init !== null && "abort" in init)
+          return { abort: true }
+      },
+      mount: async () => {
+        await definition.hooks?.onMount?.(ctx)
+      },
+      reactivate: async (args) => {
+        await definition.hooks?.onReactivate?.(ctx, args)
+      },
+      stop: async () => {
+        await definition.hooks?.onStop?.(ctx)
+      },
+      error: async (reason) => {
+        await definition.hooks?.onError?.(ctx, reason)
+      },
+      dispose: () => {
+        removeLiveInstance(record.info.instanceId)
+      },
+    }
   },
 })
 
@@ -246,7 +272,14 @@ export const openPage = (pageId: string): void => tabs.openPage(pageId)
 export const openPlugin = (pluginId: string): Promise<void> => tabs.openPlugin(pluginId)
 export const getPageView = (pageId: string) => tabs.getPageView(pageId)
 
-export const definitionOf = (pluginId: string): Promise<PluginDefinition> => host.definitionOf(pluginId)
+export function definitionOf(pluginId: string): Promise<PluginDefinition> {
+  const entry = host.getPlugin(pluginId)
+  if (entry === undefined)
+    return Promise.reject(new ContextError("ENOENT", `plugin ${pluginId} is not registered`))
+  if (!entry.enabled)
+    return Promise.reject(new ContextError("EPERM", `plugin ${pluginId} is disabled`))
+  return loadDefinition(entry)
+}
 
 /** 启动一个小组件实例, 返回实例 id; 同一摆放重复调用复用同一实例 */
 export async function openWidget(pluginId: string, widgetId: string, placementId: string, modes: Record<string, string>, config: unknown): Promise<string> {

@@ -1,4 +1,4 @@
-import type { Context, InstanceInfo, PluginDefinition, PluginManifest, PluginSource } from "@iotabox/types"
+import type { InstanceInfo, PluginManifest, PluginSource } from "@iotabox/types"
 import type { Host } from "./host"
 
 export interface RegistryEntry {
@@ -25,7 +25,23 @@ export interface HostEvent {
   error?: string
 }
 
+/** 单个插件实例的运行驱动: 进程内实现或沙箱 iframe 实现 */
+export interface InstanceDriver {
+  /** 执行 onInit; 返回 abort 时实例直接回收 */
+  init: () => Promise<{ abort: true } | void>
+  mount: () => Promise<void>
+  reactivate: (args: unknown) => Promise<void>
+  stop: () => Promise<void>
+  error: (reason: unknown) => Promise<void>
+  dispose: () => void
+}
+
+export interface InstanceDriverInput {
+  record: InstanceRecord
+  controller: AbortController
+  host: Host
+}
+
 export interface InstanceFactory {
-  createDefinition: (entry: RegistryEntry) => Promise<PluginDefinition>
-  createContext: (input: { record: InstanceRecord, definition: PluginDefinition, controller: AbortController, host: Host }) => Context
+  createDriver: (entry: RegistryEntry, input: InstanceDriverInput) => Promise<InstanceDriver>
 }

@@ -1,6 +1,7 @@
 import type { Host } from "@iotabox/core"
 import type { Context, InstanceInfo, PluginDefinition, ViewComponent, WidgetViewComponent } from "@iotabox/types"
 import { log } from "@/logger"
+import { liveInstance } from "./live"
 
 function viewOf(definition: PluginDefinition, info: InstanceInfo): ViewComponent | WidgetViewComponent | undefined {
   if (info.surface === "widget")
@@ -10,14 +11,13 @@ function viewOf(definition: PluginDefinition, info: InstanceInfo): ViewComponent
 
 export function createAccess(host: Host) {
   function getInstance(instanceId: string): { ctx: Context, view?: ViewComponent | WidgetViewComponent } | undefined {
-    const ctx = host.getContext(instanceId)
-    const definition = host.getDefinition(instanceId)
+    const live = liveInstance(instanceId)
     const info = host.getInfo(instanceId)
-    if (ctx === undefined || definition === undefined || info === undefined)
+    if (live === undefined || info === undefined)
       return undefined
     return {
-      ctx,
-      view: viewOf(definition, info),
+      ctx: live.ctx,
+      view: viewOf(live.definition, info),
     }
   }
 

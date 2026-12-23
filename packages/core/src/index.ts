@@ -1,2 +1,2 @@
 export { Host } from "./host"
-export type { HostEvent, HostEventType, InstanceFactory, InstanceRecord, RegistryEntry } from "./types"
+export type { HostEvent, HostEventType, InstanceDriver, InstanceDriverInput, InstanceFactory, InstanceRecord, RegistryEntry } from "./types"
