@@ -43,3 +43,7 @@
   gap: var(--iotabox-space-4);
   padding: var(--iotabox-space-4);
 }
+
+.contentBody > * {
+  flex-shrink: 0;
+}
