@@ -1,108 +1,20 @@
 import type { ReactNode } from "react"
 import type { AgentSessionView } from "@/stores/agent"
 import { Icon } from "@iotabox/icons"
-import { cx, IconButton, List, ListItem, Popover, Scroll, Spinner } from "@iotabox/ui"
-import { useState } from "react"
+import { Button, cx, Divider, Flex, List, ListItem, Text } from "@iotabox/ui"
 import styles from "./agent.module.css"
 
-function SessionItem({ session, active, onSelect, onDelete, onClone, onExport, onTakeover }: Readonly<{
-  session: AgentSessionView
-  active: boolean
-  onSelect: (id: string) => void
-  onDelete: (id: string) => void
-  onClone: (id: string) => void
-  onExport: (id: string) => void
-  onTakeover: (id: string) => void
-}>): ReactNode {
-  const [open, setOpen] = useState(false)
-
-  return (
-    <ListItem
-      icon={(
-        <span className={cx(
-          styles.statusDot,
-          session.status === "running" && styles.statusRunning,
-          session.status === "starting" && styles.statusStarting,
-          session.status === "stopped" && styles.statusStopped,
-        )}
-        />
-      )}
-      title={session.title}
-      dense
-      selected={active}
-      revealActions
-      onClick={() => onSelect(session.id)}
-      actions={(
-        <span
-          onClick={(event) => {
-            event.stopPropagation()
-          }}
-        >
-          <Popover
-            open={open}
-            onOpenChange={setOpen}
-            trigger={(
-              <IconButton size="sm" label="会话操作">
-                <Icon name="action.dots" />
-              </IconButton>
-            )}
-          >
-            <button
-              type="button"
-              className={styles.menuItem}
-              onClick={() => {
-                setOpen(false)
-                onClone(session.id)
-              }}
-            >
-              <Icon name="action.copy" />
-              克隆会话
-            </button>
-            <button
-              type="button"
-              className={styles.menuItem}
-              onClick={() => {
-                setOpen(false)
-                onExport(session.id)
-              }}
-            >
-              <Icon name="action.download" />
-              导出 HTML
-            </button>
-            {session.owned
-              ? (
-                  <button
-                    type="button"
-                    className={styles.menuItem}
-                    onClick={() => {
-                      setOpen(false)
-                      onTakeover(session.id)
-                    }}
-                  >
-                    <Icon name="action.unlock" />
-                    接管为宿主会话
-                  </button>
-                )
-              : null}
-            <button
-              type="button"
-              className={styles.menuItem}
-              onClick={() => {
-                setOpen(false)
-                onDelete(session.id)
-              }}
-            >
-              <Icon name="action.trash" />
-              移除会话
-            </button>
-          </Popover>
-        </span>
-      )}
-    />
-  )
+function statusClass(session: AgentSessionView): string | undefined {
+  if (session.status === "running")
+    return styles.statusRunning
+  if (session.status === "starting")
+    return styles.statusStarting
+  if (session.status === "stopped")
+    return styles.statusStopped
+  return undefined
 }
 
-export function SessionList({ sessions, activeId, creating, importing, onSelect, onCreate, onImport, onDelete, onClone, onExport, onTakeover }: Readonly<{
+export function SessionPicker({ sessions, activeId, creating, importing, onSelect, onCreate, onImport }: Readonly<{
   sessions: AgentSessionView[]
   activeId: string | null
   creating: boolean
@@ -110,52 +22,50 @@ export function SessionList({ sessions, activeId, creating, importing, onSelect,
   onSelect: (id: string) => void
   onCreate: () => void
   onImport: () => void
-  onDelete: (id: string) => void
-  onClone: (id: string) => void
-  onExport: (id: string) => void
-  onTakeover: (id: string) => void
 }>): ReactNode {
   return (
-    <div className={styles.listBody}>
-      <List className={styles.sessionList}>
-        <ListItem
-          dense
-          icon={creating
-            ? <Spinner size="sm" />
-            : <Icon name="action.plus" />}
-          title="新建会话"
-          onClick={creating
-            ? undefined
-            : onCreate}
-        />
-        <ListItem
-          dense
-          icon={importing
-            ? <Spinner size="sm" />
-            : <Icon name="action.upload" />}
-          title="导入会话"
-          onClick={importing
-            ? undefined
-            : onImport}
-        />
-      </List>
+    <div className={styles.picker}>
+      {sessions.length === 0
+        ? <Text size="sm" tone="muted" className={styles.pickerEmpty}>没有会话</Text>
+        : (
+            <List gap={1}>
+              {sessions.map(session => (
+                <ListItem
+                  key={session.id}
+                  dense
+                  icon={<span className={cx(styles.statusDot, statusClass(session))} />}
+                  title={session.title}
+                  selected={session.id === activeId}
+                  onClick={() => onSelect(session.id)}
+                />
+              ))}
+            </List>
+          )}
 
-      <Scroll grow>
-        <List className={styles.sessionList}>
-          {sessions.map(session => (
-            <SessionItem
-              key={session.id}
-              session={session}
-              active={session.id === activeId}
-              onSelect={onSelect}
-              onDelete={onDelete}
-              onClone={onClone}
-              onExport={onExport}
-              onTakeover={onTakeover}
-            />
-          ))}
-        </List>
-      </Scroll>
+      <Divider />
+
+      <Flex gap={2}>
+        <Button
+          className={styles.pickerAction}
+          variant="ghost"
+          size="sm"
+          loading={creating}
+          icon={<Icon name="action.plus" />}
+          onClick={onCreate}
+        >
+          新建会话
+        </Button>
+        <Button
+          className={styles.pickerAction}
+          variant="ghost"
+          size="sm"
+          loading={importing}
+          icon={<Icon name="action.upload" />}
+          onClick={onImport}
+        >
+          导入会话
+        </Button>
+      </Flex>
     </div>
   )
 }

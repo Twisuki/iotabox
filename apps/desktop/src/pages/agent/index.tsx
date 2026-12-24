@@ -1,17 +1,21 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { Button, Empty, Flex, IconButton, Spinner, Text } from "@iotabox/ui"
+import { Button, cx, Empty, Flex, Popover, Scroll, Spinner, Text } from "@iotabox/ui"
+import { useState } from "react"
 import { useAgent } from "@/hooks/agent"
 import styles from "./agent.module.css"
 import { Composer } from "./composer"
-import { SessionList } from "./session-list"
+import { SessionPicker } from "./session-list"
 import { SessionMenu } from "./session-menu"
 import { TranscriptView } from "./transcript"
 import { UiRequestDialog } from "./ui-request"
 
 export function AgentPage(): ReactNode {
   const agent = useAgent()
+  const [sessionsOpen, setSessionsOpen] = useState(false)
   const activeId = agent.active?.id ?? null
+  const active = agent.active
+  const title = active?.title ?? "未选择会话"
 
   const models = agent.runtime?.models ?? []
   const levels = agent.runtime?.levels ?? []
@@ -21,6 +25,14 @@ export function AgentPage(): ReactNode {
       ? (model.name ?? model.id)
       : `${model.provider} / ${model.name ?? model.id}`,
   }))
+
+  const dotClass = active?.status === "running"
+    ? styles.statusRunning
+    : active?.status === "starting"
+      ? styles.statusStarting
+      : active?.status === "stopped"
+        ? styles.statusStopped
+        : undefined
 
   if (agent.probe === null) {
     return (
@@ -45,94 +57,119 @@ export function AgentPage(): ReactNode {
     )
   }
 
+  const picker = (
+    <SessionPicker
+      sessions={agent.sessions}
+      activeId={activeId}
+      creating={agent.creating}
+      importing={agent.importing}
+      onSelect={(id) => {
+        setSessionsOpen(false)
+        agent.select(id)
+      }}
+      onCreate={() => {
+        setSessionsOpen(false)
+        void agent.create()
+      }}
+      onImport={() => {
+        setSessionsOpen(false)
+        void agent.importFile()
+      }}
+    />
+  )
+
   return (
     <div className={styles.page}>
-      <div className={styles.nav}>
-        <SessionList
-          sessions={agent.sessions}
-          activeId={agent.active?.id ?? null}
-          creating={agent.creating}
-          importing={agent.importing}
-          onSelect={agent.select}
-          onCreate={() => void agent.create()}
-          onImport={() => void agent.importFile()}
-          onDelete={id => void agent.remove(id)}
-          onClone={agent.clone}
-          onExport={agent.exportHtml}
-          onTakeover={agent.takeover}
-        />
-      </div>
+      <header className={styles.header}>
+        <Popover
+          open={sessionsOpen}
+          onOpenChange={setSessionsOpen}
+          align="start"
+          width={260}
+          trigger={(
+            <button className={styles.trigger} type="button" title={title}>
+              {active === null
+                ? null
+                : <span className={cx(styles.statusDot, dotClass)} />}
+              <Text strong truncate className={styles.triggerTitle}>{title}</Text>
+              <Icon name="nav.chevron-down" className={styles.triggerCaret} />
+            </button>
+          )}
+        >
+          {picker}
+        </Popover>
 
-      <div className={styles.content}>
-        <header className={styles.contentHeader}>
-          <div className={styles.chatTitle}>
-            <Text strong>{agent.active?.title ?? "未选择会话"}</Text>
-            {agent.active === null
-              ? null
-              : <span className={styles.chatPath}>{agent.active.cwd}</span>}
-          </div>
+        {active === null
+          ? null
+          : <span className={styles.path} title={active.cwd}>{active.cwd}</span>}
 
-          {activeId === null
-            ? null
-            : (
-                <Flex gap={1} align="center">
-                  <SessionMenu
-                    title={agent.active?.title ?? ""}
-                    model={agent.active?.model ?? null}
-                    modelOptions={modelOptions}
-                    thinking={agent.runtime?.thinking ?? "off"}
-                    levels={levels}
-                    autoCompaction={agent.runtime?.autoCompaction ?? true}
-                    autoRetry={agent.runtime?.autoRetry ?? true}
-                    busy={agent.busy}
-                    onRename={agent.rename}
-                    onModel={agent.chooseModel}
-                    onThinking={agent.chooseThinking}
-                    onRefresh={() => void agent.reload()}
-                    onToggleAutoCompaction={agent.toggleAutoCompaction}
-                    onToggleAutoRetry={agent.toggleAutoRetry}
-                    onCompact={agent.compact}
-                  />
-                  {agent.busy
-                    ? (
-                        <IconButton label="中断" onClick={agent.interrupt}>
-                          <Icon name="action.pause" />
-                        </IconButton>
-                      )
-                    : null}
-                </Flex>
-              )}
-        </header>
+        <span className={styles.spacer} />
 
-        {agent.active === null
-          ? (
-              <Flex justify="center" align="center" className={styles.emptyPanel}>
-                <Empty title="未选择会话" description="在左侧新建或选择一个会话" />
-              </Flex>
-            )
+        {activeId === null || active === null
+          ? null
           : (
-              <div className={styles.chatBody}>
-                <TranscriptView
-                  key={activeId ?? "none"}
-                  items={agent.messages}
-                  cwd={agent.active?.cwd ?? null}
-                  onRegenerate={agent.regenerate}
-                  onEdit={agent.editUser}
-                  onFork={agent.fork}
-                />
-                <Composer
-                  busy={agent.busy}
-                  commands={agent.runtime?.commands ?? []}
-                  usage={agent.runtime?.usage ?? null}
-                  model={agent.active?.model ?? null}
-                  queueText={agent.queueText}
-                  onSend={agent.send}
-                  onStop={agent.interrupt}
-                  onTakeQueue={agent.takeQueue}
-                />
-              </div>
+              <SessionMenu
+                title={active.title}
+                model={active.model}
+                modelOptions={modelOptions}
+                thinking={agent.runtime?.thinking ?? "off"}
+                levels={levels}
+                autoCompaction={agent.runtime?.autoCompaction ?? true}
+                autoRetry={agent.runtime?.autoRetry ?? true}
+                busy={agent.busy}
+                owned={active.owned}
+                onRename={agent.rename}
+                onModel={agent.chooseModel}
+                onThinking={agent.chooseThinking}
+                onRefresh={() => void agent.reload()}
+                onToggleAutoCompaction={agent.toggleAutoCompaction}
+                onToggleAutoRetry={agent.toggleAutoRetry}
+                onCompact={agent.compact}
+                onClone={() => agent.clone(activeId)}
+                onExport={() => agent.exportHtml(activeId)}
+                onTakeover={() => agent.takeover(activeId)}
+                onRemove={() => void agent.remove(activeId)}
+              />
             )}
-      </div>
+      </header>
+
+      {active === null
+        ? (
+            <Flex justify="center" align="center" className={styles.emptyPanel}>
+              <div className={styles.welcome}>
+                <div className={styles.welcomeHead}>
+                  <Text strong>开始一个会话</Text>
+                  <Text size="sm" tone="muted">选择已有会话继续, 或新建 / 导入</Text>
+                </div>
+                <Scroll maxHeight={280}>
+                  {picker}
+                </Scroll>
+              </div>
+            </Flex>
+          )
+        : (
+            <div className={styles.chatBody}>
+              <TranscriptView
+                key={activeId ?? "none"}
+                items={agent.messages}
+                cwd={active.cwd}
+                onRegenerate={agent.regenerate}
+                onEdit={agent.editUser}
+                onFork={agent.fork}
+              />
+              <Composer
+                busy={agent.busy}
+                commands={agent.runtime?.commands ?? []}
+                usage={agent.runtime?.usage ?? null}
+                model={active.model}
+                thinking={agent.runtime?.thinking ?? null}
+                queueText={agent.queueText}
+                onSend={agent.send}
+                onStop={agent.interrupt}
+                onTakeQueue={agent.takeQueue}
+              />
+            </div>
+          )}
 
       <UiRequestDialog request={agent.request} onAnswer={agent.answer} onCancel={agent.cancel} />
     </div>

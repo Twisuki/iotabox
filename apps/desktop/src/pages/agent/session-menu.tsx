@@ -1,28 +1,9 @@
 import type { SelectOption } from "@iotabox/ui"
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { Box, Checkbox, Divider, Field, Flex, IconButton, Input, Popover, Select } from "@iotabox/ui"
-import { useState } from "react"
+import { Box, Button, Checkbox, cx, Dialog, Field, Flex, IconButton, Input, Select, Text } from "@iotabox/ui"
+import { useCallback, useState } from "react"
 import styles from "./agent.module.css"
-
-function MenuAction({ icon, title, disabled, onClick }: Readonly<{
-  icon: string
-  title: string
-  disabled?: boolean
-  onClick: () => void
-}>): ReactNode {
-  return (
-    <button
-      type="button"
-      className={styles.menuItem}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <Icon name={icon} />
-      {title}
-    </button>
-  )
-}
 
 export interface SessionMenuProps {
   title: string
@@ -33,6 +14,7 @@ export interface SessionMenuProps {
   autoCompaction: boolean
   autoRetry: boolean
   busy: boolean
+  owned: boolean
   onRename: (title: string) => void
   onModel: (value: string) => void
   onThinking: (value: string) => void
@@ -40,11 +22,53 @@ export interface SessionMenuProps {
   onToggleAutoCompaction: (enabled: boolean) => void
   onToggleAutoRetry: (enabled: boolean) => void
   onCompact: () => void
+  onClone: () => void
+  onExport: () => void
+  onTakeover: () => void
+  onRemove: () => void
 }
 
-export function SessionMenu({ title, model, modelOptions, thinking, levels, autoCompaction, autoRetry, busy, onRename, onModel, onThinking, onRefresh, onToggleAutoCompaction, onToggleAutoRetry, onCompact }: Readonly<SessionMenuProps>): ReactNode {
+function ToggleRow({ title, description, checked, onChange }: Readonly<{
+  title: string
+  description: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}>): ReactNode {
+  return (
+    <Flex align="center" justify="between" gap={3} className={styles.sessionToggle}>
+      <Flex direction="column" gap={1}>
+        <Text>{title}</Text>
+        <Text size="sm" tone="muted">{description}</Text>
+      </Flex>
+      <Checkbox checked={checked} onChange={onChange} />
+    </Flex>
+  )
+}
+
+function ActionRow({ icon, title, disabled, danger, onClick }: Readonly<{
+  icon: string
+  title: string
+  disabled?: boolean
+  danger?: boolean
+  onClick: () => void
+}>): ReactNode {
+  return (
+    <button
+      type="button"
+      className={cx(styles.sessionActionRow, danger === true && styles.sessionActionDanger)}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Icon name={icon} />
+      {title}
+    </button>
+  )
+}
+
+export function SessionMenu({ title, model, modelOptions, thinking, levels, autoCompaction, autoRetry, busy, owned, onRename, onModel, onThinking, onRefresh, onToggleAutoCompaction, onToggleAutoRetry, onCompact, onClone, onExport, onTakeover, onRemove }: Readonly<SessionMenuProps>): ReactNode {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(title)
+  const close = useCallback(() => setOpen(false), [])
 
   function pick(action: () => void): void {
     setOpen(false)
@@ -52,87 +76,104 @@ export function SessionMenu({ title, model, modelOptions, thinking, levels, auto
   }
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        if (next)
+    <>
+      <IconButton
+        label="会话设置"
+        onClick={() => {
           setDraft(title)
-      }}
-      width={300}
-      trigger={(
-        <IconButton label="会话菜单">
-          <Icon name="action.dots" />
-        </IconButton>
-      )}
-    >
-      <div className={styles.menu}>
-        <Field label="名称">
-          <Flex gap={2} align="center">
-            <Box grow>
-              <Input
-                value={draft}
-                placeholder="会话名称"
-                onChange={setDraft}
-                onKeyDown={(key) => {
-                  if (key === "Enter")
-                    onRename(draft.trim())
-                }}
-              />
-            </Box>
-            <IconButton label="保存名称" onClick={() => onRename(draft.trim())}>
-              <Icon name="action.check" />
-            </IconButton>
+          setOpen(true)
+        }}
+      >
+        <Icon name="action.dots" />
+      </IconButton>
+
+      <Dialog
+        open={open}
+        title="会话设置"
+        width={460}
+        onClose={close}
+        footer={(
+          <Flex justify="end">
+            <Button color="primary" onClick={close}>完成</Button>
           </Flex>
-        </Field>
+        )}
+      >
+        <Flex direction="column" gap={4}>
+          <Flex direction="column" gap={3}>
+            <Field label="名称">
+              <Flex gap={2} align="center">
+                <Box grow>
+                  <Input
+                    value={draft}
+                    placeholder="会话名称"
+                    onChange={setDraft}
+                    onKeyDown={(key) => {
+                      if (key === "Enter")
+                        onRename(draft.trim())
+                    }}
+                  />
+                </Box>
+                <IconButton label="保存名称" onClick={() => onRename(draft.trim())}>
+                  <Icon name="action.check" />
+                </IconButton>
+              </Flex>
+            </Field>
 
-        <Field label="模型">
-          <Flex gap={2} align="center">
-            <Box grow>
-              <Select
-                value={model ?? ""}
-                options={modelOptions}
-                placeholder="选择模型"
-                onChange={onModel}
-              />
-            </Box>
-            <IconButton label="刷新模型列表" onClick={onRefresh}>
-              <Icon name="nav.refresh" />
-            </IconButton>
+            <Field label="模型">
+              <Flex gap={2} align="center">
+                <Box grow>
+                  <Select
+                    value={model ?? ""}
+                    options={modelOptions}
+                    placeholder="选择模型"
+                    onChange={onModel}
+                  />
+                </Box>
+                <IconButton label="刷新模型列表" onClick={onRefresh}>
+                  <Icon name="nav.refresh" />
+                </IconButton>
+              </Flex>
+            </Field>
+
+            {levels.length <= 1
+              ? null
+              : (
+                  <Field label="思考强度">
+                    <Select
+                      value={thinking}
+                      options={levels.map(level => ({ value: level, label: level }))}
+                      onChange={onThinking}
+                    />
+                  </Field>
+                )}
           </Flex>
-        </Field>
 
-        {levels.length <= 1
-          ? null
-          : (
-              <Field label="思考强度">
-                <Select
-                  value={thinking}
-                  options={levels.map(level => ({ value: level, label: level }))}
-                  onChange={onThinking}
-                />
-              </Field>
-            )}
+          <div className={styles.sessionGroup}>
+            <ToggleRow
+              title="自动压缩上下文"
+              description="上下文接近上限时自动压缩历史"
+              checked={autoCompaction}
+              onChange={onToggleAutoCompaction}
+            />
+            <ToggleRow
+              title="自动重试"
+              description="请求失败时自动重试"
+              checked={autoRetry}
+              onChange={onToggleAutoRetry}
+            />
+          </div>
 
-        <Divider />
-
-        <Flex direction="column" gap={2}>
-          <Checkbox
-            checked={autoCompaction}
-            label="自动压缩上下文"
-            onChange={onToggleAutoCompaction}
-          />
-          <Checkbox
-            checked={autoRetry}
-            label="自动重试"
-            onChange={onToggleAutoRetry}
-          />
+          <div className={styles.sessionGroup}>
+            <ActionRow icon="action.compress" title="压缩上下文" disabled={busy} onClick={() => pick(onCompact)} />
+            <ActionRow icon="action.copy" title="克隆会话" onClick={() => pick(onClone)} />
+            <ActionRow icon="action.download" title="导出 HTML" onClick={() => pick(onExport)} />
+            {owned
+              ? <ActionRow icon="action.unlock" title="接管为宿主会话" onClick={() => pick(onTakeover)} />
+              : null}
+            <ActionRow icon="action.trash" title="移除会话" danger onClick={() => pick(onRemove)} />
+          </div>
         </Flex>
-
-        <Divider />
-
-        <MenuAction icon="action.compress" title="压缩上下文" disabled={busy} onClick={() => pick(onCompact)} />
-      </div>
-    </Popover>
+      </Dialog>
+    </>
   )
 }

@@ -24,11 +24,12 @@ function formatTokens(value: number): string {
     : String(value)
 }
 
-export function Composer({ busy, commands, usage, model, queueText, onSend, onStop, onTakeQueue }: Readonly<{
+export function Composer({ busy, commands, usage, model, thinking, queueText, onSend, onStop, onTakeQueue }: Readonly<{
   busy: boolean
   commands: AgentCommand[]
   usage: ComposerUsage | null
   model: string | null
+  thinking: string | null
   queueText: string
   onSend: (text: string) => void
   onStop: () => void
@@ -211,6 +212,16 @@ export function Composer({ busy, commands, usage, model, queueText, onSend, onSt
                   <>
                     <span className={styles.statusSeparator} aria-hidden="true">|</span>
                     <span className={cx(styles.statusChip, styles.statusModel)}>{model}</span>
+                  </>
+                )}
+            {thinking === null
+              ? null
+              : (
+                  <>
+                    {usage === null && model === null
+                      ? null
+                      : <span className={styles.statusSeparator} aria-hidden="true">|</span>}
+                    <span className={cx(styles.statusChip, styles.statusModel)}>{`thinking: ${thinking}`}</span>
                   </>
                 )}
           </div>
