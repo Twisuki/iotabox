@@ -21,6 +21,11 @@ export interface EditArgs {
   edits: EditItem[]
 }
 
+export interface ShellArgs {
+  command: string
+  timeout: number | null
+}
+
 export type DiffKind = "add" | "del" | "context" | "skip"
 
 export interface DiffEntry {
@@ -29,7 +34,24 @@ export interface DiffEntry {
   text: string
 }
 
+export interface ShellStatus {
+  kind: "exit" | "timeout" | "aborted" | "terminated" | null
+  exitCode: number | null
+  seconds: number | null
+  notice: string | null
+}
+
 const READ_NOTICE = /\s*\[((?:Showing lines|Line \d+ is|\d+ more lines in file)[^\]]*)\]\s*$/
+
+const EXIT_LINE = /(?:^|\n)Command exited with code (-?\d+)\s*$/
+
+const TIMEOUT_LINE = /(?:^|\n)Command timed out after ([\d.]+) seconds\s*$/
+
+const ABORTED_LINE = /(?:^|\n)Command aborted\s*$/
+
+const TERMINATED_LINE = /(?:^|\n)Command terminated without an exit code\s*$/
+
+const TRUNCATED_LINE = /(?:^|\n)\[((?:Showing last|Showing lines)[^\]]*)\]\s*$/
 
 export function normalizeNewlines(text: string): string {
   return text.replace(/\r\n/g, "\n")
@@ -124,6 +146,19 @@ export function editArgs(ctx: ToolContext): EditArgs | null {
   return {
     path: pathOf(args),
     edits,
+  }
+}
+
+export function shellArgs(ctx: ToolContext): ShellArgs | null {
+  const args = argsOf(ctx)
+  const command = args === null
+    ? null
+    : str(args.command)
+  if (args === null || command === null)
+    return null
+  return {
+    command,
+    timeout: num(args.timeout),
   }
 }
 
@@ -223,4 +258,63 @@ export function truncationNote(details: unknown): string | null {
   if (typeof record.outputLines !== "number" || typeof record.totalLines !== "number")
     return "输出已截断"
   return `显示 ${record.outputLines} 行 / 共 ${record.totalLines} 行`
+}
+
+/** 剥离命令输出尾部的状态行与截断提示 */
+export function splitShellText(raw: string): { text: string, status: ShellStatus } {
+  let text = normalizeNewlines(raw).trimEnd()
+  const status: ShellStatus = {
+    kind: null,
+    exitCode: null,
+    seconds: null,
+    notice: null,
+  }
+
+  for (let round = 0; round < 4; round++) {
+    const exit = EXIT_LINE.exec(text)
+    if (exit !== null) {
+      status.kind = "exit"
+      status.exitCode = Number(exit[1])
+      text = text.slice(0, exit.index).trimEnd()
+      continue
+    }
+
+    const timeout = TIMEOUT_LINE.exec(text)
+    if (timeout !== null) {
+      status.kind = "timeout"
+      status.seconds = Number(timeout[1])
+      text = text.slice(0, timeout.index).trimEnd()
+      continue
+    }
+
+    const aborted = ABORTED_LINE.exec(text)
+    if (aborted !== null) {
+      status.kind = "aborted"
+      text = text.slice(0, aborted.index).trimEnd()
+      continue
+    }
+
+    const terminated = TERMINATED_LINE.exec(text)
+    if (terminated !== null) {
+      status.kind = "terminated"
+      text = text.slice(0, terminated.index).trimEnd()
+      continue
+    }
+
+    const truncated = TRUNCATED_LINE.exec(text)
+    if (truncated !== null) {
+      status.notice = truncated[1] ?? null
+      text = text.slice(0, truncated.index).trimEnd()
+      continue
+    }
+
+    break
+  }
+
+  return {
+    text: text === "(no output)"
+      ? ""
+      : text,
+    status,
+  }
 }

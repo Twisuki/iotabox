@@ -1,6 +1,7 @@
 import type { Body, Presenter, Summary, ToolContext } from "./types"
 import type { ToolPart } from "@/runtime/agent/chat"
 import { log } from "@/logger"
+import { bashPresenter, isShellShape } from "./bash"
 import { editPresenter, isEditShape } from "./edit"
 import { relPath } from "./format"
 import { GenericBody } from "./generic"
@@ -23,7 +24,9 @@ const warned = new Set<string>()
 definePresenter(["read"], readPresenter)
 definePresenter(["write"], writePresenter)
 definePresenter(["edit"], editPresenter)
+definePresenter(["bash", "powershell"], bashPresenter)
 
+defineShape(isShellShape, bashPresenter)
 defineShape(isEditShape, editPresenter)
 defineShape(isWriteShape, writePresenter)
 defineShape(isReadShape, readPresenter)
