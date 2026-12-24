@@ -23,6 +23,7 @@ export function ToolBlock({ part }: Readonly<{ part: ToolPart }>): ReactNode {
     ?? (part.startedAt === null
       ? null
       : Math.max(0, now - part.startedAt))
+  const failed = part.result?.isError === true
 
   useEffect(() => {
     if (!ticking)
@@ -32,7 +33,7 @@ export function ToolBlock({ part }: Readonly<{ part: ToolPart }>): ReactNode {
   }, [ticking])
 
   return (
-    <div className={cx(styles.tool, part.isError && styles.toolFailed)}>
+    <div className={cx(styles.tool, failed && styles.toolFailed)}>
       <button type="button" className={styles.toolHeader} onClick={() => setOverride(!open)}>
         <Caret open={open} />
         <span className={styles.toolName}>{part.name}</span>
@@ -44,14 +45,14 @@ export function ToolBlock({ part }: Readonly<{ part: ToolPart }>): ReactNode {
       {open
         ? (
             <div className={styles.toolBodyGroup}>
-              {part.args === ""
+              {part.rawArgs === ""
                 ? null
-                : <Scroll maxHeight={220} className={styles.toolBody}>{part.args}</Scroll>}
+                : <Scroll maxHeight={220} className={styles.toolBody}>{part.rawArgs}</Scroll>}
               {part.result === null
                 ? null
                 : (
-                    <Scroll maxHeight={220} className={cx(styles.toolBody, part.isError && styles.toolError)}>
-                      {part.result}
+                    <Scroll maxHeight={220} className={cx(styles.toolBody, failed && styles.toolError)}>
+                      {part.result.text}
                     </Scroll>
                   )}
             </div>

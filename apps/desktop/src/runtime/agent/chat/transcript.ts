@@ -1,6 +1,7 @@
 import type { AgentMessage, RpcRecord, StreamEvent } from "../protocol"
 import type { ChatItem, ChatMessage, ChatNotice, ChatPart, ToolPart } from "./types"
-import { messageError, partsOf, stringify } from "./items"
+import { messageError, partsOf } from "./items"
+import { normalizeResult, parseArgs, stringify } from "./tool"
 
 /** 会话的展示态, 由 RPC 事件归约而来 */
 export class Transcript {
@@ -49,17 +50,26 @@ export class Transcript {
       case "tool_execution_start": {
         const part = this.toolByCall(record.toolCallId)
         if (part !== undefined) {
-          part.args = stringify(record.args)
+          if (record.args !== undefined) {
+            part.rawArgs = stringify(record.args)
+            part.args = parseArgs(part.rawArgs)
+          }
           part.phase = "running"
           part.startedAt = Date.now()
         }
         break
       }
+      case "tool_execution_update": {
+        const part = this.toolByCall(record.toolCallId)
+        if (part !== undefined)
+          part.partial = normalizeResult(record.partialResult)
+        break
+      }
       case "tool_execution_end": {
         const part = this.toolByCall(record.toolCallId)
         if (part !== undefined) {
-          part.result = stringify(record.result)
-          part.isError = record.isError === true
+          part.result = normalizeResult(record.result, record.isError === true)
+          part.partial = null
           part.phase = "done"
           part.durationMs = record.durationMs
             ?? (part.startedAt === null
@@ -183,10 +193,11 @@ export class Transcript {
           kind: "tool",
           callId: event.id,
           name: event.toolName,
-          args: "",
+          args: null,
+          rawArgs: "",
           result: null,
+          partial: null,
           phase: "streaming",
-          isError: false,
           startedAt: null,
           durationMs: null,
         }
@@ -197,7 +208,7 @@ export class Transcript {
       case "toolcall_delta": {
         const part = entry.parts[event.contentIndex]
         if (part !== undefined && part.kind === "tool")
-          part.args += event.delta
+          part.rawArgs += event.delta
         break
       }
       case "toolcall_end": {
@@ -205,7 +216,8 @@ export class Transcript {
         if (part !== undefined && part.kind === "tool") {
           part.callId = event.toolCall.id
           part.name = event.toolCall.name
-          part.args = stringify(event.toolCall.arguments)
+          part.rawArgs = stringify(event.toolCall.arguments)
+          part.args = parseArgs(part.rawArgs)
           part.phase = "running"
           this.tools.set(event.toolCall.id, part)
         }

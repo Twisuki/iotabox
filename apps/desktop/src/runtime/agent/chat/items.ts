@@ -1,33 +1,6 @@
-import type { AgentMessage, ContentPart } from "../protocol"
+import type { AgentMessage } from "../protocol"
 import type { ChatItem, ChatPart, ToolPart } from "./types"
-
-export function stringify(value: unknown): string {
-  if (value === undefined)
-    return ""
-  if (typeof value === "string")
-    return value
-  try {
-    return JSON.stringify(value, null, 2)
-  }
-  catch {
-    return String(value)
-  }
-}
-
-export function textOfContent(content: unknown): string {
-  if (typeof content === "string")
-    return content
-  if (Array.isArray(content))
-    return content.map(item => textOfContent(item)).join("\n")
-  if (content !== null && typeof content === "object") {
-    const part = content as ContentPart
-    if (part.type === "text")
-      return part.text ?? ""
-    if (part.type === "image")
-      return "[图片]"
-  }
-  return ""
-}
+import { normalizeResult, parseArgs, stringify } from "./tool"
 
 export function partsOf(message: AgentMessage, prefix: string): ChatPart[] {
   const parts: ChatPart[] = []
@@ -42,15 +15,17 @@ export function partsOf(message: AgentMessage, prefix: string): ChatPart[] {
       parts.push({ id, kind: "thinking", text: block.thinking ?? "" })
     }
     else if (block.type === "toolCall") {
+      const rawArgs = stringify(block.arguments)
       parts.push({
         id: block.id ?? id,
         kind: "tool",
         callId: block.id ?? "",
         name: block.name ?? "",
-        args: stringify(block.arguments),
+        args: parseArgs(rawArgs),
+        rawArgs,
         result: null,
+        partial: null,
         phase: "running",
-        isError: false,
         startedAt: null,
         durationMs: null,
       })
@@ -77,8 +52,7 @@ export function toItems(messages: AgentMessage[]): ChatItem[] {
     if (message.role === "toolResult") {
       const part = tools.get(message.toolCallId ?? "")
       if (part !== undefined) {
-        part.result = textOfContent(message.content)
-        part.isError = message.isError === true
+        part.result = normalizeResult(message, message.isError === true)
         part.phase = "done"
         part.durationMs = message.durationMs ?? null
         continue
@@ -89,7 +63,7 @@ export function toItems(messages: AgentMessage[]): ChatItem[] {
         level: message.isError === true
           ? "error"
           : "info",
-        text: textOfContent(message.content),
+        text: normalizeResult(message, message.isError === true).text,
       })
       continue
     }
