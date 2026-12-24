@@ -16,6 +16,21 @@
   background: var(--iotabox-color-primary-soft);
 }
 
+.main {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .titleWrap {
   display: flex;
   flex: 1;

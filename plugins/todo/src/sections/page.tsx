@@ -1,24 +1,28 @@
 import type { ReactNode, PointerEvent as ReactPointerEvent } from "react"
-import type { ListColor, TodoData, TodoInput, TodoPatch } from "../lib/model"
+import type { ListColor, TodoCounts, TodoData, TodoInput, TodoPatch } from "../lib/model"
 import { Icon } from "@iotabox/icons"
-import { cx, Empty, Flex, IconButton, Input, Scroll, Text } from "@iotabox/ui"
+import { cx, Empty, Flex, IconButton, Input, Popover, Scroll, Text } from "@iotabox/ui"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { DateInput } from "../components/date-input"
 import { ItemRow } from "../components/item-row"
+import { ColorDot } from "../components/list-color"
 import { ListDialog } from "../components/list-dialog"
 import { INBOX_ID, INBOX_NAME, plainGroups } from "../lib/model"
-import { STARRED_VIEW } from "./lists"
+import { ListMenu, STARRED_VIEW } from "./lists"
 import styles from "./page.module.css"
 
 export interface PageSectionProps {
   data: TodoData
+  counts: TodoCounts
   selected: string
   today: string
+  onSelect: (id: string) => void
   onAdd: (input: TodoInput) => void
   onPatch: (id: string, patch: TodoPatch) => void
   onToggle: (id: string, done?: boolean) => void
   onMove: (id: string, beforeId: string | null) => void
   onRemove: (id: string) => void
+  onAddList: (name: string, color: ListColor | null) => void
   onRenameList: (id: string, name: string) => void
   onSetListColor: (id: string, color: ListColor | null) => void
   onRemoveList: (id: string) => void
@@ -40,10 +44,13 @@ function captureRects(root: HTMLElement | null): Map<string, DOMRect> {
   return rects
 }
 
-export function PageSection({ data, selected, today, onAdd, onPatch, onToggle, onMove, onRemove, onRenameList, onSetListColor, onRemoveList }: Readonly<PageSectionProps>): ReactNode {
+export function PageSection({ data, counts, selected, today, onSelect, onAdd, onPatch, onToggle, onMove, onRemove, onAddList, onRenameList, onSetListColor, onRemoveList }: Readonly<PageSectionProps>): ReactNode {
   const [draftTitle, setDraftTitle] = useState("")
   const [draftDue, setDraftDue] = useState("")
   const [doneOpen, setDoneOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [creatingList, setCreatingList] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [dragId, setDragId] = useState<string | null>(null)
   const [previewIds, setPreviewIds] = useState<string[] | null>(null)
@@ -209,22 +216,76 @@ export function PageSection({ data, selected, today, onAdd, onPatch, onToggle, o
   return (
     <section className={styles.section}>
       <header className={styles.header}>
-        <Text strong>{title}</Text>
+        <Popover
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          align="start"
+          width={220}
+          trigger={(
+            <button className={styles.trigger} type="button" title={title}>
+              {starred
+                ? <Icon name="action.star" className={styles.triggerIcon} />
+                : <ColorDot color={activeList?.color ?? null} />}
+              <Text strong truncate className={styles.triggerTitle}>{title}</Text>
+              <Icon name="nav.chevron-down" className={styles.triggerCaret} />
+            </button>
+          )}
+        >
+          <ListMenu
+            lists={data.lists}
+            counts={counts}
+            selected={selected}
+            onSelect={(id) => {
+              setMenuOpen(false)
+              onSelect(id)
+            }}
+            onCreate={() => {
+              setMenuOpen(false)
+              setCreatingList(true)
+            }}
+          />
+        </Popover>
+
+        <span className={styles.spacer} />
+
         {activeList === null
           ? null
           : (
-              <Flex align="center" gap={1}>
-                <IconButton label="编辑清单" onClick={() => setRenaming(true)}>
-                  <Icon name="action.pencil" />
-                </IconButton>
-                <IconButton
-                  label="删除清单"
-                  disabled={activeList.id === INBOX_ID}
-                  onClick={() => onRemoveList(activeList.id)}
-                >
-                  <Icon name="action.trash" />
-                </IconButton>
-              </Flex>
+              <Popover
+                open={moreOpen}
+                onOpenChange={setMoreOpen}
+                align="end"
+                width={160}
+                trigger={(
+                  <IconButton label="更多">
+                    <Icon name="action.dots" />
+                  </IconButton>
+                )}
+              >
+                <div className={styles.menu}>
+                  <button
+                    type="button"
+                    className={styles.menuItem}
+                    onClick={() => {
+                      setMoreOpen(false)
+                      setRenaming(true)
+                    }}
+                  >
+                    编辑清单
+                  </button>
+                  <button
+                    type="button"
+                    className={cx(styles.menuItem, styles.menuDanger)}
+                    disabled={activeList.id === INBOX_ID}
+                    onClick={() => {
+                      setMoreOpen(false)
+                      onRemoveList(activeList.id)
+                    }}
+                  >
+                    删除清单
+                  </button>
+                </div>
+              </Popover>
             )}
       </header>
 
@@ -317,6 +378,7 @@ export function PageSection({ data, selected, today, onAdd, onPatch, onToggle, o
           <DateInput value={draftDue} label="到期日" onChange={setDraftDue} />
         </div>
         <IconButton
+          className={styles.addButton}
           label="添加"
           variant="solid"
           color="primary"
@@ -326,6 +388,23 @@ export function PageSection({ data, selected, today, onAdd, onPatch, onToggle, o
           <Icon name="action.plus" />
         </IconButton>
       </div>
+
+      {creatingList
+        ? (
+            <ListDialog
+              open
+              title="新建清单"
+              initialName=""
+              initialColor={null}
+              confirmText="创建"
+              onCancel={() => setCreatingList(false)}
+              onConfirm={(name, color) => {
+                onAddList(name, color)
+                setCreatingList(false)
+              }}
+            />
+          )
+        : null}
 
       {activeList === null || !renaming
         ? null

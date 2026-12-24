@@ -60,33 +60,40 @@ export function ItemRow({ item, lists, today, dragging, onPatch, onToggle, onRem
         aria-label="拖动排序"
         title="拖动排序"
         onPointerDown={onDragStart}
+        onClick={event => event.stopPropagation()}
       >
         <Icon name="action.grip" />
       </button>
 
       <Checkbox checked={item.done} onChange={onToggle} />
 
-      <span className={styles.titleWrap}>
-        <Text truncate className={cx(styles.title, item.done && styles.doneTitle)}>{item.title}</Text>
-      </span>
-
-      <Text
-        size="sm"
-        tone="muted"
-        color={overdue
-          ? "red"
-          : undefined}
-        className={styles.due}
+      <button
+        className={styles.main}
+        type="button"
+        onClick={() => setEditing(true)}
       >
-        {dueLabel ?? ""}
-      </Text>
+        <span className={styles.titleWrap}>
+          <Text truncate className={cx(styles.title, item.done && styles.doneTitle)}>{item.title}</Text>
+        </span>
 
-      <Badge className={styles.status} color={status.color}>{status.label}</Badge>
+        <Text
+          size="sm"
+          tone="muted"
+          color={overdue
+            ? "red"
+            : undefined}
+          className={styles.due}
+        >
+          {dueLabel ?? ""}
+        </Text>
 
-      <span className={styles.listTag}>
-        <ColorDot color={list?.color ?? null} />
-        <Text size="sm" tone="muted" truncate>{list?.name ?? ""}</Text>
-      </span>
+        <Badge className={styles.status} color={status.color}>{status.label}</Badge>
+
+        <span className={styles.listTag}>
+          <ColorDot color={list?.color ?? null} />
+          <Text size="sm" tone="muted" truncate>{list?.name ?? ""}</Text>
+        </span>
+      </button>
 
       <IconButton
         className={cx(styles.starButton, item.star && styles.starActive)}
@@ -98,14 +105,6 @@ export function ItemRow({ item, lists, today, dragging, onPatch, onToggle, onRem
         onClick={() => onPatch({ star: !item.star })}
       >
         <Icon name="action.star" />
-      </IconButton>
-
-      <IconButton className={styles.editButton} label="编辑" size="sm" onClick={() => setEditing(true)}>
-        <Icon name="action.pencil" />
-      </IconButton>
-
-      <IconButton className={styles.remove} label="删除" size="sm" onClick={onRemove}>
-        <Icon name="action.trash" />
       </IconButton>
 
       {editing
@@ -125,6 +124,10 @@ export function ItemRow({ item, lists, today, dragging, onPatch, onToggle, onRem
               onConfirm={(draft) => {
                 onPatch(draft)
                 setEditing(false)
+              }}
+              onRemove={() => {
+                setEditing(false)
+                onRemove()
               }}
             />
           )

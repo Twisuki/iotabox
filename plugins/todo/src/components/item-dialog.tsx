@@ -4,6 +4,7 @@ import { Box, Button, Dialog, Field, Flex, Input, Select, TextArea } from "@iota
 import { useState } from "react"
 import { createPortal } from "react-dom"
 import { DateInput } from "./date-input"
+import styles from "./item-dialog.module.css"
 
 export interface ItemDraft {
   title: string
@@ -20,9 +21,10 @@ export interface ItemDialogProps {
   confirmText: string
   onCancel: () => void
   onConfirm: (draft: ItemDraft) => void
+  onRemove?: () => void
 }
 
-export function ItemDialog({ title, initial, lists, confirmText, onCancel, onConfirm }: Readonly<ItemDialogProps>): ReactNode {
+export function ItemDialog({ title, initial, lists, confirmText, onCancel, onConfirm, onRemove }: Readonly<ItemDialogProps>): ReactNode {
   const [draftTitle, setDraftTitle] = useState(initial.title)
   const [listId, setListId] = useState(initial.listId)
   const [due, setDue] = useState(initial.due ?? "")
@@ -57,10 +59,13 @@ export function ItemDialog({ title, initial, lists, confirmText, onCancel, onCon
       width={420}
       onClose={onCancel}
       footer={(
-        <Flex justify="end" gap={2}>
+        <>
+          {onRemove === undefined
+            ? null
+            : <Button variant="ghost" color="red" className={styles.remove} onClick={onRemove}>删除</Button>}
           <Button variant="ghost" onClick={onCancel}>取消</Button>
           <Button color="primary" disabled={draftTitle.trim() === ""} onClick={submit}>{confirmText}</Button>
-        </Flex>
+        </>
       )}
     >
       <Flex direction="column" gap={3}>

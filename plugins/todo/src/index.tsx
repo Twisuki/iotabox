@@ -6,7 +6,7 @@ import { useToday } from "./hooks/use-today"
 import { useTodos } from "./hooks/use-todos"
 import { countsOf, INBOX_ID } from "./lib/model"
 import { CALENDAR_WIDGET_STORE, LIST_WIDGET_STORE } from "./lib/widget"
-import { ListsSection, STARRED_VIEW } from "./sections/lists"
+import { STARRED_VIEW } from "./sections/lists"
 import { PageSection } from "./sections/page"
 import styles from "./todo.module.css"
 import { TodoCalendarWidget } from "./widgets/calendar"
@@ -45,28 +45,22 @@ function Todo({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
 
   return (
     <div className={styles.page}>
-      <ListsSection
-        lists={data.lists}
+      <PageSection
+        data={data}
         counts={counts}
         selected={activeId}
+        today={today}
         onSelect={setSelected}
+        onAdd={todos.add}
+        onPatch={todos.patch}
+        onToggle={todos.toggle}
+        onMove={todos.move}
+        onRemove={todos.remove}
         onAddList={todos.addList}
+        onRenameList={todos.renameList}
+        onSetListColor={todos.setListColor}
+        onRemoveList={todos.removeList}
       />
-      <div className={styles.content}>
-        <PageSection
-          data={data}
-          selected={activeId}
-          today={today}
-          onAdd={todos.add}
-          onPatch={todos.patch}
-          onToggle={todos.toggle}
-          onMove={todos.move}
-          onRemove={todos.remove}
-          onRenameList={todos.renameList}
-          onSetListColor={todos.setListColor}
-          onRemoveList={todos.removeList}
-        />
-      </div>
     </div>
   )
 }

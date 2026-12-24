@@ -10,10 +10,85 @@
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--iotabox-space-3);
+  gap: var(--iotabox-space-2);
   padding: var(--iotabox-space-2) var(--iotabox-space-4);
   border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border);
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  min-width: 0;
+  max-width: calc(var(--iotabox-space-unit) * 60);
+  padding: var(--iotabox-space-1) var(--iotabox-space-2);
+  border: none;
+  border-radius: var(--iotabox-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  background: var(--iotabox-color-hover);
+}
+
+.triggerTitle {
+  min-width: 0;
+}
+
+.trigger .triggerCaret {
+  flex: none;
+  width: calc(var(--iotabox-space-unit) * 4);
+  height: calc(var(--iotabox-space-unit) * 4);
+  color: var(--iotabox-color-text-muted);
+}
+
+.trigger .triggerIcon {
+  flex: none;
+  width: calc(var(--iotabox-space-unit) * 4);
+  height: calc(var(--iotabox-space-unit) * 4);
+  color: var(--iotabox-color-yellow-text);
+  fill: currentColor;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--iotabox-space-1) / 2);
+}
+
+.menuItem {
+  padding: var(--iotabox-space-1) var(--iotabox-space-2);
+  border: none;
+  border-radius: var(--iotabox-radius-sm);
+  background: transparent;
+  color: var(--iotabox-color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem:hover:not(:disabled) {
+  background: var(--iotabox-color-hover);
+}
+
+.menuItem:disabled {
+  opacity: var(--iotabox-opacity-disabled);
+  cursor: default;
+}
+
+.menuDanger:not(:disabled) {
+  color: var(--iotabox-color-red-text);
+}
+
+.menuDanger:hover:not(:disabled) {
+  background: var(--iotabox-color-red-soft);
 }
 
 .body {
@@ -83,4 +158,11 @@
 .addDate {
   flex: 0 0 auto;
   width: calc(var(--iotabox-space-unit) * 34);
+}
+
+.addBar .addButton {
+  width: var(--iotabox-control-height-md);
+  height: var(--iotabox-control-height-md);
+  padding: 0;
+  border-radius: var(--iotabox-radius-full);
 }
