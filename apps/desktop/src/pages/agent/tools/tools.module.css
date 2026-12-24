@@ -129,6 +129,58 @@
   color: var(--iotabox-color-red-text);
 }
 
+.diff {
+  padding: var(--iotabox-space-2);
+  border-radius: var(--iotabox-radius-sm);
+  background: var(--iotabox-color-bg);
+  color: var(--iotabox-color-text-muted);
+}
+
+.diffLines {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.diffRow {
+  display: flex;
+  gap: var(--iotabox-space-2);
+  white-space: pre;
+}
+
+.diffSign {
+  flex: none;
+  width: calc(var(--iotabox-space-unit) * 2);
+  text-align: center;
+  opacity: 0.7;
+}
+
+.diffNumber {
+  flex: none;
+  min-width: calc(var(--iotabox-space-unit) * 5);
+  text-align: right;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.diffText {
+  white-space: pre;
+}
+
+.diffAdd {
+  background: var(--iotabox-color-green-soft);
+  color: var(--iotabox-color-green-text);
+}
+
+.diffDel {
+  background: var(--iotabox-color-red-soft);
+  color: var(--iotabox-color-red-text);
+}
+
+.diffSkip {
+  color: var(--iotabox-color-text-dimmed);
+}
+
 .code {
   padding: var(--iotabox-space-2);
   border-radius: var(--iotabox-radius-sm);

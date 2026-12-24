@@ -1,6 +1,7 @@
 import type { Body, Presenter, Summary, ToolContext } from "./types"
 import type { ToolPart } from "@/runtime/agent/chat"
 import { log } from "@/logger"
+import { editPresenter, isEditShape } from "./edit"
 import { relPath } from "./format"
 import { GenericBody } from "./generic"
 import { isReadShape, readPresenter } from "./read"
@@ -21,7 +22,9 @@ const warned = new Set<string>()
 
 definePresenter(["read"], readPresenter)
 definePresenter(["write"], writePresenter)
+definePresenter(["edit"], editPresenter)
 
+defineShape(isEditShape, editPresenter)
 defineShape(isWriteShape, writePresenter)
 defineShape(isReadShape, readPresenter)
 

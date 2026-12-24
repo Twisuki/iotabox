@@ -1,8 +1,23 @@
 import type { ReactNode } from "react"
+import type { DiffEntry, DiffKind } from "./parse"
 import { cx, Scroll } from "@iotabox/ui"
 import styles from "./tools.module.css"
 
 const CODE_MAX_HEIGHT = 220
+
+const DIFF_SIGN: Record<DiffKind, string> = {
+  add: "+",
+  del: "-",
+  context: " ",
+  skip: "",
+}
+
+const DIFF_CLASS: Record<DiffKind, string | undefined> = {
+  add: styles.diffAdd,
+  del: styles.diffDel,
+  context: undefined,
+  skip: styles.diffSkip,
+}
 
 const NOTICE_CLASS: Record<"muted" | "warning" | "danger", string | undefined> = {
   muted: undefined,
@@ -35,6 +50,24 @@ export function Code({ text, startLine, tone }: Readonly<{
       {startLine === undefined
         ? <pre className={styles.pre}>{text}</pre>
         : <NumberedLines text={text} startLine={startLine} />}
+    </Scroll>
+  )
+}
+
+/** 增删对照, 行号可为空 */
+export function Diff({ entries }: Readonly<{ entries: DiffEntry[] }>): ReactNode {
+  return (
+    <Scroll direction="both" maxHeight={CODE_MAX_HEIGHT} className={styles.diff}>
+      <div className={styles.diffLines}>
+        {entries.map((entry, index) => (
+          // eslint-disable-next-line react/no-array-index-key
+          <div key={index} className={cx(styles.diffRow, DIFF_CLASS[entry.kind])}>
+            <span className={styles.diffSign}>{DIFF_SIGN[entry.kind]}</span>
+            <span className={styles.diffNumber}>{entry.line ?? ""}</span>
+            <span className={styles.diffText}>{entry.text}</span>
+          </div>
+        ))}
+      </div>
     </Scroll>
   )
 }

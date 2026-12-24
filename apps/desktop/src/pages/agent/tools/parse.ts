@@ -11,6 +11,24 @@ export interface WriteArgs {
   content: string
 }
 
+export interface EditItem {
+  oldText: string
+  newText: string
+}
+
+export interface EditArgs {
+  path: string | null
+  edits: EditItem[]
+}
+
+export type DiffKind = "add" | "del" | "context" | "skip"
+
+export interface DiffEntry {
+  kind: DiffKind
+  line: number | null
+  text: string
+}
+
 const READ_NOTICE = /\s*\[((?:Showing lines|Line \d+ is|\d+ more lines in file)[^\]]*)\]\s*$/
 
 export function normalizeNewlines(text: string): string {
@@ -81,6 +99,34 @@ export function writeArgs(ctx: ToolContext): WriteArgs | null {
   }
 }
 
+function toEditItem(value: unknown): EditItem | null {
+  if (value === null || typeof value !== "object")
+    return null
+  const record = value as { oldText?: unknown, newText?: unknown }
+  if (typeof record.oldText !== "string" || typeof record.newText !== "string")
+    return null
+  return { oldText: record.oldText, newText: record.newText }
+}
+
+export function editArgs(ctx: ToolContext): EditArgs | null {
+  const args = argsOf(ctx)
+  if (args === null || !Array.isArray(args.edits))
+    return null
+  const edits: EditItem[] = []
+  for (const entry of args.edits) {
+    const item = toEditItem(entry)
+    if (item === null)
+      return null
+    edits.push(item)
+  }
+  if (edits.length === 0)
+    return null
+  return {
+    path: pathOf(args),
+    edits,
+  }
+}
+
 /** 剥离 read 正文尾部的续读提示 */
 export function splitReadText(raw: string): { text: string, notice: string | null } {
   const text = normalizeNewlines(raw).trimEnd()
@@ -91,6 +137,73 @@ export function splitReadText(raw: string): { text: string, notice: string | nul
     text: text.slice(0, match.index).trimEnd(),
     notice: match[1] ?? "",
   }
+}
+
+/** 解析 pi 的展示型 diff 行: `+12 text`, `-12 text`, ` 12 text`, ` ...` */
+export function parseDiff(diff: string): DiffEntry[] {
+  return normalizeNewlines(diff).split("\n").map((raw): DiffEntry => {
+    const sign = raw.charAt(0)
+    if (sign !== "+" && sign !== "-" && sign !== " ")
+      return { kind: "context", line: null, text: raw }
+
+    const kind: DiffKind = sign === "+"
+      ? "add"
+      : sign === "-"
+        ? "del"
+        : "context"
+    const rest = raw.slice(1)
+    const match = /^ *(\d+)(?: |$)/.exec(rest)
+    if (match === null) {
+      const text = rest.trim()
+      return {
+        kind: text === "..."
+          ? "skip"
+          : kind,
+        line: null,
+        text,
+      }
+    }
+    return {
+      kind,
+      line: Number(match[1]),
+      text: rest.slice(match[0].length),
+    }
+  })
+}
+
+export function diffStats(diff: string): { added: number, deleted: number } {
+  let added = 0
+  let deleted = 0
+  for (const line of normalizeNewlines(diff).split("\n")) {
+    if (line.startsWith("+"))
+      added += 1
+    else if (line.startsWith("-"))
+      deleted += 1
+  }
+  return { added, deleted }
+}
+
+export function editStats(edits: EditItem[]): { added: number, deleted: number } {
+  let added = 0
+  let deleted = 0
+  for (const item of edits) {
+    added += countLines(item.newText)
+    deleted += countLines(item.oldText)
+  }
+  return { added, deleted }
+}
+
+export function editsToDiff(edits: EditItem[]): DiffEntry[] {
+  const entries: DiffEntry[] = []
+  for (const item of edits) {
+    if (entries.length > 0)
+      entries.push({ kind: "skip", line: null, text: "..." })
+    for (const line of normalizeNewlines(item.oldText).split("\n"))
+      entries.push({ kind: "del", line: null, text: line })
+    for (const line of normalizeNewlines(item.newText).split("\n"))
+      entries.push({ kind: "add", line: null, text: line })
+  }
+  return entries
 }
 
 export function detailsOf(details: unknown): Record<string, unknown> | null {
