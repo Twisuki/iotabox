@@ -6,6 +6,7 @@ import { editPresenter, isEditShape } from "./edit"
 import { relPath } from "./format"
 import { GenericBody } from "./generic"
 import { isReadShape, readPresenter } from "./read"
+import { findPresenter, grepPresenter, isGrepShape, lsPresenter } from "./search"
 import { genericSummary } from "./summary"
 import { isWriteShape, writePresenter } from "./write"
 
@@ -25,11 +26,15 @@ definePresenter(["read"], readPresenter)
 definePresenter(["write"], writePresenter)
 definePresenter(["edit"], editPresenter)
 definePresenter(["bash", "powershell"], bashPresenter)
+definePresenter(["grep"], grepPresenter)
+definePresenter(["find"], findPresenter)
+definePresenter(["ls"], lsPresenter)
 
 defineShape(isShellShape, bashPresenter)
 defineShape(isEditShape, editPresenter)
 defineShape(isWriteShape, writePresenter)
 defineShape(isReadShape, readPresenter)
+defineShape(isGrepShape, grepPresenter)
 
 export function definePresenter(names: string[], presenter: Presenter): void {
   for (const name of names)

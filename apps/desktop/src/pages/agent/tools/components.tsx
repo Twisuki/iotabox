@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import type { DiffEntry, DiffKind } from "./parse"
+import type { DiffEntry, DiffKind, ListLine } from "./parse"
 import { cx, Scroll } from "@iotabox/ui"
 import styles from "./tools.module.css"
 
@@ -79,6 +79,28 @@ export function Notice({ tone = "muted", children }: Readonly<{
 }>): ReactNode {
   return (
     <p className={cx(styles.notice, NOTICE_CLASS[tone])}>{children}</p>
+  )
+}
+
+/** 逐行列表, 可把前导段与序号置灰 */
+export function Lines({ items }: Readonly<{ items: ListLine[] }>): ReactNode {
+  return (
+    <Scroll direction="both" maxHeight={CODE_MAX_HEIGHT} className={styles.lines}>
+      <div className={styles.listLines}>
+        {items.map((item, index) => (
+          // eslint-disable-next-line react/no-array-index-key
+          <div key={index} className={cx(styles.listRow, item.muted && styles.listMuted)}>
+            {item.lead === null
+              ? null
+              : <span className={styles.listLead}>{item.lead}</span>}
+            {item.index === null
+              ? null
+              : <span className={styles.listIndex}>{item.index}</span>}
+            <span className={styles.listText}>{item.text}</span>
+          </div>
+        ))}
+      </div>
+    </Scroll>
   )
 }
 

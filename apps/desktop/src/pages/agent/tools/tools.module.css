@@ -181,6 +181,46 @@
   color: var(--iotabox-color-text-dimmed);
 }
 
+.lines {
+  padding: var(--iotabox-space-2);
+  border-radius: var(--iotabox-radius-sm);
+  background: var(--iotabox-color-bg);
+  color: var(--iotabox-color-text-muted);
+}
+
+.listLines {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.listRow {
+  display: flex;
+  gap: var(--iotabox-space-2);
+  white-space: pre;
+}
+
+.listLead {
+  flex: none;
+  color: var(--iotabox-color-text-dimmed);
+}
+
+.listIndex {
+  flex: none;
+  min-width: calc(var(--iotabox-space-unit) * 5);
+  text-align: right;
+  color: var(--iotabox-color-text-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+.listText {
+  white-space: pre;
+}
+
+.listMuted {
+  color: var(--iotabox-color-text-dimmed);
+}
+
 .code {
   padding: var(--iotabox-space-2);
   border-radius: var(--iotabox-radius-sm);

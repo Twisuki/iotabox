@@ -41,6 +41,28 @@ export interface ShellStatus {
   notice: string | null
 }
 
+export interface ListLine {
+  lead: string | null
+  index: string | null
+  text: string
+  muted: boolean
+}
+
+export interface GrepArgs {
+  pattern: string
+  path: string | null
+  glob: string | null
+}
+
+export interface FindArgs {
+  pattern: string
+  path: string | null
+}
+
+export interface ListArgs {
+  path: string | null
+}
+
 const READ_NOTICE = /\s*\[((?:Showing lines|Line \d+ is|\d+ more lines in file)[^\]]*)\]\s*$/
 
 const EXIT_LINE = /(?:^|\n)Command exited with code (-?\d+)\s*$/
@@ -52,6 +74,18 @@ const ABORTED_LINE = /(?:^|\n)Command aborted\s*$/
 const TERMINATED_LINE = /(?:^|\n)Command terminated without an exit code\s*$/
 
 const TRUNCATED_LINE = /(?:^|\n)\[((?:Showing last|Showing lines)[^\]]*)\]\s*$/
+
+const BRACKET_NOTICE = /\n*\[([^\]]*)\]\s*$/
+
+const GREP_MATCH_LINE = /^(.+?):(\d+): (.*)$/
+
+const GREP_CONTEXT_LINE = /^(.+?)-(\d+)- (.*)$/
+
+const EMPTY_SENTINELS = new Set([
+  "No matches found",
+  "No files found matching pattern",
+  "(empty directory)",
+])
 
 export function normalizeNewlines(text: string): string {
   return text.replace(/\r\n/g, "\n")
@@ -317,4 +351,99 @@ export function splitShellText(raw: string): { text: string, status: ShellStatus
       : text,
     status,
   }
+}
+
+/** 剥离搜索类结果尾部的 `[...]` 提示块 */
+export function splitTrailingNotice(raw: string): { text: string, notice: string | null } {
+  const text = normalizeNewlines(raw).trimEnd()
+  const match = BRACKET_NOTICE.exec(text)
+  if (match === null)
+    return { text, notice: null }
+  return {
+    text: text.slice(0, match.index).trimEnd(),
+    notice: match[1]?.trim() ?? "",
+  }
+}
+
+export function isEmptyResult(text: string): boolean {
+  const trimmed = text.trim()
+  return trimmed === "" || EMPTY_SENTINELS.has(trimmed)
+}
+
+export function grepArgs(ctx: ToolContext): GrepArgs | null {
+  const args = argsOf(ctx)
+  const pattern = args === null
+    ? null
+    : str(args.pattern)
+  if (args === null || pattern === null)
+    return null
+  return {
+    pattern,
+    path: pathOf(args),
+    glob: str(args.glob),
+  }
+}
+
+export function findArgs(ctx: ToolContext): FindArgs | null {
+  const args = argsOf(ctx)
+  const pattern = args === null
+    ? null
+    : str(args.pattern)
+  if (args === null || pattern === null)
+    return null
+  return {
+    pattern,
+    path: pathOf(args),
+  }
+}
+
+export function lsArgs(ctx: ToolContext): ListArgs {
+  const args = argsOf(ctx)
+  return {
+    path: args === null
+      ? null
+      : pathOf(args),
+  }
+}
+
+/** 解析 grep 输出: 命中行为 `file:line: text`, 上下文行为 `file-line- text` */
+export function grepLines(text: string): ListLine[] {
+  return normalizeNewlines(text).split("\n").map((raw): ListLine => {
+    const match = GREP_MATCH_LINE.exec(raw)
+    if (match !== null) {
+      return {
+        lead: match[1] ?? null,
+        index: match[2] ?? null,
+        text: match[3] ?? "",
+        muted: false,
+      }
+    }
+
+    const context = GREP_CONTEXT_LINE.exec(raw)
+    if (context !== null) {
+      return {
+        lead: context[1] ?? null,
+        index: context[2] ?? null,
+        text: context[3] ?? "",
+        muted: true,
+      }
+    }
+
+    return {
+      lead: null,
+      index: null,
+      text: raw,
+      muted: false,
+    }
+  })
+}
+
+/** 一行一条的纯行列表 */
+export function plainLines(text: string): ListLine[] {
+  return normalizeNewlines(text).split("\n").map((raw): ListLine => ({
+    lead: null,
+    index: null,
+    text: raw,
+    muted: false,
+  }))
 }
