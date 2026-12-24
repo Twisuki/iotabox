@@ -1,10 +1,10 @@
 import type { PluginInfo } from "@iotabox/types"
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { Flex, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
+import { Divider, Flex, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { PluginIcon } from "@/components/plugin-icon"
-import { usePluginAdmin } from "@/hooks/plugins"
+import { usePluginAdmin, usePluginInstall } from "@/hooks/plugins"
 import { useWorkbench } from "@/hooks/workbench"
 import styles from "./plugin-center.module.css"
 
@@ -23,6 +23,7 @@ function statusOf(plugin: PluginInfo): string | undefined {
 export function PluginCenter(): ReactNode {
   const { plugins, open: openPlugin } = useWorkbench()
   const { update, remove } = usePluginAdmin()
+  const { start: startInstall } = usePluginInstall()
   const [open, setOpen] = useState(false)
 
   const builtins = plugins.filter(plugin => plugin.source === "builtin")
@@ -85,6 +86,20 @@ export function PluginCenter(): ReactNode {
                 <List>{externals.map(renderItem)}</List>
               </Flex>
             )}
+
+        <Divider />
+
+        <List>
+          <ListItem
+            dense
+            icon={<Icon name="action.upload" />}
+            title="导入插件"
+            onClick={() => {
+              setOpen(false)
+              startInstall()
+            }}
+          />
+        </List>
       </Flex>
     </Popover>
   )

@@ -46,7 +46,12 @@ export function NotificationCenter(): ReactNode {
             >
               {latest?.title ?? "暂无通知"}
             </Text>
-            <Icon name="nav.chevron-down" className={styles.chevron} />
+            <Icon
+              name={notificationsOpen
+                ? "nav.chevron-down"
+                : "nav.chevron-left"}
+              className={styles.chevron}
+            />
           </div>
         )}
       >

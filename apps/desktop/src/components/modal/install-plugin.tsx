@@ -35,7 +35,6 @@ export function InstallPluginDialog(): ReactNode {
             : "安装插件")
         : "导入插件"}
       width={440}
-      overlayClose={false}
       onClose={busy
         ? undefined
         : dismiss}

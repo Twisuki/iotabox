@@ -97,7 +97,12 @@ export function TaskCenter(): ReactNode {
                     : <Progress value={current.progress.value} />}
                 </div>
               )}
-          <Icon name="nav.chevron-down" className={styles.chevron} />
+          <Icon
+            name={open
+              ? "nav.chevron-down"
+              : "nav.chevron-left"}
+            className={styles.chevron}
+          />
         </div>
       )}
     >

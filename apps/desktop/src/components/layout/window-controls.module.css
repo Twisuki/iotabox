@@ -23,6 +23,11 @@
   color: var(--iotabox-color-text);
 }
 
+.control :global(svg.tabler-icon) {
+  width: calc(var(--iotabox-space-unit) * 4);
+  height: calc(var(--iotabox-space-unit) * 4);
+}
+
 .close:hover {
   background: var(--iotabox-color-red);
   color: var(--iotabox-color-inverse-text);
