@@ -1,63 +1,69 @@
 import type { ReactNode } from "react"
+import type { MetaTone } from "../tools"
 import type { ToolPart } from "@/runtime/agent/chat"
-import { cx, Scroll } from "@iotabox/ui"
-import { useEffect, useState } from "react"
+import { Icon } from "@iotabox/icons"
+import { cx } from "@iotabox/ui"
+import { createElement, memo, useState } from "react"
 import { useAgentStore } from "@/stores/agent"
-import styles from "../agent.module.css"
-import { formatDuration } from "../lib/segments"
+import { buildToolContext, presentTool } from "../tools"
+import styles from "../tools/tools.module.css"
 import { Caret } from "./caret"
 
-const TOOL_PHASE = {
-  streaming: "生成中",
-  running: "执行中",
-  done: "已完成",
+const META_CLASS: Record<MetaTone, string | undefined> = {
+  muted: styles.metaMuted,
+  danger: styles.metaDanger,
+  warning: styles.metaWarning,
+  success: styles.metaSuccess,
 }
 
-export function ToolBlock({ part }: Readonly<{ part: ToolPart }>): ReactNode {
+export const ToolBlock = memo(({ part, now, cwd }: Readonly<{
+  part: ToolPart
+  now: number
+  cwd: string | null
+}>): ReactNode => {
   const expandDefault = useAgentStore(state => state.expandTools)
   const [override, setOverride] = useState<boolean | null>(null)
-  const [now, setNow] = useState(() => Date.now())
   const open = override ?? (expandDefault || part.phase !== "done")
-  const ticking = part.phase === "running" && part.durationMs === null
-  const elapsed = part.durationMs
-    ?? (part.startedAt === null
-      ? null
-      : Math.max(0, now - part.startedAt))
+  const ctx = buildToolContext(part, now, cwd)
+  const { summary, Body } = presentTool(ctx)
   const failed = part.result?.isError === true
-
-  useEffect(() => {
-    if (!ticking)
-      return
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [ticking])
+  const target = summary.target ?? ""
 
   return (
     <div className={cx(styles.tool, failed && styles.toolFailed)}>
-      <button type="button" className={styles.toolHeader} onClick={() => setOverride(!open)}>
+      <button type="button" className={styles.header} onClick={() => setOverride(!open)}>
         <Caret open={open} />
-        <span className={styles.toolName}>{part.name}</span>
-        <span>{TOOL_PHASE[part.phase]}</span>
-        {elapsed === null
+        <Icon name={summary.icon} className={styles.icon} />
+        <span className={styles.title}>{summary.title}</span>
+        {target === ""
           ? null
-          : <span className={styles.toolTime}>{formatDuration(elapsed)}</span>}
+          : <span className={styles.target} title={target}>{target}</span>}
+        {summary.meta === undefined || summary.meta.length === 0
+          ? null
+          : (
+              <span className={styles.meta}>
+                {summary.meta.map((item, index) => (
+                  <span
+                    // eslint-disable-next-line react/no-array-index-key
+                    key={index}
+                    className={cx(
+                      item.tone !== undefined && META_CLASS[item.tone],
+                      item.numeric === true && styles.numeric,
+                    )}
+                  >
+                    {item.text}
+                  </span>
+                ))}
+              </span>
+            )}
       </button>
       {open
         ? (
-            <div className={styles.toolBodyGroup}>
-              {part.rawArgs === ""
-                ? null
-                : <Scroll maxHeight={220} className={styles.toolBody}>{part.rawArgs}</Scroll>}
-              {part.result === null
-                ? null
-                : (
-                    <Scroll maxHeight={220} className={cx(styles.toolBody, failed && styles.toolError)}>
-                      {part.result.text}
-                    </Scroll>
-                  )}
+            <div className={styles.body}>
+              {createElement(Body, { ctx })}
             </div>
           )
         : null}
     </div>
   )
-}
+})

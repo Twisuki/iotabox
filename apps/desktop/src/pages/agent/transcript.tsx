@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { ChatItem, ChatPart } from "@/runtime/agent/chat"
 import { cx, Scroll } from "@iotabox/ui"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import styles from "./agent.module.css"
 import { MessageActions } from "./components/message-actions"
 import { ThinkingBlock } from "./components/thinking-block"
@@ -17,16 +17,35 @@ const NOTICE_CLASS = {
   error: cx(styles.notice, styles.noticeError),
 }
 
-function PartBlock({ part }: Readonly<{ part: ChatPart }>): ReactNode {
+function PartBlock({ part, now, cwd }: Readonly<{
+  part: ChatPart
+  now: number
+  cwd: string | null
+}>): ReactNode {
   if (part.kind === "text")
     return <Markdown text={part.text} />
   if (part.kind === "thinking")
     return <ThinkingBlock text={part.text} />
-  return <ToolBlock part={part} />
+  return <ToolBlock part={part} now={now} cwd={cwd} />
 }
 
-export function TranscriptView({ items, onRegenerate, onEdit, onFork }: Readonly<{
+/** 只在存在运行中工具时推进的时钟, 供工具卡片计时 */
+function useClock(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!active)
+      return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [active])
+
+  return now
+}
+
+export function TranscriptView({ items, cwd, onRegenerate, onEdit, onFork }: Readonly<{
   items: ChatItem[]
+  cwd: string | null
   onRegenerate: (userIndex: number) => void
   onEdit: (userIndex: number, text: string) => void
   onFork: (userIndex: number) => void
@@ -34,6 +53,9 @@ export function TranscriptView({ items, onRegenerate, onEdit, onFork }: Readonly
   const listRef = useRef<HTMLDivElement>(null)
   const stickRef = useRef(true)
   const pending = items.some(item => item.kind === "message" && item.pending)
+  const running = items.some(item => item.kind === "message"
+    && item.parts.some(part => part.kind === "tool" && part.phase === "running"))
+  const now = useClock(running)
   let userCount = -1
 
   useEffect(() => {
@@ -90,7 +112,7 @@ export function TranscriptView({ items, onRegenerate, onEdit, onFork }: Readonly
                         {segment.label === null
                           ? null
                           : <span className={styles.role}>{segment.label}</span>}
-                        {segment.parts.map(part => <PartBlock key={part.id} part={part} />)}
+                        {segment.parts.map(part => <PartBlock key={part.id} part={part} now={now} cwd={cwd} />)}
                       </div>
                     ))}
                     {item.error === null
