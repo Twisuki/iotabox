@@ -108,6 +108,7 @@ const host = new Host({
       : info.hasTab
         ? tabContainer(info.instanceId)
         : hiddenContainer(info.instanceId)
+    let errorReported = false
     const session = createSandboxSession({
       context: ctx,
       capabilities: entry.manifest.capabilities ?? [],
@@ -115,6 +116,9 @@ const host = new Host({
       plugin: artifact,
       container,
       onError: (error) => {
+        if (errorReported)
+          return
+        errorReported = true
         void input.host.markFailed(info.instanceId, error.message).catch(() => undefined)
       },
     })

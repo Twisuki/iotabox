@@ -221,6 +221,8 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
       rpc.onEvent((name, eventPayload) => {
         if (name === "error") {
           const message = (eventPayload as { message?: string } | undefined)?.message ?? "沙箱运行错误"
+          if (message.startsWith("ResizeObserver loop"))
+            return
           options.onError?.(new Error(message))
         }
       })

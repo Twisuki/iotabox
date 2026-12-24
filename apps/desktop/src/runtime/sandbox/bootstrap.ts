@@ -585,15 +585,19 @@ function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
       dispatchHandleEvent(payloadEvent.handleId, payloadEvent.event, payloadEvent.payload)
   })
 
+  const reportWindowError = (message: string): void => {
+    if (message.startsWith("ResizeObserver loop"))
+      return
+    peer.sendEvent("error", { message })
+  }
+
   window.addEventListener("error", (event) => {
-    peer.sendEvent("error", {
-      message: event.message,
-    })
+    reportWindowError(event.message)
   })
   window.addEventListener("unhandledrejection", (event) => {
-    peer.sendEvent("error", {
-      message: String(event.reason),
-    })
+    reportWindowError(event.reason instanceof Error
+      ? event.reason.message
+      : String(event.reason))
   })
 }
 
