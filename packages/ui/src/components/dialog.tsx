@@ -3,6 +3,7 @@ import { useEffect, useId, useRef } from "react"
 import { cx } from "../lib/cx"
 import styles from "./dialog.module.css"
 import { Heading } from "./heading"
+import { LayerContext } from "./popover"
 import { Scroll } from "./scroll"
 import { Text } from "./text"
 
@@ -25,12 +26,12 @@ export function Dialog({ open, title, description, footer, width = 360, selectab
   const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!open)
-      return
+    if (open)
+      panelRef.current?.focus()
+  }, [open])
 
-    panelRef.current?.focus()
-
-    if (onClose === undefined)
+  useEffect(() => {
+    if (!open || onClose === undefined)
       return
 
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -51,41 +52,43 @@ export function Dialog({ open, title, description, footer, width = 360, selectab
   const hasFooter = footer !== undefined
 
   return (
-    <div
-      className={styles.overlay}
-      onPointerDown={(event) => {
-        if (overlayClose && event.target === event.currentTarget)
-          onClose?.()
-      }}
-    >
+    <LayerContext value={1}>
       <div
-        ref={panelRef}
-        className={cx(styles.dialog, className)}
-        style={{ width: `${width}px` }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
+        className={styles.overlay}
+        onPointerDown={(event) => {
+          if (overlayClose && event.target === event.currentTarget)
+            onClose?.()
+        }}
       >
-        <div className={cx(styles.head, !hasBody && !hasFooter && styles.headSolo)}>
-          <div className={styles.header} id={titleId}>
-            <Heading level={3} selectable={selectableTitle}>{title}</Heading>
+        <div
+          ref={panelRef}
+          className={cx(styles.dialog, className)}
+          style={{ width: `${width}px` }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+        >
+          <div className={cx(styles.head, !hasBody && !hasFooter && styles.headSolo)}>
+            <div className={styles.header} id={titleId}>
+              <Heading level={3} selectable={selectableTitle}>{title}</Heading>
+            </div>
+            {description === undefined
+              ? null
+              : <Text tone="muted">{description}</Text>}
           </div>
-          {description === undefined
-            ? null
-            : <Text tone="muted">{description}</Text>}
+          {hasBody
+            ? (
+                <Scroll grow className={cx(styles.body, !hasFooter && styles.bodySolo)}>
+                  {children}
+                </Scroll>
+              )
+            : null}
+          {hasFooter
+            ? <div className={cx(styles.footer, !hasBody && styles.footerSolo)}>{footer}</div>
+            : null}
         </div>
-        {hasBody
-          ? (
-              <Scroll grow className={cx(styles.body, !hasFooter && styles.bodySolo)}>
-                {children}
-              </Scroll>
-            )
-          : null}
-        {hasFooter
-          ? <div className={cx(styles.footer, !hasBody && styles.footerSolo)}>{footer}</div>
-          : null}
       </div>
-    </div>
+    </LayerContext>
   )
 }

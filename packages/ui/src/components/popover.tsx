@@ -14,6 +14,9 @@ const DEPTH_ATTRIBUTE = "data-popover-depth"
 /** 嵌套 Popover 的层级, 由外层下发 */
 const DepthContext = createContext(0)
 
+/** 面板所在容器的层级: 0 为页面, 1 为模态框 (Dialog) 内, 决定 z-index 的基准 */
+export const LayerContext = createContext(0)
+
 /** 返回事件目标所在面板的层级, 不在任何面板内时为 -1 */
 function depthOf(target: EventTarget | null): number {
   if (!(target instanceof Element))
@@ -37,6 +40,7 @@ export interface PopoverProps {
 
 export function Popover({ open, onOpenChange, trigger, align = "end", width, fill, children }: Readonly<PopoverProps>): ReactNode {
   const depth = use(DepthContext)
+  const layer = use(LayerContext)
   const rootRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -109,8 +113,11 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, fil
     }
   }, [open, align, width])
 
+  const zBase = layer === 0
+    ? `var(--iotabox-z-popover) + ${depth}`
+    : `var(--iotabox-z-modal) + ${layer + depth}`
   const panelStyle: CSSProperties = {
-    zIndex: `calc(var(--iotabox-z-popover) + ${depth})`,
+    zIndex: `calc(${zBase})`,
     ...(width === undefined
       ? {}
       : { width, minWidth: width }),
