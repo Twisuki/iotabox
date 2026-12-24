@@ -63,24 +63,20 @@ export interface ListArgs {
   path: string | null
 }
 
+export interface ArgRow {
+  key: string
+  value: string
+}
+
 const READ_NOTICE = /\s*\[((?:Showing lines|Line \d+ is|\d+ more lines in file)[^\]]*)\]\s*$/
-
 const EXIT_LINE = /(?:^|\n)Command exited with code (-?\d+)\s*$/
-
 const TIMEOUT_LINE = /(?:^|\n)Command timed out after ([\d.]+) seconds\s*$/
-
 const ABORTED_LINE = /(?:^|\n)Command aborted\s*$/
-
 const TERMINATED_LINE = /(?:^|\n)Command terminated without an exit code\s*$/
-
 const TRUNCATED_LINE = /(?:^|\n)\[((?:Showing last|Showing lines)[^\]]*)\]\s*$/
-
 const BRACKET_NOTICE = /\n*\[([^\]]*)\]\s*$/
-
 const GREP_MATCH_LINE = /^(.+?):(\d+): (.*)$/
-
 const GREP_CONTEXT_LINE = /^(.+?)-(\d+)- (.*)$/
-
 const EMPTY_SENTINELS = new Set([
   "No matches found",
   "No files found matching pattern",
@@ -446,4 +442,34 @@ export function plainLines(text: string): ListLine[] {
     text: raw,
     muted: false,
   }))
+}
+
+/** JSON 文本美化, 解析失败原样返回 */
+export function prettyJson(text: string): string {
+  const trimmed = text.trim()
+  if (!trimmed.startsWith("{") && !trimmed.startsWith("["))
+    return text
+  try {
+    return JSON.stringify(JSON.parse(trimmed), null, 2)
+  }
+  catch {
+    return text
+  }
+}
+
+export function argRows(args: Record<string, unknown> | null): ArgRow[] {
+  if (args === null)
+    return []
+  const rows: ArgRow[] = []
+  for (const [key, value] of Object.entries(args)) {
+    if (value === undefined || value === null)
+      continue
+    rows.push({
+      key,
+      value: typeof value === "string"
+        ? value
+        : JSON.stringify(value),
+    })
+  }
+  return rows
 }

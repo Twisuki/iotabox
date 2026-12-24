@@ -5,6 +5,7 @@ import { bashPresenter, isShellShape } from "./bash"
 import { editPresenter, isEditShape } from "./edit"
 import { relPath } from "./format"
 import { GenericBody } from "./generic"
+import { hostPresenter } from "./host"
 import { isReadShape, readPresenter } from "./read"
 import { findPresenter, grepPresenter, isGrepShape, lsPresenter } from "./search"
 import { genericSummary } from "./summary"
@@ -29,6 +30,8 @@ definePresenter(["bash", "powershell"], bashPresenter)
 definePresenter(["grep"], grepPresenter)
 definePresenter(["find"], findPresenter)
 definePresenter(["ls"], lsPresenter)
+
+definePrefix("iotabox_", hostPresenter)
 
 defineShape(isShellShape, bashPresenter)
 defineShape(isEditShape, editPresenter)

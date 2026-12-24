@@ -221,6 +221,34 @@
   color: var(--iotabox-color-text-dimmed);
 }
 
+.kv {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--iotabox-space-1) / 2);
+  min-width: 0;
+  padding: var(--iotabox-space-2);
+  border-radius: var(--iotabox-radius-sm);
+  background: var(--iotabox-color-bg);
+}
+
+.kvRow {
+  display: flex;
+  gap: var(--iotabox-space-2);
+  min-width: 0;
+}
+
+.kvKey {
+  flex: none;
+  color: var(--iotabox-color-text-dimmed);
+}
+
+.kvValue {
+  min-width: 0;
+  color: var(--iotabox-color-text-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .code {
   padding: var(--iotabox-space-2);
   border-radius: var(--iotabox-radius-sm);
