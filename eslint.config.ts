@@ -18,6 +18,11 @@ export default antfu({
     "react-refresh/only-export-components": "off",
   },
 }, {
+  files: ["apps/desktop/src/pages/agent/tools/**"],
+  rules: {
+    "react-refresh/only-export-components": "off",
+  },
+}, {
   files: ["plugins/*/src/index.tsx"],
   rules: {
     "react-refresh/only-export-components": "off",

@@ -3,7 +3,9 @@ import type { ToolPart } from "@/runtime/agent/chat"
 import { log } from "@/logger"
 import { relPath } from "./format"
 import { GenericBody } from "./generic"
+import { isReadShape, readPresenter } from "./read"
 import { genericSummary } from "./summary"
+import { isWriteShape, writePresenter } from "./write"
 
 export type { Body, Meta, MetaTone, Presenter, Summary, ToolContext } from "./types"
 
@@ -16,6 +18,12 @@ const presenters = new Map<string, Presenter>()
 const prefixes: Array<{ prefix: string, presenter: Presenter }> = []
 const shapes: Array<{ test: (ctx: ToolContext) => boolean, presenter: Presenter }> = []
 const warned = new Set<string>()
+
+definePresenter(["read"], readPresenter)
+definePresenter(["write"], writePresenter)
+
+defineShape(isWriteShape, writePresenter)
+defineShape(isReadShape, readPresenter)
 
 export function definePresenter(names: string[], presenter: Presenter): void {
   for (const name of names)
