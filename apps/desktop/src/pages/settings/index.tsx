@@ -82,12 +82,8 @@ export function SettingsPage({ page }: Readonly<{ page: PageContext }>): ReactNo
       <SectionNav active={section} onChange={setSection} />
 
       <section className={styles.content}>
-        <header className={styles.contentHeader}>
-          <Text strong>{meta.label}</Text>
-          <Text size="sm" tone="muted">{meta.description}</Text>
-        </header>
-
         <Scroll grow className={styles.contentBody}>
+          <Text size="sm" tone="muted" className={styles.contentLead}>{meta.description}</Text>
           {section === "general"
             ? <GeneralPage settings={settings} plugins={plugins} onPatch={patch} />
             : null}

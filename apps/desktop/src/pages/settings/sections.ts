@@ -1,6 +1,6 @@
 export type Section = "general" | "agent" | "keyboard" | "plugins" | "about"
 
-/** 侧栏顺序 */
+/** 栏目顺序 */
 export const SECTIONS: readonly Section[] = [
   "general",
   "agent",
