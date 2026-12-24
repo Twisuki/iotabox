@@ -2,8 +2,9 @@ import type { ReactNode } from "react"
 import type { MetaTone } from "../tools"
 import type { ToolPart } from "@/runtime/agent/chat"
 import { Icon } from "@iotabox/icons"
-import { cx } from "@iotabox/ui"
-import { createElement, memo, useState } from "react"
+import { cx, IconButton } from "@iotabox/ui"
+import { createElement, memo, useEffect, useState } from "react"
+import { writeClipboard } from "@/runtime/clipboard"
 import { useAgentStore } from "@/stores/agent"
 import { buildToolContext, presentTool } from "../tools"
 import styles from "../tools/tools.module.css"
@@ -14,6 +15,43 @@ const META_CLASS: Record<MetaTone, string | undefined> = {
   danger: styles.metaDanger,
   warning: styles.metaWarning,
   success: styles.metaSuccess,
+}
+
+function rawPayload(part: ToolPart): string {
+  return JSON.stringify({
+    name: part.name,
+    args: part.args,
+    result: part.result === null
+      ? null
+      : {
+          text: part.result.text,
+          isError: part.result.isError,
+        },
+    details: part.result?.details ?? null,
+  }, null, 2)
+}
+
+function CopyRawButton({ part }: Readonly<{ part: ToolPart }>): ReactNode {
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied)
+      return
+    const timer = setTimeout(setCopied, 1500, false)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  return (
+    <IconButton
+      size="sm"
+      label={copied ? "已复制" : "复制原始数据"}
+      onClick={() => {
+        void writeClipboard(rawPayload(part)).then(() => setCopied(true), () => undefined)
+      }}
+    >
+      <Icon name={copied ? "action.check" : "action.copy"} />
+    </IconButton>
+  )
 }
 
 export const ToolBlock = memo(({ part, now, cwd }: Readonly<{
@@ -31,32 +69,37 @@ export const ToolBlock = memo(({ part, now, cwd }: Readonly<{
 
   return (
     <div className={cx(styles.tool, failed && styles.toolFailed)}>
-      <button type="button" className={styles.header} onClick={() => setOverride(!open)}>
-        <Caret open={open} />
-        <Icon name={summary.icon} className={styles.icon} />
-        <span className={styles.title}>{summary.title}</span>
-        {target === ""
-          ? null
-          : <span className={styles.target} title={target}>{target}</span>}
-        {summary.meta === undefined || summary.meta.length === 0
-          ? null
-          : (
-              <span className={styles.meta}>
-                {summary.meta.map((item, index) => (
-                  <span
-                    // eslint-disable-next-line react/no-array-index-key
-                    key={index}
-                    className={cx(
-                      item.tone !== undefined && META_CLASS[item.tone],
-                      item.numeric === true && styles.numeric,
-                    )}
-                  >
-                    {item.text}
-                  </span>
-                ))}
-              </span>
-            )}
-      </button>
+      <div className={styles.head}>
+        <button type="button" className={styles.header} onClick={() => setOverride(!open)}>
+          <Caret open={open} />
+          <Icon name={summary.icon} className={styles.icon} />
+          <span className={styles.title}>{summary.title}</span>
+          {target === ""
+            ? null
+            : <span className={styles.target} title={target}>{target}</span>}
+          {summary.meta === undefined || summary.meta.length === 0
+            ? null
+            : (
+                <span className={styles.meta}>
+                  {summary.meta.map((item, index) => (
+                    <span
+                      // eslint-disable-next-line react/no-array-index-key
+                      key={index}
+                      className={cx(
+                        item.tone !== undefined && META_CLASS[item.tone],
+                        item.numeric === true && styles.numeric,
+                      )}
+                    >
+                      {item.text}
+                    </span>
+                  ))}
+                </span>
+              )}
+        </button>
+        {open
+          ? <CopyRawButton part={part} />
+          : null}
+      </div>
       {open
         ? (
             <div className={styles.body}>

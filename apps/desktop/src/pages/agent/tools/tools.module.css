@@ -16,11 +16,11 @@
 }
 
 .header {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--iotabox-space-2);
-  width: 100%;
-  min-width: 0;
   padding: 0;
   border: none;
   background: transparent;
@@ -28,6 +28,13 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--iotabox-space-1);
+  min-width: 0;
 }
 
 .header:hover {
@@ -114,6 +121,24 @@
 .hint {
   margin: 0;
   color: var(--iotabox-color-text-dimmed);
+}
+
+.more {
+  display: block;
+  width: 100%;
+  margin: var(--iotabox-space-1) 0;
+  padding: var(--iotabox-space-1) var(--iotabox-space-2);
+  border: none;
+  border-radius: var(--iotabox-radius-sm);
+  background: var(--iotabox-color-hover);
+  color: var(--iotabox-color-text-muted);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--iotabox-color-text);
 }
 
 .notice {
