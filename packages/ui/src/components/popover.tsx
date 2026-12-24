@@ -66,12 +66,19 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, fil
         onOpenChange(false)
     }
 
+    // 点进沙箱 iframe 时父文档收不到 pointerdown, 但父窗口会失焦
+    const onBlur = (): void => {
+      onOpenChange(false)
+    }
+
     document.addEventListener("pointerdown", onPointerDown)
     document.addEventListener("keydown", onKeyDown)
+    window.addEventListener("blur", onBlur)
 
     return () => {
       document.removeEventListener("pointerdown", onPointerDown)
       document.removeEventListener("keydown", onKeyDown)
+      window.removeEventListener("blur", onBlur)
     }
   }, [open, onOpenChange, depth])
 
@@ -86,16 +93,18 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, fil
 
     const place = (): void => {
       const anchor = trigger.getBoundingClientRect()
-      const size = panel.getBoundingClientRect()
+      // 用布局尺寸而非 getBoundingClientRect: 后者含展开动画的 scale(0.98), 会把宽度算小
+      const panelWidth = panel.offsetWidth
+      const panelHeight = panel.offsetHeight
       const left = Math.min(
         Math.max(align === "end"
-          ? anchor.right - size.width
+          ? anchor.right - panelWidth
           : anchor.left, VIEWPORT_MARGIN),
-        window.innerWidth - size.width - VIEWPORT_MARGIN,
+        window.innerWidth - panelWidth - VIEWPORT_MARGIN,
       )
       const below = anchor.bottom + TRIGGER_GAP
-      const above = anchor.top - TRIGGER_GAP - size.height
-      const top = below + size.height > window.innerHeight - VIEWPORT_MARGIN && above > VIEWPORT_MARGIN
+      const above = anchor.top - TRIGGER_GAP - panelHeight
+      const top = below + panelHeight > window.innerHeight - VIEWPORT_MARGIN && above > VIEWPORT_MARGIN
         ? above
         : below
 
