@@ -275,6 +275,8 @@ export class Host {
     const live = this.live.get(instanceId)
     if (live === undefined)
       throw new ContextError("ENOENT", `instance ${instanceId} is not running`)
+    if (live.record.info.state === "failed")
+      return
 
     live.record.info.state = "failed"
     this.emit("update", live.record.info, reason)
