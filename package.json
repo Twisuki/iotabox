@@ -9,7 +9,7 @@
       "onFail": "error"
     }
   },
-  "description": "iotabox, 插件化的个人工具箱",
+  "description": "iotabox, 可拓展, 热更新, 自进化的全能 AI 工具箱",
   "author": {
     "name": "Twisuki",
     "url": "https://github.com/Twisuki"

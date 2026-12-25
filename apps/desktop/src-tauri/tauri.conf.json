@@ -16,6 +16,8 @@
   },
   "bundle": {
     "active": true,
+    "shortDescription": "全能 AI 工具箱",
+    "longDescription": "可拓展, 热更新, 自进化的全能 AI 工具箱",
     "targets": [
       "nsis"
     ],

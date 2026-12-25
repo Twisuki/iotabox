@@ -2,7 +2,7 @@
 
 # iotabox
 
-插件化的个人工具箱
+可拓展, 热更新, 自进化的全能 AI 工具箱
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Twisuki/iotabox/ci.yml?branch=main)](https://github.com/Twisuki/iotabox/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Twisuki/iotabox)](https://github.com/Twisuki/iotabox/releases)
