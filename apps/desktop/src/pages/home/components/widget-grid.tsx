@@ -49,6 +49,7 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
   const [drag, setDrag] = useState<DragState | null>(null)
   const dragRef = useRef<DragState | null>(null)
   const [resizingId, setResizingId] = useState<string | null>(null)
+  const [resizePreview, setResizePreview] = useState<{ id: string, w: number, h: number } | null>(null)
   const [refreshes, setRefreshes] = useState<Record<string, number>>({})
   const gridRef = useRef<HTMLUListElement>(null)
   const grabRef = useRef({ dx: 0, dy: 0 })
@@ -210,11 +211,13 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
     window.addEventListener("pointermove", onMove)
     window.addEventListener("pointerup", endDrag, { once: true })
     window.addEventListener("pointercancel", endDrag, { once: true })
+    window.addEventListener("blur", endDrag, { once: true })
     scrollFrameRef.current = window.requestAnimationFrame(autoScrollStep)
     detachRef.current = () => {
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", endDrag)
       window.removeEventListener("pointercancel", endDrag)
+      window.removeEventListener("blur", endDrag)
     }
   }
 
@@ -237,16 +240,19 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
 
     current.w = w
     current.h = h
-    flipRef.current = cardsOf(gridRef.current)
-    state.setSpan(current.id, w, h)
+    setResizePreview({ id: current.id, w, h })
   }
 
   function endResize(): void {
     resizeDetachRef.current?.()
     resizeDetachRef.current = null
+    const current = resizeRef.current
     resizeRef.current = null
     resizeBoundsRef.current = null
     setResizingId(null)
+    setResizePreview(null)
+    if (current !== null && (current.w !== current.startW || current.h !== current.startH))
+      state.setSpan(current.id, current.w, current.h)
   }
 
   function startResize(event: ReactPointerEvent<HTMLElement>, id: string, axis: ResizeAxis): void {
@@ -287,39 +293,46 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
     window.addEventListener("pointermove", onMove)
     window.addEventListener("pointerup", endResize, { once: true })
     window.addEventListener("pointercancel", endResize, { once: true })
+    window.addEventListener("blur", endResize, { once: true })
     resizeDetachRef.current = () => {
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", endResize)
       window.removeEventListener("pointercancel", endResize)
+      window.removeEventListener("blur", endResize)
     }
   }
 
   return (
     <ul ref={gridRef} className={styles.grid}>
-      {state.placements.map(placement => (
-        <WidgetCard
-          key={placement.id}
-          placement={placement}
-          entry={state.entries.get(keyOf(placement.pluginId, placement.widgetId))}
-          editable={state.editing}
-          refreshToken={refreshes[placement.id] ?? 0}
-          dragging={drag?.id === placement.id}
-          offset={drag?.id === placement.id
-            ? { dx: drag.dx, dy: drag.dy }
-            : undefined}
-          actions={{
-            onMode: (group, option) => state.setMode(placement.id, group, option),
-            onResizeStart: (event, axis) => startResize(event, placement.id, axis),
-            onRemove: () => state.remove(placement.id),
-            onMove: delta => state.move(placement.id, delta),
-            onRefresh: () => setRefreshes(current => ({
-              ...current,
-              [placement.id]: (current[placement.id] ?? 0) + 1,
-            })),
-            onDragStart: event => startDrag(event, placement.id),
-          }}
-        />
-      ))}
+      {state.placements.map((placement) => {
+        const shown = resizePreview !== null && resizePreview.id === placement.id
+          ? { ...placement, w: resizePreview.w, h: resizePreview.h }
+          : placement
+        return (
+          <WidgetCard
+            key={placement.id}
+            placement={shown}
+            entry={state.entries.get(keyOf(placement.pluginId, placement.widgetId))}
+            editable={state.editing}
+            refreshToken={refreshes[placement.id] ?? 0}
+            dragging={drag?.id === placement.id}
+            offset={drag?.id === placement.id
+              ? { dx: drag.dx, dy: drag.dy }
+              : undefined}
+            actions={{
+              onMode: (group, option) => state.setMode(placement.id, group, option),
+              onResizeStart: (event, axis) => startResize(event, placement.id, axis),
+              onRemove: () => state.remove(placement.id),
+              onMove: delta => state.move(placement.id, delta),
+              onRefresh: () => setRefreshes(current => ({
+                ...current,
+                [placement.id]: (current[placement.id] ?? 0) + 1,
+              })),
+              onDragStart: event => startDrag(event, placement.id),
+            }}
+          />
+        )
+      })}
     </ul>
   )
 }

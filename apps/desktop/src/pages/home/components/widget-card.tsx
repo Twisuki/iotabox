@@ -111,7 +111,10 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
             : <Icon name={entry.icon} />}
           title={placement.title ?? entry?.name ?? placement.widgetId}
           onPointerDown={editable
-            ? actions.onDragStart
+            ? (event) => {
+                event.currentTarget.setPointerCapture(event.pointerId)
+                actions.onDragStart(event)
+              }
             : undefined}
           actions={(
             <WidgetActions>
@@ -163,15 +166,24 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
             <>
               <span
                 className={cx(styles.handle, styles.handleRight)}
-                onPointerDown={event => actions.onResizeStart(event, "x")}
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  actions.onResizeStart(event, "x")
+                }}
               />
               <span
                 className={cx(styles.handle, styles.handleBottom)}
-                onPointerDown={event => actions.onResizeStart(event, "y")}
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  actions.onResizeStart(event, "y")
+                }}
               />
               <span
                 className={cx(styles.handle, styles.handleCorner)}
-                onPointerDown={event => actions.onResizeStart(event, "both")}
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  actions.onResizeStart(event, "both")
+                }}
               />
             </>
           )
