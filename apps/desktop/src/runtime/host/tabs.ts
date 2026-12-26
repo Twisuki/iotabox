@@ -76,11 +76,16 @@ export function createTabs(deps: TabsDeps) {
     try {
       const result = await deps.start(pluginId)
       const state = useWorkbenchStore.getState()
-      if (result.reused && state.tabs.some(tab => tab.id === result.instanceId)) {
+      const reusable = result.reused && state.tabs.some(tab => tab.id === result.instanceId)
+      if (reusable)
         state.selectTab(result.instanceId)
+
+      if (replaceTabId === undefined || !state.tabs.some(tab => tab.id === replaceTabId))
         return
-      }
-      if (replaceTabId !== undefined && state.tabs.some(tab => tab.id === replaceTabId))
+
+      if (!reusable && state.tabs.some(tab => tab.id === result.instanceId))
+        state.replaceTab(replaceTabId, result.instanceId)
+      else
         state.removeTab(replaceTabId)
     }
     catch (error) {
@@ -167,7 +172,9 @@ export function createTabs(deps: TabsDeps) {
   }
 
   async function reloadTab(tabId: string): Promise<void> {
-    const tab = useWorkbenchStore.getState().tabs.find(item => item.id === tabId)
+    const state = useWorkbenchStore.getState()
+    const index = state.tabs.findIndex(item => item.id === tabId)
+    const tab = state.tabs[index]
     if (tab?.kind !== "plugin")
       return
 
@@ -179,7 +186,10 @@ export function createTabs(deps: TabsDeps) {
       return
 
     try {
-      await deps.start(pluginId, args)
+      const result = await deps.start(pluginId, args)
+      const next = useWorkbenchStore.getState()
+      if (next.tabs.some(item => item.id === result.instanceId))
+        next.moveTab(result.instanceId, index)
     }
     catch (error) {
       deps.notifyError("重启标签失败", error instanceof Error

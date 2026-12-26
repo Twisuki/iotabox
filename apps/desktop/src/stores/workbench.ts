@@ -120,6 +120,8 @@ interface WorkbenchStore {
   addTab: (tab: TabView) => void
   updateTab: (id: string, patch: TabPatch) => void
   removeTab: (id: string) => void
+  moveTab: (id: string, index: number) => void
+  replaceTab: (id: string, nextId: string) => void
   selectTab: (id: string) => void
   upsertInstance: (view: InstanceView) => void
   removeInstance: (instanceId: string) => void
@@ -182,6 +184,32 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
       ? (tabs.at(-1)?.id ?? null)
       : state.activeTabId
     return { tabs, activeTabId }
+  }),
+
+  moveTab: (id, index) => set((state) => {
+    const current = state.tabs.findIndex(tab => tab.id === id)
+    if (current < 0)
+      return {}
+    const target = Math.min(Math.max(index, 0), state.tabs.length - 1)
+    if (current === target)
+      return {}
+    const tabs = [...state.tabs]
+    const [tab] = tabs.splice(current, 1)
+    if (tab === undefined)
+      return {}
+    tabs.splice(target, 0, tab)
+    return { tabs }
+  }),
+
+  replaceTab: (id, nextId) => set((state) => {
+    const oldIndex = state.tabs.findIndex(tab => tab.id === id)
+    const next = state.tabs.find(tab => tab.id === nextId)
+    if (oldIndex < 0 || next === undefined)
+      return {}
+    const insertAt = state.tabs.slice(0, oldIndex).filter(tab => tab.id !== nextId).length
+    const tabs = state.tabs.filter(tab => tab.id !== id && tab.id !== nextId)
+    tabs.splice(insertAt, 0, next)
+    return { tabs, activeTabId: nextId }
   }),
 
   selectTab: id => set({ activeTabId: id }),
