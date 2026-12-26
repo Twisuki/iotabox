@@ -1,5 +1,13 @@
 # @iotabox/ui
 
+## 0.6.3
+
+### Patch Changes
+
+- Updated dependencies [058b856]
+- Updated dependencies [14856dc]
+  - @iotabox/types@0.7.0
+
 ## 0.6.2
 
 ### Patch Changes
