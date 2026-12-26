@@ -65,7 +65,7 @@ export function InstallPluginDialog(): ReactNode {
             actions={installing
               ? undefined
               : (
-                  <IconButton label="选择插件目录" size="sm" onClick={() => void pick()} disabled={busy}>
+                  <IconButton label="选择 manifest.json" size="sm" onClick={() => void pick()} disabled={busy}>
                     <Icon name="action.upload" />
                   </IconButton>
                 )}

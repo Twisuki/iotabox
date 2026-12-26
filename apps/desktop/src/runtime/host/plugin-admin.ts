@@ -60,8 +60,33 @@ export async function rescanPlugins(): Promise<void> {
   await requireManager().rescan()
 }
 
-export function pickPluginFolder(): Promise<string | null> {
-  return bridge.dialog.pickFolder("选择插件目录")
+function splitPath(file: string): { dir: string, name: string } | null {
+  const trimmed = file.trim().replace(/\/+$/u, "")
+  const index = Math.max(trimmed.lastIndexOf("\\"), trimmed.lastIndexOf("/"))
+  if (index <= 0)
+    return null
+  const root = index === 2 && trimmed[1] === ":"
+  return {
+    dir: trimmed.slice(0, root
+      ? 3
+      : index),
+    name: trimmed.slice(root
+      ? 3
+      : index + 1),
+  }
+}
+
+/** 选择插件的 manifest.json, 返回其所在目录 */
+export async function pickPluginDir(): Promise<string | null> {
+  const file = await bridge.dialog.pickFile("选择插件 manifest.json", ["json"])
+  if (file === null)
+    return null
+
+  const parsed = splitPath(file)
+  if (parsed === null || parsed.name.toLowerCase() !== "manifest.json")
+    throw new ContextError("EINVAL", "请选择插件根目录下的 manifest.json")
+
+  return parsed.dir
 }
 
 export async function inspectPlugin(dir: string): Promise<PluginManifest> {

@@ -1,6 +1,6 @@
 import type { PluginInfo } from "@iotabox/types"
 import { useCallback, useState } from "react"
-import { confirmHost, inspectPlugin, installPlugin, notifHost, pickPluginFolder, removePlugin, settlePluginInstall, toastHost, updatePlugin } from "@/runtime/host"
+import { confirmHost, inspectPlugin, installPlugin, notifHost, pickPluginDir, removePlugin, settlePluginInstall, toastHost, updatePlugin } from "@/runtime/host"
 import { useWorkbenchStore } from "@/stores/workbench"
 
 function messageOf(error: unknown): string {
@@ -19,11 +19,11 @@ export function usePluginInstall() {
   }, [setRequest])
 
   const pick = useCallback(async (): Promise<void> => {
-    const dir = await pickPluginFolder()
-    if (dir === null)
-      return
-
     try {
+      const dir = await pickPluginDir()
+      if (dir === null)
+        return
+
       const manifest = await inspectPlugin(dir)
       setRequest({
         phase: "confirm",

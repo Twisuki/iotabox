@@ -275,7 +275,7 @@ configureKeyboardErrorHandler((accelerator, error) => {
 
 export { quitHost, restartHost } from "./host/exit"
 export { confirmHost, notifHost, resolveAlert, settlePluginInstall, toastHost } from "./host/notifications"
-export { inspectPlugin, installPlugin, pickPluginFolder, removePlugin, rescanPlugins, updatePlugin } from "./host/plugin-admin"
+export { inspectPlugin, installPlugin, pickPluginDir, removePlugin, rescanPlugins, updatePlugin } from "./host/plugin-admin"
 
 export const reportInstanceError = (instanceId: string, error: unknown): void => access.reportInstanceError(instanceId, error)
 

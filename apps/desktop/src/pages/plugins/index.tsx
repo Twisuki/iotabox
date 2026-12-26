@@ -2,7 +2,7 @@ import type { PluginInfo } from "@iotabox/types"
 import type { ReactNode } from "react"
 import type { PageContext } from "@/runtime/page-context"
 import { Icon } from "@iotabox/icons"
-import { Button, Empty, Flex, IconButton, Input, Scroll } from "@iotabox/ui"
+import { Empty, Flex, IconButton, Input, Scroll } from "@iotabox/ui"
 import { useState } from "react"
 import { usePluginAdmin, usePluginInstall } from "@/hooks/plugins"
 import { useWorkbenchStore } from "@/stores/workbench"
@@ -61,9 +61,9 @@ export function PluginManagerPage({ page }: Readonly<{ page: PageContext }>): Re
     <div className={styles.page}>
       <header className={styles.header}>
         <Input value={keyword} onChange={setKeyword} placeholder="搜索插件" />
-        <Button size="sm" icon={<Icon name="action.upload" />} onClick={startImport}>
-          导入插件
-        </Button>
+        <IconButton label="导入插件" variant="solid" color="primary" onClick={startImport}>
+          <Icon name="action.plus" />
+        </IconButton>
         <IconButton label="打开插件目录" onClick={openPath}>
           <Icon name="plugin.folder" />
         </IconButton>
