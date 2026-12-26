@@ -22,14 +22,20 @@
 
 .nameWrap {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   align-items: center;
+  max-width: calc(var(--iotabox-space-unit) * 40);
   min-width: 0;
 }
 
-.id {
-  flex: none;
-  width: calc(var(--iotabox-space-unit) * 26);
+.description {
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.descriptionText {
   min-width: 0;
 }
 

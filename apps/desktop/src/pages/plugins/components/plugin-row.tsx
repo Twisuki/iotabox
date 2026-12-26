@@ -1,7 +1,7 @@
 import type { PluginInfo } from "@iotabox/types"
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { Badge, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
+import { Badge, IconButton, List, ListItem, Popover, Text, Tooltip } from "@iotabox/ui"
 import { useState } from "react"
 import { PluginIcon } from "@/components/plugin-icon"
 import styles from "./plugin-row.module.css"
@@ -30,23 +30,24 @@ export function PluginRow({ plugin, onToggle, onUpdate, onRemove }: Readonly<{
       </span>
 
       <div className={styles.nameWrap}>
-        <Text strong truncate>{plugin.name}</Text>
+        <Text strong truncate title={plugin.name}>{plugin.name}</Text>
       </div>
 
-      <Text
-        size="sm"
-        tone={error === undefined
-          ? "muted"
-          : "default"}
-        color={error === undefined
-          ? undefined
-          : "red"}
-        truncate
-        title={error ?? plugin.id}
-        className={styles.id}
-      >
-        {error ?? plugin.id}
-      </Text>
+      <Tooltip content={error ?? plugin.id} className={styles.description}>
+        <Text
+          size="sm"
+          tone={error === undefined
+            ? "muted"
+            : "default"}
+          color={error === undefined
+            ? undefined
+            : "red"}
+          truncate
+          className={styles.descriptionText}
+        >
+          {error ?? plugin.id}
+        </Text>
+      </Tooltip>
 
       <Text size="sm" tone="muted" className={styles.version}>{plugin.version}</Text>
 
