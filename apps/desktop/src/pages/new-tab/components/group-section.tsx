@@ -6,13 +6,14 @@ import { useState } from "react"
 import styles from "./group-section.module.css"
 import { PluginCard } from "./plugin-card"
 
-export function GroupSection({ view, groups, editable = true, reordering, onLaunch, onAssign, onMove, onRename, onSetDefault, onDelete }: Readonly<{
+export function GroupSection({ view, groups, editable = true, reordering, onLaunch, onAssign, onRemove, onMove, onRename, onSetDefault, onDelete }: Readonly<{
   view: NewTabGroupView
   groups: readonly NewTabGroup[]
   editable?: boolean
   reordering?: boolean
   onLaunch: (pluginId: string) => void
   onAssign?: (pluginId: string, groupId: string) => void
+  onRemove?: (pluginId: string) => void
   onMove?: (groupId: string, delta: number) => void
   onRename?: (groupId: string, name: string) => void
   onSetDefault?: (groupId: string) => void
@@ -34,7 +35,6 @@ export function GroupSection({ view, groups, editable = true, reordering, onLaun
   }
 
   const startRename = (): void => {
-    setMenuOpen(false)
     setDraft(view.name)
     setRenaming(true)
   }
@@ -63,7 +63,15 @@ export function GroupSection({ view, groups, editable = true, reordering, onLaun
                 )
               : (
                   <Flex align="center" gap={2}>
-                    <Heading level={2} truncate>{view.name}</Heading>
+                    <Heading level={2} truncate>
+                      {editable
+                        ? (
+                            <button className={styles.nameButton} type="button" title="点击重命名" onClick={startRename}>
+                              {view.name}
+                            </button>
+                          )
+                        : view.name}
+                    </Heading>
                     {view.default
                       ? <Badge color="neutral">默认</Badge>
                       : null}
@@ -88,22 +96,21 @@ export function GroupSection({ view, groups, editable = true, reordering, onLaun
                     >
                       <Icon name="nav.chevron-down" />
                     </IconButton>
-                    <Popover
-                      open={menuOpen}
-                      onOpenChange={setMenuOpen}
-                      align="end"
-                      width={160}
-                      trigger={(
-                        <IconButton label="分组菜单">
-                          <Icon name="action.dots" />
-                        </IconButton>
-                      )}
-                    >
-                      <List>
-                        <ListItem title="重命名" onClick={startRename} />
-                        {view.default
-                          ? null
-                          : (
+                    {view.default
+                      ? null
+                      : (
+                          <Popover
+                            open={menuOpen}
+                            onOpenChange={setMenuOpen}
+                            align="end"
+                            width={160}
+                            trigger={(
+                              <IconButton label="分组菜单">
+                                <Icon name="action.dots" />
+                              </IconButton>
+                            )}
+                          >
+                            <List>
                               <ListItem
                                 title="设为默认"
                                 onClick={() => {
@@ -111,10 +118,6 @@ export function GroupSection({ view, groups, editable = true, reordering, onLaun
                                   onSetDefault?.(groupId)
                                 }}
                               />
-                            )}
-                        {view.default
-                          ? null
-                          : (
                               <ListItem
                                 title={<Text color="red">删除分组</Text>}
                                 onClick={() => {
@@ -123,9 +126,9 @@ export function GroupSection({ view, groups, editable = true, reordering, onLaun
                                     onDelete?.(group)
                                 }}
                               />
-                            )}
-                      </List>
-                    </Popover>
+                            </List>
+                          </Popover>
+                        )}
                   </div>
                 )}
           </Flex>
@@ -147,6 +150,9 @@ export function GroupSection({ view, groups, editable = true, reordering, onLaun
                     onAssign={editable && onAssign !== undefined
                       ? target => onAssign(plugin.id, target)
                       : undefined}
+                    onRemove={onRemove === undefined
+                      ? undefined
+                      : () => onRemove(plugin.id)}
                   />
                 ))}
               </div>

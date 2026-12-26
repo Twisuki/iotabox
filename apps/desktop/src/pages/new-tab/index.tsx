@@ -57,7 +57,7 @@ export function NewTabPage({ page }: Readonly<{ page: PageContext }>): ReactNode
   const searching = keyword.trim() !== ""
   const catalog = filterPlugins(plugins, keyword)
   const views = resolveView(state.config, catalog).filter(view => !searching || view.plugins.length > 0)
-  const recent = searching
+  const recent = searching || state.config.recent.length === 0
     ? []
     : state.config.recent
         .map(id => plugins.find(plugin => plugin.id === id && plugin.enabled && plugin.ui === true))
@@ -68,14 +68,9 @@ export function NewTabPage({ page }: Readonly<{ page: PageContext }>): ReactNode
     <div className={styles.page}>
       <Scroll grow className={styles.body}>
         <Flex direction="column" gap={5}>
-          <Flex align="center" gap={2}>
-            <Box grow>
-              <Input value={keyword} onChange={setKeyword} placeholder="搜索插件" />
-            </Box>
-            <IconButton label="新建分组" onClick={state.createGroup}>
-              <Icon name="action.plus" />
-            </IconButton>
-          </Flex>
+          <Box>
+            <Input value={keyword} onChange={setKeyword} placeholder="搜索插件" />
+          </Box>
 
           {!available
             ? <Empty title="没有可用插件" description="在设置里启用带界面的插件后回到这里" />
@@ -96,6 +91,7 @@ export function NewTabPage({ page }: Readonly<{ page: PageContext }>): ReactNode
                             groups={state.config.groups}
                             editable={false}
                             onLaunch={state.launch}
+                            onRemove={state.removeRecent}
                           />
                         )}
                     {views.map(view => (
@@ -116,6 +112,10 @@ export function NewTabPage({ page }: Readonly<{ page: PageContext }>): ReactNode
                 )}
         </Flex>
       </Scroll>
+
+      <IconButton label="新建分组" variant="solid" color="primary" className={styles.addGroup} onClick={state.createGroup}>
+        <Icon name="action.plus" />
+      </IconButton>
     </div>
   )
 }

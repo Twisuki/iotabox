@@ -1,4 +1,5 @@
 .page {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -7,4 +8,14 @@
 
 .body {
   padding: var(--iotabox-space-5);
+  padding-bottom: calc(var(--iotabox-space-5) + var(--iotabox-space-unit) * 12);
+}
+
+.addGroup {
+  position: absolute;
+  right: var(--iotabox-space-5);
+  bottom: var(--iotabox-space-5);
+  padding: var(--iotabox-space-2);
+  border-radius: var(--iotabox-radius-full);
+  box-shadow: var(--iotabox-shadow-md);
 }

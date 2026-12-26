@@ -25,6 +25,7 @@ export interface NewTabState {
   renameGroup: (groupId: string, name: string) => void
   setDefaultGroup: (groupId: string) => void
   assign: (pluginId: string, groupId: string) => void
+  removeRecent: (pluginId: string) => void
 }
 
 export function useNewTab(page: PageContext): NewTabState {
@@ -119,5 +120,11 @@ export function useNewTab(page: PageContext): NewTabState {
     renameGroup: (groupId, name) => commit(current => renameGroup(current, groupId, name)),
     setDefaultGroup: groupId => commit(current => setDefaultGroup(current, groupId)),
     assign: (pluginId, groupId) => commit(current => assignPlugin(current, pluginId, groupId)),
+    removeRecent: (pluginId) => {
+      commit(current => ({
+        ...current,
+        recent: current.recent.filter(id => id !== pluginId),
+      }))
+    },
   }
 }

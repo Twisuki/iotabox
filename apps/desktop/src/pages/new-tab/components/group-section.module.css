@@ -32,3 +32,16 @@
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: var(--iotabox-space-3);
 }
+
+.nameButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.nameButton:hover {
+  color: var(--iotabox-color-primary-text);
+}
