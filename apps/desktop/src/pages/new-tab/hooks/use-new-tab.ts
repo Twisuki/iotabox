@@ -75,9 +75,13 @@ export function useNewTab(page: PageContext): NewTabState {
   }, [])
 
   const launch = useCallback((pluginId: string): void => {
-    const tabId = useWorkbenchStore.getState().activeTabId
+    const state = useWorkbenchStore.getState()
+    const active = state.tabs.find(tab => tab.id === state.activeTabId)
+    const replaceTabId = active?.kind === "page" && active.pageId === "new-tab"
+      ? active.id
+      : undefined
     commit(current => pushRecent(current, pluginId, RECENT_LIMIT))
-    void openPlugin(pluginId, tabId ?? undefined)
+    void openPlugin(pluginId, replaceTabId)
   }, [commit])
 
   const move = useCallback((groupId: string, delta: number): void => {
