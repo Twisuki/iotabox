@@ -10,7 +10,7 @@ export function useWorkbench() {
   const plugins = useWorkbenchStore(state => state.plugins)
   const notifications = useWorkbenchStore(state => state.notifications)
   const tasks = useWorkbenchStore(state => state.tasks)
-  const unread = useWorkbenchStore(state => state.unread)
+  const unread = notifications.filter(item => !item.read).length
   const notificationsOpen = useWorkbenchStore(state => state.notificationsOpen)
   const peeks = useWorkbenchStore(state => state.peeks)
   const toasts = useWorkbenchStore(state => state.toasts)
@@ -21,6 +21,9 @@ export function useWorkbench() {
   }, [])
   const select = useWorkbenchStore(state => state.selectTab)
   const dismiss = useWorkbenchStore(state => state.dismissNotification)
+  const markRead = useWorkbenchStore(state => state.markNotificationRead)
+  const markAllRead = useWorkbenchStore(state => state.markAllNotificationsRead)
+  const clearNotifications = useWorkbenchStore(state => state.clearNotifications)
   const setNotificationsOpen = useWorkbenchStore(state => state.setNotificationsOpen)
   const removePeek = useWorkbenchStore(state => state.removePeek)
 
@@ -43,6 +46,9 @@ export function useWorkbench() {
     peeks,
     setNotificationsOpen,
     removePeek,
+    markRead,
+    markAllRead,
+    clearNotifications,
     toasts,
     alerts,
     sidebarCollapsed,

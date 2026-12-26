@@ -1,0 +1,82 @@
+.root {
+  position: fixed;
+  top: var(--topbar-height);
+  right: 0;
+  bottom: var(--bottombar-height);
+  left: 0;
+  z-index: var(--iotabox-z-modal);
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear var(--iotabox-duration-normal);
+}
+
+.open {
+  visibility: visible;
+  pointer-events: auto;
+  transition: visibility 0s;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--iotabox-color-overlay);
+  opacity: 0;
+  transition: opacity var(--iotabox-duration-normal) var(--iotabox-ease);
+}
+
+.open .overlay {
+  opacity: 1;
+}
+
+.panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(calc(var(--iotabox-space-unit) * 100), 100%);
+  border-left: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  background: var(--iotabox-color-surface);
+  box-shadow: var(--iotabox-shadow-md);
+  outline: none;
+  transform: translateX(100%);
+  transition: transform var(--iotabox-duration-normal) var(--iotabox-ease);
+}
+
+.open .panel {
+  transform: none;
+}
+
+.panel:focus,
+.panel:focus-visible {
+  outline: none;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--iotabox-space-2) var(--iotabox-space-2) var(--iotabox-space-2) var(--iotabox-space-4);
+  border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border);
+}
+
+.empty {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.list {
+  padding: var(--iotabox-space-2);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

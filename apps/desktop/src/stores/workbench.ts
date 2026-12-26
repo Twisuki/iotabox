@@ -38,6 +38,8 @@ export interface NotificationView {
   level: NotificationLevel
   title: string
   body?: string
+  read: boolean
+  createdAt: number
 }
 
 export type TaskPhase = "live" | "closing" | "done" | "failed"
@@ -110,7 +112,6 @@ interface WorkbenchStore {
   installRequest: InstallRequest | null
   notifications: NotificationView[]
   tasks: TaskView[]
-  unread: number
   notificationsOpen: boolean
   peeks: PeekView[]
   toasts: ToastView[]
@@ -127,8 +128,11 @@ interface WorkbenchStore {
   upsertTask: (view: TaskView) => void
   patchTask: (id: string, patch: Partial<Pick<TaskView, "detail" | "phase" | "progress" | "title">>) => void
   removeTask: (id: string) => void
-  pushNotification: (view: NotificationView) => void
+  pushNotification: (view: Omit<NotificationView, "read" | "createdAt">) => void
+  markNotificationRead: (id: string) => void
+  markAllNotificationsRead: () => void
   dismissNotification: (id: string) => void
+  clearNotifications: () => void
   setNotificationsOpen: (open: boolean) => void
   pushPeek: (view: PeekView) => void
   removePeek: (id: string) => void
@@ -147,7 +151,6 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
   installRequest: null,
   notifications: [],
   tasks: [],
-  unread: 0,
   notificationsOpen: false,
   peeks: [],
   toasts: [],
@@ -229,10 +232,32 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
   })),
 
   pushNotification: view => set(state => ({
-    notifications: [view, ...state.notifications].slice(0, 50),
-    unread: state.notificationsOpen
-      ? 0
-      : state.unread + 1,
+    notifications: [
+      {
+        ...view,
+        read: false,
+        createdAt: Date.now(),
+      },
+      ...state.notifications,
+    ].slice(0, 50),
+  })),
+
+  markNotificationRead: id => set(state => ({
+    notifications: state.notifications.map(item => (item.id === id
+      ? {
+          ...item,
+          read: true,
+        }
+      : item)),
+  })),
+
+  markAllNotificationsRead: () => set(state => ({
+    notifications: state.notifications.map(item => (item.read
+      ? item
+      : {
+          ...item,
+          read: true,
+        })),
   })),
 
   dismissNotification: id => set(state => ({
@@ -240,10 +265,14 @@ export const useWorkbenchStore = create<WorkbenchStore>(set => ({
     peeks: state.peeks.filter(item => item.id !== id),
   })),
 
+  clearNotifications: () => set({
+    notifications: [],
+    peeks: [],
+  }),
+
   setNotificationsOpen: open => set(open
     ? {
         notificationsOpen: true,
-        unread: 0,
         peeks: [],
       }
     : { notificationsOpen: false }),
