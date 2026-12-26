@@ -3,6 +3,7 @@ import type { PageContext } from "./page-context"
 import { AgentPage } from "@/pages/agent"
 import { HomePage } from "@/pages/home"
 import { NewTabPage } from "@/pages/new-tab"
+import { PluginManagerPage } from "@/pages/plugins"
 import { SettingsPage } from "@/pages/settings"
 import { defaultPageId } from "./settings"
 
@@ -34,6 +35,13 @@ export const builtinPages: BuiltinPage[] = [
     icon: "content.message",
     singleton: true,
     component: AgentPage,
+  },
+  {
+    id: "plugins",
+    title: "插件",
+    icon: "shell.plugins",
+    singleton: true,
+    component: PluginManagerPage,
   },
   {
     id: "settings",

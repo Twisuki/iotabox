@@ -1,0 +1,38 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  padding: var(--iotabox-space-2) var(--iotabox-space-4);
+  border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  background: var(--iotabox-color-surface);
+}
+
+.header > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.body {
+  padding: var(--iotabox-space-4);
+}
+
+.empty {
+  flex: 1;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--iotabox-space-1) / 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
