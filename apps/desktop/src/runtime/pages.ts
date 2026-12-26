@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import type { PageContext } from "./page-context"
 import { AgentPage } from "@/pages/agent"
 import { HomePage } from "@/pages/home"
+import { InstanceManagerPage } from "@/pages/instances"
 import { NewTabPage } from "@/pages/new-tab"
 import { PluginManagerPage } from "@/pages/plugins"
 import { SettingsPage } from "@/pages/settings"
@@ -42,6 +43,13 @@ export const builtinPages: BuiltinPage[] = [
     icon: "shell.plugins",
     singleton: true,
     component: PluginManagerPage,
+  },
+  {
+    id: "instances",
+    title: "实例",
+    icon: "shell.instances",
+    singleton: true,
+    component: InstanceManagerPage,
   },
   {
     id: "settings",

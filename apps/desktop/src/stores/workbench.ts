@@ -1,4 +1,4 @@
-import type { InstanceState, NotificationLevel, PluginInfo, PluginManifest, TaskProgress } from "@iotabox/types"
+import type { InstanceState, InstanceSurface, NotificationLevel, PluginInfo, PluginManifest, TaskProgress } from "@iotabox/types"
 import { create } from "zustand"
 
 export interface TabBase {
@@ -31,6 +31,8 @@ export interface InstanceView {
   pluginId: string
   state: InstanceState
   hasTab: boolean
+  surface: InstanceSurface
+  widgetId: string | null
 }
 
 export interface NotificationView {

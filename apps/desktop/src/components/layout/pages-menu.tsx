@@ -7,6 +7,7 @@ import { openPage } from "@/runtime/host"
 const PAGES = [
   { id: "agent", title: "Agent", icon: "content.message" },
   { id: "plugins", title: "插件", icon: "shell.plugins" },
+  { id: "instances", title: "实例", icon: "shell.instances" },
   { id: "settings", title: "设置", icon: "plugin.settings" },
 ] as const
 

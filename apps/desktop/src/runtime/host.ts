@@ -171,6 +171,8 @@ host.subscribe((event) => {
       pluginId: info.pluginId,
       state: info.state,
       hasTab: info.hasTab,
+      surface: info.surface,
+      widgetId: info.widgetId,
     })
     if (info.hasTab) {
       const entry = host.getPlugin(info.pluginId)
@@ -192,6 +194,8 @@ host.subscribe((event) => {
       pluginId: info.pluginId,
       state: info.state,
       hasTab: info.hasTab,
+      surface: info.surface,
+      widgetId: info.widgetId,
     })
 
     if (info.state === "failed") {
@@ -283,6 +287,41 @@ export { closeTab }
 export const reopenClosedTab = (): Promise<void> => tabs.reopenClosedTab()
 export const reloadTab = (tabId: string): Promise<void> => tabs.reloadTab(tabId)
 export const openPage = (pageId: string): void => tabs.openPage(pageId)
+
+/** 结束一个实例 (标签页 / 后台 / 小组件) */
+export async function stopInstance(instanceId: string): Promise<void> {
+  await host.stop(instanceId)
+}
+
+/** 重启一个实例: 标签页走重载, 后台与小组件先停止再以原参数启动 */
+export async function restartInstance(instanceId: string): Promise<void> {
+  const info = host.getInfo(instanceId)
+  if (info === undefined)
+    throw new ContextError("ENOENT", "实例已结束")
+
+  if (info.hasTab) {
+    await tabs.reloadTab(instanceId)
+    return
+  }
+
+  await host.stop(instanceId)
+
+  if (info.surface === "widget" && info.widgetId !== null) {
+    const args = (info.args ?? {}) as { modes?: Record<string, string>, config?: unknown }
+    const placementId = instanceId.startsWith("w-")
+      ? instanceId.slice(2)
+      : instanceId
+    await host.startWidget(info.pluginId, {
+      widgetId: info.widgetId,
+      placementId,
+      modes: args.modes ?? {},
+      config: args.config ?? null,
+    })
+    return
+  }
+
+  await host.start(info.pluginId, info.args)
+}
 export const openPlugin = (pluginId: string, replaceTabId?: string): Promise<void> => tabs.openPlugin(pluginId, replaceTabId)
 export const getPageView = (pageId: string) => tabs.getPageView(pageId)
 
