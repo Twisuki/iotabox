@@ -13,7 +13,7 @@ import { ToastHost } from "@/components/notice/toast-host"
 import { TextMenu } from "@/components/text-menu"
 import { useWorkbench } from "@/hooks/workbench"
 import { closeTab, getPageView, reportInstanceError } from "@/runtime/host"
-import { builtinPages } from "@/runtime/pages"
+import { defaultPage } from "@/runtime/pages"
 import { setActiveSandboxTab, setTabLayerRect } from "@/runtime/sandbox/surface"
 import styles from "./app.module.css"
 
@@ -31,11 +31,11 @@ function PageView({ pageId }: Readonly<{ pageId: string }>): ReactNode {
 }
 
 function FallbackView(): ReactNode {
-  const fallback = builtinPages.find(page => page.fallback === true)
-  if (fallback === undefined)
+  const page = defaultPage()
+  if (page === undefined)
     return null
 
-  return <PageView pageId={fallback.id} />
+  return <PageView pageId={page.id} />
 }
 
 function TabPane({ tab, active }: Readonly<{ tab: TabView, active: boolean }>): ReactNode {

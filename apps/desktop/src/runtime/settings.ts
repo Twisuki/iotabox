@@ -9,11 +9,14 @@ import { applyTheme, DEFAULT_PRIMARY } from "./theme"
 
 const bridge = createBridge()
 
+let defaultPage: HostSettings["startup"]["page"] = "new-tab"
+
 function normalize(settings: HostSettings): HostSettings {
   const theme = settings.theme as Partial<HostSettings["theme"]> | undefined
   const primary = theme?.primary as Partial<HostSettings["theme"]["primary"]> | undefined
   const agent = settings.agent as Partial<HostSettings["agent"]> & { expandByDefault?: boolean } | undefined
   const legacyExpanded = agent?.expandByDefault === true
+  const startup = settings.startup as Partial<HostSettings["startup"]> | undefined
 
   return {
     ...settings,
@@ -25,6 +28,14 @@ function normalize(settings: HostSettings): HostSettings {
       appendPrompt: agent?.appendPrompt ?? "",
       expandThinking: agent?.expandThinking ?? legacyExpanded,
       expandTools: agent?.expandTools ?? legacyExpanded,
+    },
+    startup: {
+      page: startup?.page === "home"
+        ? "home"
+        : "new-tab",
+      autostart: Array.isArray(startup?.autostart)
+        ? startup.autostart
+        : [],
     },
     theme: {
       source: theme?.source ?? "system",
@@ -41,6 +52,9 @@ function normalize(settings: HostSettings): HostSettings {
 }
 
 export function applySettings(settings: HostSettings): void {
+  defaultPage = settings.startup.page === "home"
+    ? "home"
+    : "new-tab"
   applyTheme(settings.theme)
   applyKeyboard(settings.keyboard)
   useWorkbenchStore.getState().setSidebarCollapsed(settings.layout.sidebarCollapsed)
@@ -48,6 +62,11 @@ export function applySettings(settings: HostSettings): void {
     thinking: settings.agent?.expandThinking === true,
     tools: settings.agent?.expandTools === true,
   })
+}
+
+/** 当前设置的默认页 id */
+export function defaultPageId(): HostSettings["startup"]["page"] {
+  return defaultPage
 }
 
 export async function loadSettings(): Promise<HostSettings> {

@@ -1,5 +1,6 @@
 export * from "./base"
 export * from "./normalize"
 export * from "./operations"
+export * from "./storage"
 export * from "./types"
 export * from "./view"

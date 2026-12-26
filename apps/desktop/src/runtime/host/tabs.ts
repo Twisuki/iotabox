@@ -1,7 +1,8 @@
+import type { StartResult } from "@iotabox/types"
 import type { PageContext } from "../page-context"
 import type { BuiltinPage } from "../pages"
 import { useWorkbenchStore } from "@/stores/workbench"
-import { fallbackPage, pageOf } from "../pages"
+import { defaultPage, pageOf } from "../pages"
 import { nextId } from "./state"
 
 interface ClosedTab {
@@ -14,7 +15,7 @@ interface ClosedTab {
 const CLOSED_TAB_LIMIT = 10
 
 export interface TabsDeps {
-  start: (pluginId: string, args?: unknown) => Promise<unknown>
+  start: (pluginId: string, args?: unknown) => Promise<StartResult>
   stop: (instanceId: string) => Promise<unknown>
   argsOf: (instanceId: string) => unknown
   pageContext: PageContext
@@ -71,9 +72,16 @@ export function createTabs(deps: TabsDeps) {
     })
   }
 
-  async function openPlugin(pluginId: string): Promise<void> {
+  async function openPlugin(pluginId: string, replaceTabId?: string): Promise<void> {
     try {
-      await deps.start(pluginId)
+      const result = await deps.start(pluginId)
+      const state = useWorkbenchStore.getState()
+      if (result.reused && state.tabs.some(tab => tab.id === result.instanceId)) {
+        state.selectTab(result.instanceId)
+        return
+      }
+      if (replaceTabId !== undefined && state.tabs.some(tab => tab.id === replaceTabId))
+        state.removeTab(replaceTabId)
     }
     catch (error) {
       deps.notifyError("启动失败", error instanceof Error
@@ -113,23 +121,19 @@ export function createTabs(deps: TabsDeps) {
     }
   }
 
-  /** 标签栏空了就补上主页 */
-  function ensureHome(): void {
+  /** 标签栏空了就补上默认页 */
+  function ensureDefault(): void {
     if (useWorkbenchStore.getState().tabs.length > 0)
       return
 
-    const home = fallbackPage()
-    if (home !== undefined)
-      openPage(home.id)
+    const page = defaultPage()
+    if (page !== undefined)
+      openPage(page.id)
   }
 
   async function closeTab(tabId: string): Promise<void> {
     const state = useWorkbenchStore.getState()
     const tab = state.tabs.find(item => item.id === tabId)
-    const home = fallbackPage()
-
-    if (state.tabs.length <= 1 && tab?.kind === "page" && tab.pageId === home?.id)
-      return
 
     if (tab?.kind === "page") {
       rememberClosed({ kind: "page", pageId: tab.pageId })
@@ -186,7 +190,7 @@ export function createTabs(deps: TabsDeps) {
 
   return {
     tabOf,
-    ensureHome,
+    ensureDefault,
     openPage,
     openPlugin,
     closeTab,

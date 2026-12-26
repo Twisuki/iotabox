@@ -36,9 +36,6 @@
       "resources/plugins/debug/manifest.json": "plugins/debug/manifest.json",
       "resources/plugins/launcher/index.js": "plugins/launcher/index.js",
       "resources/plugins/launcher/manifest.json": "plugins/launcher/manifest.json",
-      "resources/plugins/library/index.js": "plugins/library/index.js",
-      "resources/plugins/library/index.css": "plugins/library/index.css",
-      "resources/plugins/library/manifest.json": "plugins/library/manifest.json",
       "resources/plugins/todo/index.js": "plugins/todo/index.js",
       "resources/plugins/todo/index.css": "plugins/todo/index.css",
       "resources/plugins/todo/manifest.json": "plugins/todo/manifest.json"

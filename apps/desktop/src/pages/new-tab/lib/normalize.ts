@@ -1,8 +1,9 @@
-import type { LibraryConfig, LibraryGroup } from "./types"
+import type { NewTabConfig, NewTabGroup } from "./types"
 import { createDefaultGroup, newGroupId, pluginIds } from "./base"
 import { CONFIG_VERSION, RECENT_LIMIT } from "./types"
 
-export function normalizeConfig(value: unknown): LibraryConfig {
+/** 归一化任意已存数据, 补齐默认分组与最近记录 */
+export function normalizeConfig(value: unknown): NewTabConfig {
   if (typeof value !== "object" || value === null) {
     return {
       version: CONFIG_VERSION,
@@ -14,7 +15,7 @@ export function normalizeConfig(value: unknown): LibraryConfig {
   }
 
   const raw = value as Record<string, unknown>
-  const groups: LibraryGroup[] = []
+  const groups: NewTabGroup[] = []
   const groupIds = new Set<string>()
   const assigned = new Set<string>()
   let hasDefault = false

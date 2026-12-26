@@ -2,24 +2,30 @@ import type { ReactNode } from "react"
 import type { PageContext } from "./page-context"
 import { AgentPage } from "@/pages/agent"
 import { HomePage } from "@/pages/home"
+import { NewTabPage } from "@/pages/new-tab"
 import { SettingsPage } from "@/pages/settings"
+import { defaultPageId } from "./settings"
 
 export interface BuiltinPage {
   id: string
   title: string
   icon: string
   singleton?: boolean
-  fallback?: boolean
   component: (props: { page: PageContext }) => ReactNode
 }
 
 export const builtinPages: BuiltinPage[] = [
   {
+    id: "new-tab",
+    title: "新标签页",
+    icon: "action.plus",
+    component: NewTabPage,
+  },
+  {
     id: "home",
     title: "主页",
     icon: "plugin.house",
     singleton: true,
-    fallback: true,
     component: HomePage,
   },
   {
@@ -42,7 +48,7 @@ export function pageOf(id: string): BuiltinPage | undefined {
   return builtinPages.find(page => page.id === id)
 }
 
-/** 空标签页时默认打开的页面 */
-export function fallbackPage(): BuiltinPage | undefined {
-  return builtinPages.find(page => page.fallback === true)
+/** 当前设置的默认页 */
+export function defaultPage(): BuiltinPage | undefined {
+  return pageOf(defaultPageId())
 }

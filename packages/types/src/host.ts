@@ -27,11 +27,13 @@ export const DEFAULT_KEYBOARD: KeyboardSettings = {
   toggleFullscreen: "F11",
 }
 
+export type StartupPage = "new-tab" | "home"
+
 export interface HostSettings {
   theme: ThemeSettings
   keyboard: KeyboardSettings
   layout: { sidebarCollapsed: boolean }
-  startup: { autostart: string[] }
+  startup: { page: StartupPage, autostart: string[] }
   agent: { appendPrompt: string, expandThinking: boolean, expandTools: boolean }
   plugins: { disabled: string[] }
   log: { level: LogLevel }

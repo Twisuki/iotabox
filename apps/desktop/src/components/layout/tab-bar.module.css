@@ -1,5 +1,6 @@
 .sidebar {
   display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   border-right: var(--iotabox-border-width) solid var(--iotabox-color-border);
@@ -84,4 +85,30 @@
   font-size: var(--iotabox-font-size-xs);
   line-height: var(--iotabox-line-height-tight);
   text-align: center;
+}
+
+.newTab {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--iotabox-space-2);
+  width: 100%;
+  padding: var(--iotabox-space-2);
+  padding-left: calc(var(--iotabox-space-2) + var(--iotabox-space-1) + var(--iotabox-space-1) / 2);
+  border: 0;
+  border-top: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  background: transparent;
+  color: var(--iotabox-color-text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.newTab:hover {
+  background: var(--iotabox-color-hover);
+  color: var(--iotabox-color-text);
+}
+
+.newTabIcon {
+  flex-shrink: 0;
 }

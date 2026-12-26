@@ -1,0 +1,10 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.body {
+  padding: var(--iotabox-space-5);
+}

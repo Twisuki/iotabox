@@ -1,21 +1,22 @@
 import type { ReactNode } from "react"
-import type { LibraryGroup, LibraryGroupView } from "../config"
+import type { NewTabGroup, NewTabGroupView } from "../lib"
 import { Icon } from "@iotabox/icons"
 import { Badge, Box, cx, Divider, Flex, Heading, IconButton, Input, List, ListItem, Popover, Text } from "@iotabox/ui"
 import { useState } from "react"
 import styles from "./group-section.module.css"
 import { PluginCard } from "./plugin-card"
 
-export function GroupSection({ view, groups, locked, onLaunch, onAssign, onMove, onRename, onSetDefault, onDelete }: Readonly<{
-  view: LibraryGroupView
-  groups: readonly LibraryGroup[]
-  locked: boolean
+export function GroupSection({ view, groups, editable = true, reordering, onLaunch, onAssign, onMove, onRename, onSetDefault, onDelete }: Readonly<{
+  view: NewTabGroupView
+  groups: readonly NewTabGroup[]
+  editable?: boolean
+  reordering?: boolean
   onLaunch: (pluginId: string) => void
-  onAssign: (pluginId: string, groupId: string) => void
-  onMove: (groupId: string, delta: number) => void
-  onRename: (groupId: string, name: string) => void
-  onSetDefault: (groupId: string) => void
-  onDelete: (group: LibraryGroup) => void
+  onAssign?: (pluginId: string, groupId: string) => void
+  onMove?: (groupId: string, delta: number) => void
+  onRename?: (groupId: string, name: string) => void
+  onSetDefault?: (groupId: string) => void
+  onDelete?: (group: NewTabGroup) => void
 }>): ReactNode {
   const [menuOpen, setMenuOpen] = useState(false)
   const [renaming, setRenaming] = useState(false)
@@ -28,7 +29,7 @@ export function GroupSection({ view, groups, locked, onLaunch, onAssign, onMove,
     : groups.indexOf(group)
 
   const commitRename = (): void => {
-    onRename(groupId, draft)
+    onRename?.(groupId, draft)
     setRenaming(false)
   }
 
@@ -69,21 +70,21 @@ export function GroupSection({ view, groups, locked, onLaunch, onAssign, onMove,
                   </Flex>
                 )}
 
-            {renaming
+            {renaming || !editable
               ? null
               : (
                   <div className={cx(styles.groupActions, menuOpen && styles.groupActionsVisible)}>
                     <IconButton
                       label="上移分组"
-                      disabled={locked || index <= 0}
-                      onClick={() => onMove(groupId, -1)}
+                      disabled={reordering === true || index <= 0}
+                      onClick={() => onMove?.(groupId, -1)}
                     >
                       <Icon name="nav.chevron-up" />
                     </IconButton>
                     <IconButton
                       label="下移分组"
-                      disabled={locked || index === groups.length - 1}
-                      onClick={() => onMove(groupId, 1)}
+                      disabled={reordering === true || index === groups.length - 1}
+                      onClick={() => onMove?.(groupId, 1)}
                     >
                       <Icon name="nav.chevron-down" />
                     </IconButton>
@@ -107,7 +108,7 @@ export function GroupSection({ view, groups, locked, onLaunch, onAssign, onMove,
                                 title="设为默认"
                                 onClick={() => {
                                   setMenuOpen(false)
-                                  onSetDefault(groupId)
+                                  onSetDefault?.(groupId)
                                 }}
                               />
                             )}
@@ -119,7 +120,7 @@ export function GroupSection({ view, groups, locked, onLaunch, onAssign, onMove,
                                 onClick={() => {
                                   setMenuOpen(false)
                                   if (group !== null)
-                                    onDelete(group)
+                                    onDelete?.(group)
                                 }}
                               />
                             )}
@@ -143,7 +144,9 @@ export function GroupSection({ view, groups, locked, onLaunch, onAssign, onMove,
                     groups={groups}
                     currentGroup={groupId}
                     onLaunch={() => onLaunch(plugin.id)}
-                    onAssign={target => onAssign(plugin.id, target)}
+                    onAssign={editable && onAssign !== undefined
+                      ? target => onAssign(plugin.id, target)
+                      : undefined}
                   />
                 ))}
               </div>

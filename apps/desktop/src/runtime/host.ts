@@ -156,7 +156,7 @@ const tabs = createTabs({
 
 async function closeTab(tabId: string): Promise<void> {
   await tabs.closeTab(tabId)
-  tabs.ensureHome()
+  tabs.ensureDefault()
 }
 
 closeTabLater = id => closeTab(id)
@@ -207,7 +207,7 @@ host.subscribe((event) => {
 
   state.removeInstance(info.instanceId)
   state.removeTab(info.instanceId)
-  tabs.ensureHome()
+  tabs.ensureDefault()
   uiGuards.delete(info.instanceId)
   releaseTasks(info.instanceId)
   void releaseOwnerSessions(info.instanceId)
@@ -236,7 +236,7 @@ export async function initRuntime(): Promise<void> {
   await bootPaths()
   const settings = await bootPlugins(host, loader.release)
   await bootWorkspace(host, tabs.openPage, settings)
-  tabs.ensureHome()
+  tabs.ensureDefault()
 
   try {
     await bridge.window.applyChrome()
@@ -283,7 +283,7 @@ export { closeTab }
 export const reopenClosedTab = (): Promise<void> => tabs.reopenClosedTab()
 export const reloadTab = (tabId: string): Promise<void> => tabs.reloadTab(tabId)
 export const openPage = (pageId: string): void => tabs.openPage(pageId)
-export const openPlugin = (pluginId: string): Promise<void> => tabs.openPlugin(pluginId)
+export const openPlugin = (pluginId: string, replaceTabId?: string): Promise<void> => tabs.openPlugin(pluginId, replaceTabId)
 export const getPageView = (pageId: string) => tabs.getPageView(pageId)
 
 export const descriptorOf = (pluginId: string): Promise<PluginDescriptor> => describePlugin(pluginId)

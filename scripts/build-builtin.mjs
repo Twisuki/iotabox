@@ -5,7 +5,7 @@ import process from "node:process"
 import { fileURLToPath } from "node:url"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
-const plugins = ["debug", "launcher", "library", "todo"]
+const plugins = ["debug", "launcher", "todo"]
 const destRoot = join(root, "apps", "desktop", "src-tauri", "resources", "plugins")
 
 for (const name of plugins) {

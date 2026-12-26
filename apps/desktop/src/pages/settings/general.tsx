@@ -18,6 +18,11 @@ const LOG_LEVEL_OPTIONS: readonly SelectOption[] = [
   { value: "error", label: "error" },
 ]
 
+const STARTUP_PAGE_OPTIONS: readonly SelectOption[] = [
+  { value: "new-tab", label: "新标签页" },
+  { value: "home", label: "主页" },
+]
+
 export function GeneralPage({ settings, plugins, onPatch }: Readonly<{
   settings: HostSettings
   plugins: PluginInfo[]
@@ -87,21 +92,35 @@ export function GeneralPage({ settings, plugins, onPatch }: Readonly<{
       </Panel>
 
       <Panel title="启动">
-        {autostartPlugins.length === 0
-          ? <Empty title="没有可自启动的插件" />
-          : (
-              <Flex direction="column" gap={2}>
-                {autostartPlugins.map(plugin => (
-                  <Checkbox
-                    key={plugin.id}
-                    checked={settings.startup.autostart.includes(plugin.id)}
-                    label={plugin.name}
-                    onChange={checked => toggleAutostart(plugin.id, checked)}
-                  />
-                ))}
-                <Text size="sm" tone="muted">自启动在下次启动工具箱时生效</Text>
-              </Flex>
-            )}
+        <Flex direction="column" gap={4}>
+          <SettingRow title="启动页" description="没有恢复标签页时打开该页面">
+            <Select
+              value={settings.startup.page}
+              options={STARTUP_PAGE_OPTIONS}
+              onChange={page => onPatch({
+                startup: { page: page as HostSettings["startup"]["page"] },
+              })}
+            />
+          </SettingRow>
+
+          <Divider />
+
+          {autostartPlugins.length === 0
+            ? <Empty title="没有可自启动的插件" />
+            : (
+                <Flex direction="column" gap={2}>
+                  {autostartPlugins.map(plugin => (
+                    <Checkbox
+                      key={plugin.id}
+                      checked={settings.startup.autostart.includes(plugin.id)}
+                      label={plugin.name}
+                      onChange={checked => toggleAutostart(plugin.id, checked)}
+                    />
+                  ))}
+                  <Text size="sm" tone="muted">自启动在下次启动工具箱时生效</Text>
+                </Flex>
+              )}
+        </Flex>
       </Panel>
     </Flex>
   )
