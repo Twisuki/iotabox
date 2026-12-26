@@ -185,7 +185,7 @@ export function useAgent() {
 
   const compact = useCallback(() => {
     void compactSession()
-      .then(() => toastHost("success", "已压缩上下文"))
+      .then(() => toastHost("已压缩上下文"))
       .catch((error: unknown) => {
         notifHost("warn", "压缩失败", messageOf(error))
       })

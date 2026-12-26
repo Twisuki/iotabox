@@ -60,7 +60,7 @@ export async function runResidentTask(ctx: Context): Promise<void> {
     title: "常驻任务",
     detail: "在任务列表里手动关闭",
     onClose: async () => {
-      await ctx.toast({ level: "info", title: "常驻任务已取消" })
+      await ctx.toast("常驻任务已取消")
     },
   })
 }

@@ -113,7 +113,7 @@ pnpm workspace 加 Turbo, 分三层:
   "id": "hello",
   "name": "问候",
   "version": "0.1.0",
-  "hostApi": "^0.6.0",
+  "hostApi": "^0.7.0",
   "entry": "index.js",
   "ui": true,
   "capabilities": ["toast"],
@@ -132,7 +132,7 @@ import type { Context, PluginDefinition } from "@iotabox/types"
 
 function Hello({ ctx }: Readonly<{ ctx: Context }>) {
   return (
-    <button onClick={() => ctx.toast({ title: "你好" })}>
+    <button onClick={() => void ctx.toast("你好")}>
       问候
     </button>
   )

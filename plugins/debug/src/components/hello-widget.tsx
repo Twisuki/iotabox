@@ -24,7 +24,7 @@ export function HelloWidget({ ctx, size }: Readonly<{ ctx: Context, size: Widget
         size="sm"
         variant="outline"
         onClick={() => {
-          void ctx.toast({ level: "success", title: "hello developer" })
+          void ctx.toast("hello developer")
         }}
       >
         发个 toast

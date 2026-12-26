@@ -30,7 +30,7 @@ import type { Context, InstanceHooks } from "@iotabox/types"
 
 export const hooks: InstanceHooks = {
   onMount: async (ctx: Context) => {
-    await ctx.toast({ title: "已启动" })
+    await ctx.toast("已启动")
   },
 }
 ```

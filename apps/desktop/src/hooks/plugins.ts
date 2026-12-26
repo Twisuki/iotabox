@@ -59,7 +59,7 @@ export function usePluginInstall() {
     try {
       await installPlugin(`dir:${request.dir}`, copy ? "copied" : "linked")
       setRequest(null)
-      toastHost("success", `已导入 ${request.manifest.name}`)
+      toastHost(`已导入 ${request.manifest.name}`)
     }
     catch (error) {
       notifHost("error", "导入失败", messageOf(error))
@@ -91,7 +91,7 @@ export function usePluginAdmin() {
 
     try {
       await updatePlugin(plugin.id)
-      toastHost("success", `已更新 ${plugin.name}`)
+      toastHost(`已更新 ${plugin.name}`)
     }
     catch (error) {
       notifHost("error", "更新失败", messageOf(error))
@@ -110,7 +110,7 @@ export function usePluginAdmin() {
 
     try {
       await removePlugin(plugin.id)
-      toastHost("success", `已移除 ${plugin.name}`)
+      toastHost(`已移除 ${plugin.name}`)
     }
     catch (error) {
       notifHost("error", "移除失败", messageOf(error))

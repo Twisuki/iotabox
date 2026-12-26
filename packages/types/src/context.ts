@@ -11,7 +11,7 @@ import type { RegistryApi } from "./registry"
 import type { PathsApi, SelfApi } from "./self"
 import type { StoreApi } from "./store"
 import type { TaskApi } from "./task"
-import type { AlertOptions, NotifyHandle, NotifyOptions, ToastHandle, ToastOptions, UiApi } from "./ui"
+import type { AlertOptions, NotifyHandle, NotifyOptions, UiApi } from "./ui"
 
 export interface Context {
   readonly self: SelfApi
@@ -25,7 +25,7 @@ export interface Context {
   readonly net: NetApi
   readonly host: HostApi
   readonly task: TaskApi
-  readonly toast: (opts: ToastOptions) => Promise<ToastHandle>
+  readonly toast: (text: string) => Promise<void>
   readonly notify: (opts: NotifyOptions) => Promise<NotifyHandle>
   readonly alert: (opts: AlertOptions) => Promise<boolean>
   readonly ui: UiApi

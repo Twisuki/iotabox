@@ -2,14 +2,10 @@ import type { InstanceSurface } from "./instance"
 
 export type NotificationLevel = "info" | "success" | "warn" | "error"
 
-export interface ToastOptions {
+export interface NotifyOptions {
   level?: NotificationLevel
   title: string
   body?: string
-  timeout?: number
-}
-
-export interface NotifyOptions extends ToastOptions {
   silent?: boolean
 }
 
@@ -22,12 +18,9 @@ export interface AlertOptions {
   danger?: boolean
 }
 
-export interface ToastHandle {
-  dismiss: () => void
-}
-
-export interface NotifyHandle extends ToastHandle {
+export interface NotifyHandle {
   id: string
+  dismiss: () => void
 }
 
 export interface UiApi {

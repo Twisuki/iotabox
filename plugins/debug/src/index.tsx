@@ -108,7 +108,7 @@ export default {
           title: "发个 toast",
           icon: "content.message",
           run: (ctx) => {
-            void ctx.toast({ level: "success", title: "from action" })
+            void ctx.toast("from action")
           },
         },
       ],

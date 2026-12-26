@@ -11,11 +11,7 @@ function messageOf(error: unknown): string {
 }
 
 async function toastError(ctx: Context, title: string, error: unknown): Promise<void> {
-  await ctx.toast({
-    level: "error",
-    title,
-    body: messageOf(error),
-  })
+  await ctx.toast(`${title}: ${messageOf(error)}`)
 }
 
 export interface TodosState {

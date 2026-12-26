@@ -56,9 +56,7 @@ export interface TaskView {
 
 export interface ToastView {
   id: string
-  level: NotificationLevel
-  title: string
-  body?: string
+  text: string
 }
 
 export interface PeekView {

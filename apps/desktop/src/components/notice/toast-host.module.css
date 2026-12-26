@@ -1,45 +1,31 @@
 .host {
   position: fixed;
-  right: var(--iotabox-space-4);
-  bottom: var(--iotabox-space-4);
+  bottom: calc(var(--bottombar-height) + var(--iotabox-space-4));
+  left: 50%;
   z-index: var(--iotabox-z-toast);
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--iotabox-space-2);
+  max-width: calc(100vw - var(--iotabox-space-8));
   pointer-events: none;
+  transform: translateX(-50%);
 }
 
 .toast {
-  --toast-min-width: calc(var(--iotabox-space-unit) * 60);
-  --toast-max-width: calc(var(--iotabox-space-unit) * 90);
-
-  display: flex;
-  align-items: flex-start;
-  gap: var(--iotabox-space-2);
-  min-width: var(--toast-min-width);
-  max-width: var(--toast-max-width);
-  padding: var(--iotabox-space-2) var(--iotabox-space-3);
+  max-width: 100%;
+  padding: var(--iotabox-space-2) var(--iotabox-space-4);
   border: var(--iotabox-border-width) solid var(--iotabox-color-border);
   border-radius: var(--iotabox-radius-md);
   background: var(--iotabox-color-surface-raised);
   box-shadow: var(--iotabox-shadow-md);
+  color: var(--iotabox-color-text);
+  font: inherit;
+  line-height: var(--iotabox-line-height);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  pointer-events: auto;
   animation: toast-in var(--iotabox-duration-fast) var(--iotabox-ease);
-}
-
-.dot {
-  flex-shrink: 0;
-  width: var(--iotabox-status-dot-size);
-  height: var(--iotabox-status-dot-size);
-  margin-top: var(--iotabox-space-2);
-  border-radius: var(--iotabox-radius-full);
-  background: var(--ui-color, var(--iotabox-color-text-muted));
-}
-
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--iotabox-space-1) / 2);
-  min-width: 0;
 }
 
 @keyframes toast-in {

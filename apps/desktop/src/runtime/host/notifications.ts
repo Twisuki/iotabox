@@ -1,8 +1,9 @@
-import type { AlertOptions, NotificationLevel, NotifyHandle, NotifyOptions, PluginManifest, ToastHandle, ToastOptions } from "@iotabox/types"
+import type { AlertOptions, NotificationLevel, NotifyHandle, NotifyOptions, PluginManifest } from "@iotabox/types"
 import { useWorkbenchStore } from "@/stores/workbench"
 import { nextId } from "./state"
 
 const PEEK_DURATION = 6000
+const TOAST_DURATION = 3000
 
 const pendingAlerts = new Map<string, (value: boolean) => void>()
 const pendingInstalls = new Map<string, (value: boolean) => void>()
@@ -18,26 +19,12 @@ function dismissNotification(id: string): void {
 }
 
 export const notifications = {
-  toast: (opts: ToastOptions): ToastHandle => {
+  toast: (text: string): void => {
     const id = nextId("toast")
-    const remove = (): void => {
+    useWorkbenchStore.getState().pushToast({ id, text })
+    setTimeout(() => {
       useWorkbenchStore.getState().removeToast(id)
-    }
-
-    useWorkbenchStore.getState().pushToast({
-      id,
-      level: opts.level ?? "info",
-      title: opts.title,
-      body: opts.body,
-    })
-
-    const timer = setTimeout(remove, opts.timeout ?? 3000)
-    return {
-      dismiss: () => {
-        clearTimeout(timer)
-        remove()
-      },
-    }
+    }, TOAST_DURATION)
   },
   notify: (opts: NotifyOptions): NotifyHandle => {
     const level = opts.level ?? "info"
@@ -74,8 +61,8 @@ export const notifications = {
   }),
 }
 
-export function toastHost(level: NotificationLevel, title: string, body?: string): void {
-  notifications.toast({ level, title, body })
+export function toastHost(text: string): void {
+  notifications.toast(text)
 }
 
 export function notifHost(level: NotificationLevel, title: string, body?: string): void {

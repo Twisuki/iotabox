@@ -6,19 +6,11 @@ export async function runAgentOnce(ctx: Context, prompt: string, log: (line: str
   try {
     const result = await ctx.agent.run({ prompt })
     log(`run ${result.stopped}: ${result.text.slice(0, 160)}`)
-    await ctx.toast({
-      level: "success",
-      title: "agent 完成",
-      body: result.text.slice(0, 80),
-    })
+    await ctx.toast(`agent 完成: ${result.text.slice(0, 80)}`)
   }
   catch (error) {
     log(`run 失败: ${String(error)}`)
-    await ctx.toast({
-      level: "error",
-      title: "agent 失败",
-      body: String(error).slice(0, 160),
-    })
+    await ctx.toast(`agent 失败: ${String(error).slice(0, 160)}`)
   }
 }
 

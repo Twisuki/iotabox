@@ -30,7 +30,7 @@ export interface AgentToolDeps {
   startInstance: (pluginId: string, payload: unknown) => Promise<string>
   stopInstance: (instanceId: string) => Promise<void>
   notify: (level: "info" | "success" | "warn" | "error", title: string, body?: string) => void
-  toast: (level: "info" | "success" | "warn" | "error", title: string, body?: string) => void
+  toast: (text: string) => void
   setPluginEnabled: (pluginId: string, enabled: boolean) => Promise<void>
   rescanPlugins: () => Promise<void>
   removePlugin: (pluginId: string) => Promise<void>

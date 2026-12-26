@@ -26,18 +26,13 @@ export const SPECS: ToolSpec[] = [
     name: "iotabox_toast",
     bridge: "toast",
     label: "iotabox toast",
-    description: "Show a lightweight toast that disappears after a few seconds and is not kept in the notification list",
+    description: "Show a plain text toast that disappears after a few seconds and is not kept in the notification list",
     parameters: {
       type: "object",
       properties: {
-        title: { ...STRING, description: "Toast title" },
-        body: { ...STRING, description: "Toast body" },
-        level: {
-          type: "string",
-          enum: ["info", "success", "warn", "error"],
-        },
+        text: { ...STRING, description: "Toast text" },
       },
-      required: ["title"],
+      required: ["text"],
       additionalProperties: false,
     },
   },

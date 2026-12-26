@@ -7,7 +7,7 @@ import { useWorkbenchStore } from "@/stores/workbench"
 import { pluginGuide } from "../agent/guide"
 import { createPluginFiles } from "../agent/template"
 import { createTask } from "../tasks"
-import { confirmHost, confirmPluginInstall, notifHost, notifications } from "./notifications"
+import { confirmHost, confirmPluginInstall, notifHost, toastHost } from "./notifications"
 import { bridge, getHostVersion, hostPaths } from "./state"
 
 interface TaskEntry {
@@ -79,8 +79,8 @@ export function createAgentTools(input: AgentToolsInput): AgentToolDeps {
     },
     stopInstance: id => host.stop(id),
     notify: (level, title, body) => notifHost(level, title, body),
-    toast: (level, title, body) => {
-      void notifications.toast({ level, title, body })
+    toast: (text) => {
+      toastHost(text)
     },
     setPluginEnabled,
     rescanPlugins,

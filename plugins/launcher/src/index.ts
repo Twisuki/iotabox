@@ -12,11 +12,7 @@ function messageOf(error: unknown): string {
 async function prepare(ctx: Context): Promise<AbortResult | void> {
   const payload = ctx.self.args
   if (payload === undefined || payload === null) {
-    await ctx.toast({
-      level: "info",
-      title: "启动插件需要启动请求",
-      body: "由其他插件带 { command, args?, cwd?, env?, name? } 唤起",
-    })
+    await ctx.toast("启动插件需要启动请求: 由其他插件带 { command, args?, cwd?, env?, name? } 唤起")
     return { abort: true }
   }
 
@@ -48,7 +44,7 @@ async function run(ctx: Context, request: LaunchRequest): Promise<void> {
     })
 
     task.finish()
-    await ctx.toast({ level: "success", title: `已启动 ${label}`, body: resolved })
+    await ctx.toast(`已启动 ${label} (${resolved})`)
   }
   catch (error) {
     task.fail(messageOf(error))

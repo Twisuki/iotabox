@@ -56,7 +56,7 @@ const MANIFEST_FIELDS = `manifest fields:
 
 const API_CAPABILITIES = `Common APIs and the capability each needs (calling one without declaring it rejects with EPERM, which looks like a silently failing plugin):
   ctx.self.stop / abort, ctx.log, ctx.paths    granted by default, no declaration needed
-  ctx.toast                                    toast
+  ctx.toast(text)                              toast
   ctx.notify                                   notify
   ctx.alert                                    alert
   ctx.instances.start                          instances:start

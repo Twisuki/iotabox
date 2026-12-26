@@ -16,7 +16,7 @@ export function ActionsSection({ ctx, count, onBump }: Readonly<{
           {count}
           )
         </Button>
-        <Button onClick={() => void ctx.toast({ level: "success", title: "这是一条 toast" })}>
+        <Button onClick={() => void ctx.toast("这是一条 toast")}>
           Toast
         </Button>
         <Button onClick={() => void ctx.notify({ level: "warn", title: "这是一条通知", body: "会留在顶栏的通知列表里" })}>

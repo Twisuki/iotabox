@@ -26,6 +26,7 @@ export function useWorkbench() {
   const clearNotifications = useWorkbenchStore(state => state.clearNotifications)
   const setNotificationsOpen = useWorkbenchStore(state => state.setNotificationsOpen)
   const removePeek = useWorkbenchStore(state => state.removePeek)
+  const removeToast = useWorkbenchStore(state => state.removeToast)
 
   const open = useCallback((pluginId: string) => {
     void openPlugin(pluginId)
@@ -46,6 +47,7 @@ export function useWorkbench() {
     peeks,
     setNotificationsOpen,
     removePeek,
+    removeToast,
     markRead,
     markAllRead,
     clearNotifications,

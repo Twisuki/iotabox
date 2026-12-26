@@ -35,7 +35,7 @@ function serviceOf({ name }: PluginTemplateInput): string {
   return `import type { Context, PluginDefinition } from "@iotabox/types"
 
 async function run(ctx: Context): Promise<void> {
-  await ctx.toast({ level: "success", title: "${name} started" })
+  await ctx.toast("${name} started")
   await ctx.self.stop()
 }
 
@@ -58,7 +58,7 @@ function Plugin({ ctx }: Readonly<{ ctx: Context }>): ReactNode {
     <Flex direction="column" gap={4}>
       <Panel title="${name}">
         <Flex direction="column" gap={3} className={styles.body}>
-          <Button onClick={() => void ctx.toast({ level: "success", title: "from ${name}" })}>
+          <Button onClick={() => void ctx.toast("from ${name}")}>
             Send a toast
           </Button>
           <span className={styles.note}>Call host APIs through ctx; see iotabox_guide for the full contract</span>
@@ -86,7 +86,7 @@ function Widget({ ctx, size }: Readonly<{ ctx: Context, size: WidgetSpan }>): Re
       <Button
         size="sm"
         variant="outline"
-        onClick={() => void ctx.toast({ level: "success", title: "${name}" })}
+        onClick={() => void ctx.toast("${name}")}
       >
         Send a toast
       </Button>

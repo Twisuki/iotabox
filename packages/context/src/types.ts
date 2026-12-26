@@ -1,6 +1,6 @@
 import type { Bridge } from "@iotabox/bridge"
 import type { Host } from "@iotabox/core"
-import type { AgentAccess, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions, AlertOptions, DeclaredCapability, EndpointHandler, EndpointInfo, HostSettings, HttpRequestInit, HttpResponse, InstanceSurface, InvokeOptions, NotifyHandle, NotifyOptions, StoreNamespace, TaskHandle, TaskOptions, ToastHandle, ToastOptions, WsConnection, WsConnectOptions } from "@iotabox/types"
+import type { AgentAccess, AgentRunResult, AgentSessionHandle, AgentSessionInfo, AgentStartOptions, AlertOptions, DeclaredCapability, EndpointHandler, EndpointInfo, HostSettings, HttpRequestInit, HttpResponse, InstanceSurface, InvokeOptions, NotifyHandle, NotifyOptions, StoreNamespace, TaskHandle, TaskOptions, WsConnection, WsConnectOptions } from "@iotabox/types"
 
 export interface UiBinding {
   setTitle: (title: string) => void
@@ -23,7 +23,7 @@ export interface TaskBinding {
 }
 
 export interface NotificationBinding {
-  toast: (opts: ToastOptions) => ToastHandle
+  toast: (text: string) => void
   notify: (opts: NotifyOptions) => NotifyHandle
   alert: (opts: AlertOptions) => Promise<boolean>
 }

@@ -389,9 +389,7 @@ function createContextProxy(peer: RpcPeer, payload: SandboxInitPayload, runtime:
         remove: () => handleCall(handleId, "remove"),
       })),
     },
-    toast: options => call<{ handleId: number }>("toast", [options]).then(({ handleId }) => ({
-      dismiss: () => handleCall(handleId, "dismiss"),
-    })),
+    toast: text => call<void>("toast", [text]),
     notify: options => call<{ id: string, handleId: number }>("notify", [options]).then(({ id, handleId }) => ({
       id,
       dismiss: () => handleCall(handleId, "dismiss"),

@@ -65,14 +65,8 @@ export const TOOLS: Record<string, AgentTool> = {
     capability: "toast",
     approval: false,
     run: async (_owner, args) => {
-      const title = text(args.title, "title")
-      const body = typeof args.body === "string"
-        ? args.body
-        : undefined
-      const level = args.level === "success" || args.level === "warn" || args.level === "error"
-        ? args.level
-        : "info"
-      requireDeps().toast(level, title, body)
+      const message = text(args.text, "text")
+      requireDeps().toast(message)
       return "Toast shown"
     },
   },

@@ -1,4 +1,4 @@
-import type { AgentEvent, AgentSessionHandle, AlertOptions, Context, EndpointHandler, HttpRequestInit, NotifyOptions, ProcessExit, SpawnOptions, TaskOptions, ToastOptions, WsCloseInfo, WsConnectOptions } from "@iotabox/types"
+import type { AgentEvent, AgentSessionHandle, AlertOptions, Context, EndpointHandler, HttpRequestInit, NotifyOptions, ProcessExit, SpawnOptions, TaskOptions, WsCloseInfo, WsConnectOptions } from "@iotabox/types"
 import type { RpcPeer } from "./rpc"
 import { ContextError } from "@iotabox/types"
 
@@ -209,10 +209,13 @@ export function createHostBridge(context: Context): HostBridge {
       ]),
     })))
 
-  handlers.set("toast", args => context.toast(args[0] as ToastOptions)
-    .then(handle => ({
-      handleId: registerHandle("toast", handle as unknown as object, ["dismiss"]),
-    })))
+  handlers.set("toast", async (args) => {
+    const text = args[0]
+    if (typeof text !== "string")
+      throw new ContextError("EINVAL", "toast expects a single string")
+    await context.toast(text)
+    return null
+  })
 
   handlers.set("notify", args => context.notify(args[0] as NotifyOptions)
     .then(handle => ({

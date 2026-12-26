@@ -15,7 +15,7 @@ const HOST_TOOLS: Record<string, HostTool> = {
   iotabox_start_instance: { title: "启动实例", target: "plugin" },
   iotabox_stop_instance: { title: "停止实例", target: "instance" },
   iotabox_notify: { title: "通知", target: "title" },
-  iotabox_toast: { title: "轻提示", target: "title" },
+  iotabox_toast: { title: "轻提示", target: "text" },
   iotabox_launch: { title: "启动程序", target: "command" },
   iotabox_guide: { title: "读取指南" },
   iotabox_plugins: { title: "插件列表" },
