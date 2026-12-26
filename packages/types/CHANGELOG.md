@@ -1,5 +1,12 @@
 # @iotabox/types
 
+## 0.7.0
+
+### Minor Changes
+
+- 058b856: HostSettings 增加 startup.page 启动页设置
+- 14856dc: toast API 收紧为纯文本: `ctx.toast(text: string): Promise<void>`, 移除 ToastOptions / ToastHandle 与级别 / 超时 / 手动关闭, NotifyOptions 独立
+
 ## 0.6.0
 
 ### Minor Changes
