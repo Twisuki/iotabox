@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { cx, Empty, Flex, IconButton, Scroll, Text } from "@iotabox/ui"
-import { useEffect, useRef } from "react"
+import { cx, Empty, IconButton, Scroll } from "@iotabox/ui"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useWorkbench } from "@/hooks/workbench"
 import styles from "./notification-drawer.module.css"
 import { NotificationRow } from "./notification-row"
@@ -10,8 +10,15 @@ export function NotificationDrawer({ open, onClose }: Readonly<{
   open: boolean
   onClose: () => void
 }>): ReactNode {
-  const { notifications, unread, markRead, markAllRead, dismiss, clearNotifications } = useWorkbench()
+  const { notifications, markRead, markAllRead, dismiss, clearNotifications } = useWorkbench()
+  const [menuOpen, setMenuOpen] = useState(false)
   const panelRef = useRef<HTMLElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const close = useCallback(() => {
+    setMenuOpen(false)
+    onClose()
+  }, [onClose])
 
   useEffect(() => {
     if (!open)
@@ -23,8 +30,12 @@ export function NotificationDrawer({ open, onClose }: Readonly<{
     panelRef.current?.focus()
 
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape")
-        onClose()
+      if (event.key !== "Escape")
+        return
+      if (menuOpen)
+        setMenuOpen(false)
+      else
+        close()
     }
 
     document.addEventListener("keydown", onKeyDown)
@@ -32,11 +43,27 @@ export function NotificationDrawer({ open, onClose }: Readonly<{
       document.removeEventListener("keydown", onKeyDown)
       previous?.focus()
     }
-  }, [open, onClose])
+  }, [open, close, menuOpen])
+
+  useEffect(() => {
+    if (!menuOpen)
+      return
+
+    const onPointerDown = (event: PointerEvent): void => {
+      if (event.target instanceof Node && menuRef.current?.contains(event.target) === true)
+        return
+      setMenuOpen(false)
+    }
+
+    document.addEventListener("pointerdown", onPointerDown)
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown)
+    }
+  }, [menuOpen])
 
   return (
     <div className={cx(styles.root, open && styles.open)}>
-      <div className={styles.overlay} onClick={onClose} />
+      <div className={styles.overlay} onClick={close} />
 
       <aside
         ref={panelRef}
@@ -47,18 +74,42 @@ export function NotificationDrawer({ open, onClose }: Readonly<{
         tabIndex={-1}
       >
         <header className={styles.header}>
-          <Text strong>通知</Text>
-          <Flex align="center" gap={1}>
-            <IconButton label="全部已读" size="sm" disabled={unread === 0} onClick={markAllRead}>
-              <Icon name="action.check" />
+          <div className={styles.menuWrap} ref={menuRef}>
+            <IconButton label="通知操作" size="sm" onClick={() => setMenuOpen(value => !value)}>
+              <Icon name="action.dots" />
             </IconButton>
-            <IconButton label="清空通知" size="sm" disabled={notifications.length === 0} onClick={clearNotifications}>
-              <Icon name="action.trash" />
-            </IconButton>
-            <IconButton label="关闭通知" size="sm" onClick={onClose}>
-              <Icon name="action.close" />
-            </IconButton>
-          </Flex>
+            {menuOpen
+              ? (
+                  <div className={styles.menu} role="menu">
+                    <button
+                      className={styles.menuItem}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        markAllRead()
+                      }}
+                    >
+                      全部已读
+                    </button>
+                    <button
+                      className={cx(styles.menuItem, styles.danger)}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        clearNotifications()
+                      }}
+                    >
+                      全部删除
+                    </button>
+                  </div>
+                )
+              : null}
+          </div>
+          <IconButton label="关闭通知" size="sm" onClick={close}>
+            <Icon name="action.close" />
+          </IconButton>
         </header>
 
         {notifications.length === 0
