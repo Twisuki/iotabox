@@ -14,8 +14,14 @@ export function PluginRow({ plugin, onToggle, onUpdate, onRemove }: Readonly<{
 }>): ReactNode {
   const [menuOpen, setMenuOpen] = useState(false)
   const error = plugin.error ?? plugin.sourceError
-  const meta = error ?? `${plugin.id} · ${plugin.version}`
   const external = plugin.source === "external"
+  const status = error !== undefined
+    ? { label: "错误", color: "red" as const }
+    : !plugin.loaded
+        ? { label: "未加载", color: "neutral" as const }
+        : plugin.enabled
+          ? { label: "已启用", color: "green" as const }
+          : { label: "已禁用", color: "neutral" as const }
 
   return (
     <li className={styles.row}>
@@ -23,21 +29,8 @@ export function PluginRow({ plugin, onToggle, onUpdate, onRemove }: Readonly<{
         <PluginIcon pluginId={plugin.id} name={plugin.icon} />
       </span>
 
-      <Text strong truncate className={styles.name}>{plugin.name}</Text>
-
-      <div className={styles.tags}>
-        {external
-          ? null
-          : <Badge color="neutral">内置</Badge>}
-        {error === undefined
-          ? null
-          : <Badge color="red">错误</Badge>}
-        {plugin.loaded && !plugin.enabled
-          ? <Badge color="neutral">已禁用</Badge>
-          : null}
-        {plugin.updateAvailable === true
-          ? <Badge color="primary">可更新</Badge>
-          : null}
+      <div className={styles.nameWrap}>
+        <Text strong truncate>{plugin.name}</Text>
       </div>
 
       <Text
@@ -49,11 +42,27 @@ export function PluginRow({ plugin, onToggle, onUpdate, onRemove }: Readonly<{
           ? undefined
           : "red"}
         truncate
-        title={meta}
-        className={styles.meta}
+        title={error ?? plugin.id}
+        className={styles.id}
       >
-        {meta}
+        {error ?? plugin.id}
       </Text>
+
+      <Text size="sm" tone="muted" className={styles.version}>{plugin.version}</Text>
+
+      <Badge color="neutral" className={styles.source}>
+        {external
+          ? "外部"
+          : "内置"}
+      </Badge>
+
+      <Badge color={status.color} className={styles.status}>{status.label}</Badge>
+
+      <span className={styles.update}>
+        {plugin.updateAvailable === true
+          ? <Badge color="primary" className={styles.updateBadge}>可更新</Badge>
+          : null}
+      </span>
 
       <Popover
         open={menuOpen}

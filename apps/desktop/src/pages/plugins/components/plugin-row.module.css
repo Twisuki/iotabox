@@ -3,7 +3,7 @@
   align-items: center;
   gap: var(--iotabox-space-2);
   min-width: 0;
-  padding: var(--iotabox-space-1) var(--iotabox-space-2);
+  padding: var(--iotabox-space-1);
   border-radius: var(--iotabox-radius-md);
 }
 
@@ -15,23 +15,51 @@
   display: inline-flex;
   flex: none;
   align-items: center;
+  justify-content: center;
+  padding: calc(var(--iotabox-space-1) / 2);
   color: var(--iotabox-color-text-muted);
 }
 
-.name {
-  flex: 0 1 auto;
-  max-width: calc(var(--iotabox-space-unit) * 60);
+.nameWrap {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
 }
 
-.tags {
+.id {
+  flex: none;
+  width: calc(var(--iotabox-space-unit) * 26);
+  min-width: 0;
+}
+
+.version {
+  flex: none;
+  width: calc(var(--iotabox-space-unit) * 10);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.source {
+  flex: none;
+  justify-content: center;
+  width: calc(var(--iotabox-space-unit) * 10);
+}
+
+.status {
+  flex: none;
+  justify-content: center;
+  width: calc(var(--iotabox-space-unit) * 12);
+}
+
+.update {
   display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: var(--iotabox-space-1);
+  justify-content: center;
+  width: calc(var(--iotabox-space-unit) * 12);
 }
 
-.meta {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding-left: var(--iotabox-space-2);
+.updateBadge {
+  justify-content: center;
+  width: 100%;
 }
