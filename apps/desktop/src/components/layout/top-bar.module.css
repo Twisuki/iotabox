@@ -16,7 +16,6 @@
 }
 
 .sidebarToggle {
-  margin-right: var(--iotabox-space-1);
   margin-left: var(--iotabox-space-1);
 }
 
@@ -26,33 +25,52 @@
   border-radius: var(--iotabox-radius-sm);
 }
 
-.center {
-  display: flex;
-  flex: 1;
-  align-items: center;
+.drag {
+  flex: 1 1 auto;
+  align-self: stretch;
   min-width: 0;
-  height: 100%;
-  padding-left: var(--iotabox-space-1);
-}
-
-.right {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--iotabox-space-1);
-  height: 100%;
 }
 
 .actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--iotabox-space-1);
-  height: 100%;
-  padding-right: var(--iotabox-space-2);
-  padding-left: var(--iotabox-space-2);
-  border-left: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  padding-right: var(--iotabox-space-1);
 }
 
-.section {
-  border-left: var(--iotabox-border-width) solid var(--iotabox-color-border);
+.controls {
+  --window-control-width: calc(var(--iotabox-space-unit) * 11);
+
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 100%;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--window-control-width);
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--iotabox-color-text-muted);
+  cursor: pointer;
+}
+
+.control:hover {
+  background: var(--iotabox-color-hover);
+  color: var(--iotabox-color-text);
+}
+
+.control :global(svg.tabler-icon) {
+  width: calc(var(--iotabox-space-unit) * 4);
+  height: calc(var(--iotabox-space-unit) * 4);
+}
+
+.close:hover {
+  background: var(--iotabox-color-red);
+  color: var(--iotabox-color-inverse-text);
 }

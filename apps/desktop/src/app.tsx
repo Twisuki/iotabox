@@ -3,6 +3,7 @@ import type { TabView } from "@/stores/workbench"
 import { cx } from "@iotabox/ui"
 import { useEffect, useRef } from "react"
 import { ErrorBoundary } from "@/components/error-boundary"
+import { BottomBar } from "@/components/layout/bottom-bar"
 import { TabBar } from "@/components/layout/tab-bar"
 import { TopBar } from "@/components/layout/top-bar"
 import { AlertDialog } from "@/components/modal/alert-dialog"
@@ -118,6 +119,8 @@ export function App(): ReactNode {
                 <TabPane key={tab.id} tab={tab} active={tab.id === activeTabId} />
               ))}
       </main>
+
+      <BottomBar className={styles.bottom} />
 
       <PeekHost />
       <ToastHost />

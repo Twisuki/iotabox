@@ -1,5 +1,6 @@
 .workbench {
   --topbar-height: calc(var(--iotabox-space-unit) * 10);
+  --bottombar-height: calc(var(--iotabox-space-unit) * 7);
   --tabbar-width: calc(var(--iotabox-space-unit) * 50);
   --tabbar-width-collapsed: calc(var(--iotabox-space-unit) * 13);
   --sidebar-width: var(--tabbar-width);
@@ -7,8 +8,9 @@
   display: grid;
   grid-template-areas:
     "top top"
-    "tabs content";
-  grid-template-rows: var(--topbar-height) 1fr;
+    "tabs content"
+    "bottom bottom";
+  grid-template-rows: var(--topbar-height) minmax(0, 1fr) var(--bottombar-height);
   grid-template-columns: var(--sidebar-width) 1fr;
   height: 100%;
   overflow: hidden;
@@ -30,6 +32,10 @@
 .content {
   grid-area: content;
   overflow: hidden;
+}
+
+.bottom {
+  grid-area: bottom;
 }
 
 .framed {

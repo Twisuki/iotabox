@@ -1,46 +1,64 @@
-.summary {
-  --summary-max-width: calc(var(--iotabox-space-unit) * 80);
-
+.trigger {
   display: flex;
   align-items: center;
   gap: var(--iotabox-space-2);
-  max-width: var(--summary-max-width);
   min-width: 0;
-  height: calc(var(--iotabox-space-unit) * 7);
-  padding: 0 var(--iotabox-space-2);
-  border-radius: var(--iotabox-radius-md);
+  height: 100%;
+  padding: 0 var(--iotabox-space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
-.summary:hover {
+.trigger:hover {
   background: var(--iotabox-color-hover);
 }
 
-.summary .icon,
-.summary .chevron {
+.title {
   flex-shrink: 0;
-  width: calc(var(--iotabox-space-unit) * 4);
-  height: calc(var(--iotabox-space-unit) * 4);
-  color: var(--iotabox-color-text-muted);
+  white-space: nowrap;
 }
 
-.main {
+.merged {
+  flex-shrink: 0;
+  width: calc(var(--iotabox-space-unit) * 20);
+}
+
+.panel {
+  position: fixed;
+  right: var(--iotabox-space-4);
+  bottom: calc(var(--bottombar-height) + var(--iotabox-space-3));
+  z-index: var(--iotabox-z-popover);
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--iotabox-space-1);
-  min-width: 0;
+  width: min(420px, calc(100vw - var(--iotabox-space-8)));
+  border: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  border-radius: var(--iotabox-radius-md);
+  background: var(--iotabox-color-surface);
+  box-shadow: var(--iotabox-shadow-md);
 }
 
-.titleRow {
+.panelHeader {
   display: flex;
   align-items: center;
-  gap: var(--iotabox-space-2);
-  min-width: 0;
+  justify-content: space-between;
+  padding: var(--iotabox-space-2) var(--iotabox-space-2) var(--iotabox-space-2) var(--iotabox-space-4);
+  border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border);
 }
 
-.title {
-  flex: 1 1 auto;
-  min-width: 0;
+.panelBody {
+  height: calc(var(--iotabox-space-unit) * 44);
+  padding: var(--iotabox-space-2);
+}
+
+.panelEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--iotabox-space-unit) * 44);
 }
 
 .progress {
@@ -77,16 +95,4 @@
   height: var(--iotabox-status-dot-size);
   border-radius: var(--iotabox-radius-full);
   background: var(--ui-color, var(--iotabox-color-text-muted));
-}
-
-.count {
-  flex-shrink: 0;
-  min-width: var(--iotabox-space-4);
-  padding: 0 var(--iotabox-space-1);
-  border-radius: var(--iotabox-radius-full);
-  background: var(--iotabox-color-hover);
-  color: var(--iotabox-color-text-muted);
-  font-size: var(--iotabox-font-size-xs);
-  line-height: var(--iotabox-line-height-tight);
-  text-align: center;
 }

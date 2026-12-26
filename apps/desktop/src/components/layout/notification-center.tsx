@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { NotificationView } from "@/stores/workbench"
 import { Icon } from "@iotabox/icons"
-import { colorClass, cx, Empty, IconButton, List, ListItem, Popover, Text } from "@iotabox/ui"
+import { colorClass, cx, Empty, IconButton, List, ListItem, Popover } from "@iotabox/ui"
 import { useState } from "react"
 import { NotificationDetail } from "@/components/modal/notification-detail"
 import { useWorkbench } from "@/hooks/workbench"
@@ -11,48 +11,23 @@ import styles from "./notification-center.module.css"
 export function NotificationCenter(): ReactNode {
   const { notifications, dismiss, notificationsOpen, setNotificationsOpen, unread } = useWorkbench()
   const [detail, setDetail] = useState<NotificationView | null>(null)
-  const latest = notifications.at(0)
 
   return (
     <>
       <Popover
         open={notificationsOpen}
         onOpenChange={setNotificationsOpen}
-        align="start"
+        align="end"
         width={380}
         trigger={(
-          <div className={styles.summary}>
-            <span className={styles.bellWrap}>
-              <Icon name="shell.notifications" className={styles.bell} />
+          <button className={styles.trigger} type="button" aria-label="通知">
+            <span className={styles.iconWrap}>
+              <Icon name="shell.notifications" className={styles.icon} />
               {unread > 0
-                ? (
-                    <span className={styles.count}>
-                      {unread > 9
-                        ? "9+"
-                        : unread}
-                    </span>
-                  )
+                ? <span className={styles.dot} />
                 : null}
             </span>
-            {latest === undefined
-              ? null
-              : <span className={cx(styles.dot, colorClass[levelColor[latest.level]])} />}
-            <Text
-              size="sm"
-              tone={latest === undefined
-                ? "muted"
-                : "default"}
-              truncate
-            >
-              {latest?.title ?? "暂无通知"}
-            </Text>
-            <Icon
-              name={notificationsOpen
-                ? "nav.chevron-down"
-                : "nav.chevron-left"}
-              className={styles.chevron}
-            />
-          </div>
+          </button>
         )}
       >
         {notifications.length === 0
@@ -67,7 +42,7 @@ export function NotificationCenter(): ReactNode {
                       ? item.title
                       : `${item.title}
 ${item.body}`}
-                    icon={<span className={cx(styles.dot, colorClass[levelColor[item.level]])} />}
+                    icon={<span className={cx(styles.itemDot, colorClass[levelColor[item.level]])} />}
                     title={item.title}
                     description={item.body}
                     selectable

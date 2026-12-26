@@ -5,7 +5,6 @@ import { useState } from "react"
 import { openPage } from "@/runtime/host"
 
 const PAGES = [
-  { id: "home", title: "主页", icon: "plugin.house" },
   { id: "agent", title: "Agent", icon: "content.message" },
   { id: "settings", title: "设置", icon: "plugin.settings" },
 ] as const

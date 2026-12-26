@@ -1,0 +1,13 @@
+.bar {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border-top: var(--iotabox-border-width) solid var(--iotabox-color-border);
+  background: var(--iotabox-color-surface);
+  user-select: none;
+}
+
+.left {
+  flex: 1 1 auto;
+  min-width: 0;
+}
