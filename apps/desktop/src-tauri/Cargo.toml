@@ -1,6 +1,6 @@
 [package]
 name = "iotabox"
-version = "0.6.3"
+version = "0.7.0"
 description = "可拓展, 热更新, 自进化的全能 AI 工具箱"
 edition = "2021"
 rust-version = "1.85"
