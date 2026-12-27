@@ -23,6 +23,7 @@ export interface SessionMenuProps {
   onToggleAutoRetry: (enabled: boolean) => void
   onCompact: () => void
   onClone: () => void
+  onRestart: () => void
   onExport: () => void
   onTakeover: () => void
   onRemove: () => void
@@ -65,7 +66,7 @@ function ActionRow({ icon, title, disabled, danger, onClick }: Readonly<{
   )
 }
 
-export function SessionMenu({ title, model, modelOptions, thinking, levels, autoCompaction, autoRetry, busy, owned, onRename, onModel, onThinking, onRefresh, onToggleAutoCompaction, onToggleAutoRetry, onCompact, onClone, onExport, onTakeover, onRemove }: Readonly<SessionMenuProps>): ReactNode {
+export function SessionMenu({ title, model, modelOptions, thinking, levels, autoCompaction, autoRetry, busy, owned, onRename, onModel, onThinking, onRefresh, onToggleAutoCompaction, onToggleAutoRetry, onCompact, onClone, onRestart, onExport, onTakeover, onRemove }: Readonly<SessionMenuProps>): ReactNode {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(title)
   const close = useCallback(() => setOpen(false), [])
@@ -166,6 +167,7 @@ export function SessionMenu({ title, model, modelOptions, thinking, levels, auto
           <div className={styles.sessionGroup}>
             <ActionRow icon="action.compress" title="压缩上下文" disabled={busy} onClick={() => pick(onCompact)} />
             <ActionRow icon="action.copy" title="克隆会话" onClick={() => pick(onClone)} />
+            <ActionRow icon="nav.refresh" title="重启会话" disabled={busy} onClick={() => pick(onRestart)} />
             <ActionRow icon="action.download" title="导出 HTML" onClick={() => pick(onExport)} />
             {owned
               ? <ActionRow icon="action.unlock" title="接管为宿主会话" onClick={() => pick(onTakeover)} />

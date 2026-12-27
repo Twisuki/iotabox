@@ -1,9 +1,10 @@
 import type { AgentClient } from "../client"
 import { reloadHistory } from "./history"
 import { writeIndex } from "./index-file"
-import { closeProcess, ensureProcess } from "./process"
+import { exists } from "./paths"
+import { closeProcess, ensureProcess, start } from "./process"
 import { loadRuntime, refreshStats } from "./runtime"
-import { DEFAULT_TITLE, findLive, live, publish, store, TITLE_LIMIT } from "./state"
+import { DEFAULT_TITLE, findLive, live, publish, pushNotice, setStatus, store, TITLE_LIMIT } from "./state"
 
 const COMPACT_TIMEOUT_MS = 5 * 60 * 1000
 
@@ -55,6 +56,34 @@ export async function closeSession(id: string): Promise<void> {
   await client.dispose()
   publish(session)
   void writeIndex()
+}
+
+/** 重启会话对应的 pi 进程, 保留历史; 进程退出后以 resume 重新拉起并恢复历史 */
+export async function restartSession(id: string | null = store().activeId): Promise<void> {
+  const session = findLive(id)
+  if (session === null || session.ephemeral)
+    return
+
+  const resume = session.sessionFile !== null && await exists(session.sessionFile)
+
+  await closeProcess(session)
+
+  session.starting = true
+  setStatus(session, "starting")
+
+  try {
+    await start(session, resume)
+  }
+  catch (error) {
+    pushNotice(session, "error", error instanceof Error
+      ? error.message
+      : String(error))
+    setStatus(session, "stopped")
+    throw error
+  }
+  finally {
+    session.starting = false
+  }
 }
 
 /** 发送一条用户消息; 运行中并入 pi 的 steering 队列, 多次输入合并成一条 */

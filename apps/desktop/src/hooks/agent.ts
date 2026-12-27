@@ -18,6 +18,7 @@ import {
   refreshRuntime,
   regenerateFrom,
   renameSession,
+  restartSession,
   sendMessage,
   setAutoCompaction,
   setAutoRetry,
@@ -164,6 +165,14 @@ export function useAgent() {
     void cloneSession(id).catch(() => undefined)
   }, [])
 
+  const restart = useCallback(() => {
+    void restartSession()
+      .then(() => toastHost("会话已重启"))
+      .catch((error: unknown) => {
+        notifHost("warn", "重启会话失败", messageOf(error))
+      })
+  }, [])
+
   const exportHtml = useCallback((id: string) => {
     void exportSession(id).catch(() => undefined)
   }, [])
@@ -235,6 +244,7 @@ export function useAgent() {
     editUser,
     fork,
     clone,
+    restart,
     exportHtml,
     takeover,
   }

@@ -137,6 +137,7 @@ export function AgentPage(): ReactNode {
           onToggleAutoRetry={agent.toggleAutoRetry}
           onCompact={agent.compact}
           onClone={() => agent.clone(active.id)}
+          onRestart={agent.restart}
           onExport={() => agent.exportHtml(active.id)}
           onTakeover={() => agent.takeover(active.id)}
           onRemove={() => void agent.remove(active.id)}
