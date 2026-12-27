@@ -40,6 +40,7 @@ export function Composer({ busy, commands, usage, model, thinking, queueText, on
   const [queueOverflow, setQueueOverflow] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const queueRef = useRef<HTMLDivElement>(null)
+  const activeItemRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const node = queueRef.current
@@ -66,6 +67,12 @@ export function Composer({ busy, commands, usage, model, thinking, queueText, on
     : commands.filter(item => item.name.startsWith(query))
   const active = Math.min(cursor, Math.max(matches.length - 1, 0))
   const current = matches[active]
+
+  useEffect(() => {
+    if (matches.length === 0)
+      return
+    activeItemRef.current?.scrollIntoView({ block: "nearest" })
+  }, [active, matches.length])
 
   function submit(): void {
     const value = text.trim()
@@ -135,6 +142,9 @@ export function Composer({ busy, commands, usage, model, thinking, queueText, on
                 {matches.map((command, index) => (
                   <li key={command.name}>
                     <button
+                      ref={index === active
+                        ? activeItemRef
+                        : undefined}
                       type="button"
                       className={cx(styles.paletteItem, index === active && styles.paletteActive)}
                       onMouseDown={(event) => {
