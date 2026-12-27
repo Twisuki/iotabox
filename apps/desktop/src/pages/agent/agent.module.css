@@ -358,6 +358,8 @@
 
 .palette {
   border-bottom: var(--iotabox-border-width) solid var(--iotabox-color-border-subtle);
+  scroll-padding-top: calc(var(--iotabox-space-unit) * 7);
+  scroll-padding-bottom: calc(var(--iotabox-space-unit) * 7);
 }
 
 .paletteList {
