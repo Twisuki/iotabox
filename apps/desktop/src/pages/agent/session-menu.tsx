@@ -1,8 +1,8 @@
 import type { SelectOption } from "@iotabox/ui"
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { Box, Button, Checkbox, cx, Dialog, Field, Flex, IconButton, Input, Select, Text } from "@iotabox/ui"
-import { useCallback, useState } from "react"
+import { Box, Button, Checkbox, cx, Dialog, Empty, Field, Flex, IconButton, Input, List, ListItem, Popover, Scroll, Select, Text } from "@iotabox/ui"
+import { useCallback, useEffect, useId, useState } from "react"
 import styles from "./agent.module.css"
 
 export interface SessionMenuProps {
@@ -66,6 +66,74 @@ function ActionRow({ icon, title, disabled, danger, onClick }: Readonly<{
   )
 }
 
+function ModelPicker({ model, options, onSelect }: Readonly<{
+  model: string | null
+  options: readonly SelectOption[]
+  onSelect: (value: string) => void
+}>): ReactNode {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const inputId = useId()
+  const current = options.find(option => option.value === model)
+
+  useEffect(() => {
+    if (!open)
+      return
+    requestAnimationFrame(() => {
+      document.getElementById(inputId)?.focus()
+    })
+  }, [open, inputId])
+
+  const keyword = query.trim().toLowerCase()
+  const filtered = keyword === ""
+    ? options
+    : options.filter(option => option.label.toLowerCase().includes(keyword))
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next)
+          setQuery("")
+      }}
+      align="start"
+      width={400}
+      fill
+      trigger={(
+        <button className={styles.modelTrigger} type="button">
+          <Text truncate className={styles.modelTriggerLabel}>{current?.label ?? "选择模型"}</Text>
+          <Icon name="nav.chevron-down" className={styles.modelTriggerCaret} />
+        </button>
+      )}
+    >
+      <Flex direction="column" gap={2} className={styles.modelPicker}>
+        <Input id={inputId} value={query} onChange={setQuery} placeholder="搜索模型" />
+        <Scroll maxHeight={240}>
+          {filtered.length === 0
+            ? <Empty title="没有匹配的模型" />
+            : (
+                <List gap={1}>
+                  {filtered.map(option => (
+                    <ListItem
+                      key={option.value}
+                      dense
+                      title={option.label}
+                      selected={option.value === model}
+                      onClick={() => {
+                        onSelect(option.value)
+                        setOpen(false)
+                      }}
+                    />
+                  ))}
+                </List>
+              )}
+        </Scroll>
+      </Flex>
+    </Popover>
+  )
+}
+
 export function SessionMenu({ title, model, modelOptions, thinking, levels, autoCompaction, autoRetry, busy, owned, onRename, onModel, onThinking, onRefresh, onToggleAutoCompaction, onToggleAutoRetry, onCompact, onClone, onRestart, onExport, onTakeover, onRemove }: Readonly<SessionMenuProps>): ReactNode {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(title)
@@ -123,12 +191,7 @@ export function SessionMenu({ title, model, modelOptions, thinking, levels, auto
             <Field label="模型">
               <Flex gap={2} align="center">
                 <Box grow>
-                  <Select
-                    value={model ?? ""}
-                    options={modelOptions}
-                    placeholder="选择模型"
-                    onChange={onModel}
-                  />
+                  <ModelPicker model={model} options={modelOptions} onSelect={onModel} />
                 </Box>
                 <IconButton label="刷新模型列表" onClick={onRefresh}>
                   <Icon name="nav.refresh" />
