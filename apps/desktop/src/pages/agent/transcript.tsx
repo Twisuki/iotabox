@@ -57,6 +57,7 @@ export function TranscriptView({ items, cwd, onRegenerate, onEdit, onFork }: Rea
     && item.parts.some(part => part.kind === "tool" && part.phase === "running"))
   const now = useClock(running)
   let userCount = -1
+  const lastAssistant = items.findLastIndex(item => item.kind === "message" && item.role === "assistant")
 
   useEffect(() => {
     const list = listRef.current
@@ -74,7 +75,7 @@ export function TranscriptView({ items, cwd, onRegenerate, onEdit, onFork }: Rea
         stickRef.current = list.scrollHeight - list.scrollTop - list.clientHeight < STICK_THRESHOLD
       }}
     >
-      {items.map((item) => {
+      {items.map((item, index) => {
         if (item.kind === "notice") {
           return (
             <p key={item.id} className={NOTICE_CLASS[item.level]}>
@@ -123,6 +124,7 @@ export function TranscriptView({ items, cwd, onRegenerate, onEdit, onFork }: Rea
                       text={textOf(item)}
                       userIndex={userIndex}
                       pending={pending}
+                      last={index === lastAssistant}
                       onRegenerate={onRegenerate}
                       onEdit={onEdit}
                       onFork={onFork}

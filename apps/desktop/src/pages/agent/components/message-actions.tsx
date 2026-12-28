@@ -27,11 +27,12 @@ function CopyButton({ text }: Readonly<{ text: string }>): ReactNode {
   )
 }
 
-export function MessageActions({ role, text, userIndex, pending, onRegenerate, onEdit, onFork }: Readonly<{
+export function MessageActions({ role, text, userIndex, pending, last, onRegenerate, onEdit, onFork }: Readonly<{
   role: "user" | "assistant"
   text: string
   userIndex: number
   pending: boolean
+  last?: boolean
   onRegenerate: (userIndex: number) => void
   onEdit: (userIndex: number, text: string) => void
   onFork: (userIndex: number) => void
@@ -41,7 +42,8 @@ export function MessageActions({ role, text, userIndex, pending, onRegenerate, o
   const blocked = pending || userIndex < 0
 
   if (role === "assistant") {
-    if (text === "" && pending)
+    const showRegenerate = last === true && !pending && userIndex >= 0
+    if (text === "" && !showRegenerate)
       return null
 
     return (
@@ -49,14 +51,18 @@ export function MessageActions({ role, text, userIndex, pending, onRegenerate, o
         {text === ""
           ? null
           : <CopyButton text={text} />}
-        <IconButton
-          size="sm"
-          label="重新生成"
-          disabled={blocked}
-          onClick={() => onRegenerate(userIndex)}
-        >
-          <Icon name="nav.refresh" />
-        </IconButton>
+        {showRegenerate
+          ? (
+              <IconButton
+                size="sm"
+                label="重新生成"
+                disabled={blocked}
+                onClick={() => onRegenerate(userIndex)}
+              >
+                <Icon name="nav.refresh" />
+              </IconButton>
+            )
+          : null}
         {text === ""
           ? null
           : (
