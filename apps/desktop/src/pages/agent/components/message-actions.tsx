@@ -55,6 +55,14 @@ export function MessageActions({ role, text, userIndex, pending, onRegenerate, o
         >
           <Icon name="nav.refresh" />
         </IconButton>
+        <IconButton
+          size="sm"
+          label="从这里分叉"
+          disabled={blocked}
+          onClick={() => onFork(userIndex)}
+        >
+          <Icon name="plugin.git-branch" />
+        </IconButton>
       </div>
     )
   }
@@ -73,14 +81,6 @@ export function MessageActions({ role, text, userIndex, pending, onRegenerate, o
           }}
         >
           <Icon name="action.pencil" />
-        </IconButton>
-        <IconButton
-          size="sm"
-          label="从这里分叉"
-          disabled={blocked}
-          onClick={() => onFork(userIndex)}
-        >
-          <Icon name="plugin.git-branch" />
         </IconButton>
       </div>
     )
