@@ -40,13 +40,15 @@ export function MessageActions({ role, text, userIndex, pending, onRegenerate, o
   const [draft, setDraft] = useState(text)
   const blocked = pending || userIndex < 0
 
-  if (text === "")
-    return null
-
   if (role === "assistant") {
+    if (text === "" && pending)
+      return null
+
     return (
       <div className={styles.actions}>
-        <CopyButton text={text} />
+        {text === ""
+          ? null
+          : <CopyButton text={text} />}
         <IconButton
           size="sm"
           label="重新生成"
@@ -55,17 +57,24 @@ export function MessageActions({ role, text, userIndex, pending, onRegenerate, o
         >
           <Icon name="nav.refresh" />
         </IconButton>
-        <IconButton
-          size="sm"
-          label="从这里分叉"
-          disabled={blocked}
-          onClick={() => onFork(userIndex)}
-        >
-          <Icon name="plugin.git-branch" />
-        </IconButton>
+        {text === ""
+          ? null
+          : (
+              <IconButton
+                size="sm"
+                label="从这里分叉"
+                disabled={blocked}
+                onClick={() => onFork(userIndex)}
+              >
+                <Icon name="plugin.git-branch" />
+              </IconButton>
+            )}
       </div>
     )
   }
+
+  if (text === "")
+    return null
 
   if (!editing) {
     return (
