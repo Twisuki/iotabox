@@ -137,7 +137,13 @@ function ModelPicker({ model, options, onSelect }: Readonly<{
 export function SessionMenu({ title, model, modelOptions, thinking, levels, autoCompaction, autoRetry, busy, owned, onRename, onModel, onThinking, onRefresh, onToggleAutoCompaction, onToggleAutoRetry, onCompact, onClone, onRestart, onExport, onTakeover, onRemove }: Readonly<SessionMenuProps>): ReactNode {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(title)
-  const close = useCallback(() => setOpen(false), [])
+  const commit = useCallback(() => {
+    onRename(draft.trim())
+  }, [draft, onRename])
+  const close = useCallback(() => {
+    commit()
+    setOpen(false)
+  }, [commit])
 
   function pick(action: () => void): void {
     setOpen(false)
@@ -170,22 +176,16 @@ export function SessionMenu({ title, model, modelOptions, thinking, levels, auto
         <Flex direction="column" gap={4}>
           <Flex direction="column" gap={3}>
             <Field label="名称">
-              <Flex gap={2} align="center">
-                <Box grow>
-                  <Input
-                    value={draft}
-                    placeholder="会话名称"
-                    onChange={setDraft}
-                    onKeyDown={(key) => {
-                      if (key === "Enter")
-                        onRename(draft.trim())
-                    }}
-                  />
-                </Box>
-                <IconButton label="保存名称" onClick={() => onRename(draft.trim())}>
-                  <Icon name="action.check" />
-                </IconButton>
-              </Flex>
+              <Input
+                value={draft}
+                placeholder="会话名称"
+                onChange={setDraft}
+                onBlur={commit}
+                onKeyDown={(key) => {
+                  if (key === "Enter")
+                    commit()
+                }}
+              />
             </Field>
 
             <Field label="模型">
