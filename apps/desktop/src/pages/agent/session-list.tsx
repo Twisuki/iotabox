@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { AgentSessionView } from "@/stores/agent"
 import { Icon } from "@iotabox/icons"
-import { Button, cx, Divider, Flex, List, ListItem, Text } from "@iotabox/ui"
+import { Button, cx, Divider, Flex, List, ListItem, Scroll, Text } from "@iotabox/ui"
 import styles from "./agent.module.css"
 
 function statusClass(session: AgentSessionView): string | undefined {
@@ -14,33 +14,38 @@ function statusClass(session: AgentSessionView): string | undefined {
   return undefined
 }
 
-export function SessionPicker({ sessions, activeId, creating, importing, onSelect, onCreate, onImport }: Readonly<{
+export function SessionPicker({ sessions, activeId, creating, importing, actionsFixed = false, onSelect, onCreate, onImport }: Readonly<{
   sessions: AgentSessionView[]
   activeId: string | null
   creating: boolean
   importing: boolean
+  actionsFixed?: boolean
   onSelect: (id: string) => void
   onCreate: () => void
   onImport: () => void
 }>): ReactNode {
+  const list = sessions.length === 0
+    ? <Text size="sm" tone="muted" className={styles.pickerEmpty}>没有会话</Text>
+    : (
+        <List gap={1}>
+          {sessions.map(session => (
+            <ListItem
+              key={session.id}
+              dense
+              icon={<span className={cx(styles.statusDot, statusClass(session))} />}
+              title={session.title}
+              selected={session.id === activeId}
+              onClick={() => onSelect(session.id)}
+            />
+          ))}
+        </List>
+      )
+
   return (
     <div className={styles.picker}>
-      {sessions.length === 0
-        ? <Text size="sm" tone="muted" className={styles.pickerEmpty}>没有会话</Text>
-        : (
-            <List gap={1}>
-              {sessions.map(session => (
-                <ListItem
-                  key={session.id}
-                  dense
-                  icon={<span className={cx(styles.statusDot, statusClass(session))} />}
-                  title={session.title}
-                  selected={session.id === activeId}
-                  onClick={() => onSelect(session.id)}
-                />
-              ))}
-            </List>
-          )}
+      {actionsFixed
+        ? <Scroll maxHeight={280}>{list}</Scroll>
+        : list}
 
       <Divider />
 

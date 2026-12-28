@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iotabox/icons"
-import { Button, cx, Empty, Flex, Popover, Scroll, Spinner, Text } from "@iotabox/ui"
+import { Button, cx, Empty, Flex, Popover, Spinner, Text } from "@iotabox/ui"
 import { useState } from "react"
 import { useAgent } from "@/hooks/agent"
 import styles from "./agent.module.css"
@@ -48,12 +48,13 @@ export function AgentPage(): ReactNode {
     )
   }
 
-  const picker = (
+  const renderPicker = (actionsFixed: boolean): ReactNode => (
     <SessionPicker
       sessions={agent.sessions}
       activeId={activeId}
       creating={agent.creating}
       importing={agent.importing}
+      actionsFixed={actionsFixed}
       onSelect={(id) => {
         setSessionsOpen(false)
         agent.select(id)
@@ -78,9 +79,7 @@ export function AgentPage(): ReactNode {
               <Text strong>开始一个会话</Text>
               <Text size="sm" tone="muted">选择已有会话继续, 或新建 / 导入</Text>
             </div>
-            <Scroll maxHeight={280}>
-              {picker}
-            </Scroll>
+            {renderPicker(true)}
           </div>
         </Flex>
         <UiRequestDialog request={agent.request} onAnswer={agent.answer} onCancel={agent.cancel} />
@@ -112,7 +111,7 @@ export function AgentPage(): ReactNode {
             </button>
           )}
         >
-          {picker}
+          {renderPicker(false)}
         </Popover>
 
         <span className={styles.path} title={active.cwd}>{active.cwd}</span>
