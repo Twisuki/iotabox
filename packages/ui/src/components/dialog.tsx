@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { useEffect, useId, useRef } from "react"
 import { cx } from "../lib/cx"
+import { useOverlayHost } from "../lib/overlay"
 import styles from "./dialog.module.css"
 import { Heading } from "./heading"
 import { LayerContext } from "./popover"
@@ -24,6 +25,7 @@ export interface DialogProps {
 export function Dialog({ open, title, description, footer, width = 360, selectableTitle, onClose, overlayClose = true, className, children }: Readonly<DialogProps>): ReactNode {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
+  useOverlayHost(open)
 
   useEffect(() => {
     if (open)

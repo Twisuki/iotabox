@@ -31,7 +31,7 @@ import { removeSession, sessionOf, setSession } from "./host/sessions"
 import { bridge, hostPaths } from "./host/state"
 import { storeBinding } from "./host/store"
 import { createTabs, uiGuards } from "./host/tabs"
-import { releaseWidgetLayout, scheduleWidgetLayout } from "./host/widget-layout"
+import { demoteWidget, promoteWidget, releaseWidgetLayout, scheduleWidgetLayout } from "./host/widget-layout"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
 import { createSandboxSession } from "./sandbox/session"
@@ -122,6 +122,15 @@ const host = new Host({
           return
         errorReported = true
         void input.host.markFailed(info.instanceId, error.message).catch(() => undefined)
+      },
+      onEvent: (name, payload) => {
+        if (name !== "overlay.state" || info.surface !== "widget")
+          return
+        const open = (payload as { open?: unknown } | undefined)?.open === true
+        if (open)
+          promoteWidget(info.instanceId)
+        else
+          demoteWidget(info.instanceId)
       },
     })
     setSession(info.instanceId, session)

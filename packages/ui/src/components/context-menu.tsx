@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react"
 import { useEffect, useLayoutEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { cx } from "../lib/cx"
+import { useOverlayHost } from "../lib/overlay"
 import styles from "./context-menu.module.css"
 
 const VIEWPORT_MARGIN = 8
@@ -43,6 +44,7 @@ function isSeparator(item: ContextMenuItem): item is ContextMenuSeparator {
 /** 指针坐标锚定的菜单, 视口边缘自动夹取, Esc 与点外关闭 */
 export function ContextMenu({ open, x, y, items, onOpenChange, width }: Readonly<ContextMenuProps>): ReactNode {
   const panelRef = useRef<HTMLDivElement>(null)
+  useOverlayHost(open)
 
   useEffect(() => {
     if (!open)

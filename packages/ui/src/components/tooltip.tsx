@@ -2,6 +2,7 @@ import type { ReactNode, RefObject } from "react"
 import { useId, useLayoutEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { cx } from "../lib/cx"
+import { useOverlayHost } from "../lib/overlay"
 import { useTooltip } from "../lib/tooltip"
 import styles from "./tooltip.module.css"
 
@@ -18,6 +19,7 @@ export interface TooltipPanelProps<T extends HTMLElement = HTMLElement> {
 /** 提示浮层本体, 供自行管理触发事件的组件复用 */
 export function TooltipPanel<T extends HTMLElement = HTMLElement>({ open, anchorRef, content, id }: Readonly<TooltipPanelProps<T>>): ReactNode {
   const panelRef = useRef<HTMLDivElement>(null)
+  useOverlayHost(open)
 
   useLayoutEffect(() => {
     if (!open)

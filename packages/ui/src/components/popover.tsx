@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react"
 import { createContext, use, useEffect, useLayoutEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { cx } from "../lib/cx"
+import { useOverlayHost } from "../lib/overlay"
 import styles from "./popover.module.css"
 import { Scroll } from "./scroll"
 
@@ -43,6 +44,7 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, fil
   const layer = use(LayerContext)
   const rootRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  useOverlayHost(open)
 
   useEffect(() => {
     if (!open)

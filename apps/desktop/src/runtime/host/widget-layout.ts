@@ -87,6 +87,12 @@ export function syncWidgetLayout(): void {
 export function promoteWidget(instanceId: string): void {
   if (promoted.has(instanceId))
     return
+  for (const active of [
+    ...promoted,
+  ]) {
+    if (active !== instanceId)
+      demoteWidget(active)
+  }
   promoted.add(instanceId)
   syncWidgetLayout()
 }

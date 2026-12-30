@@ -536,6 +536,22 @@ function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
   context = createContextProxy(peer, payload, runtime)
   const activeContext = context
 
+  if (payload.surface === "widget" && payload.mode !== "descriptor") {
+    let overlayDepth = 0
+    ;(globalThis as typeof globalThis & { __iotaboxOverlayHost?: { begin: () => void, end: () => void } }).__iotaboxOverlayHost = {
+      begin: () => {
+        overlayDepth += 1
+        if (overlayDepth === 1)
+          peer.sendEvent("overlay.state", { open: true })
+      },
+      end: () => {
+        overlayDepth = Math.max(0, overlayDepth - 1)
+        if (overlayDepth === 0)
+          peer.sendEvent("overlay.state", { open: false })
+      },
+    }
+  }
+
   const requireContext = (): Context => {
     if (context === null)
       throw new Error("sandbox context is not ready")

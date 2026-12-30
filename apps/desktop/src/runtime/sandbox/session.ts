@@ -24,6 +24,7 @@ export interface SandboxSessionOptions {
   plugin: SandboxPluginInput
   container: HTMLElement
   onError?: (error: Error) => void
+  onEvent?: (name: string, payload: unknown) => void
 }
 
 export interface SandboxSession {
@@ -224,7 +225,9 @@ export function createSandboxSession(options: SandboxSessionOptions): SandboxSes
           if (message.startsWith("ResizeObserver loop"))
             return
           options.onError?.(new Error(message))
+          return
         }
+        options.onEvent?.(name, eventPayload)
       })
 
       detachTheme = subscribeTheme((css) => {
