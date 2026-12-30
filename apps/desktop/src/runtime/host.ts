@@ -31,7 +31,7 @@ import { removeSession, sessionOf, setSession } from "./host/sessions"
 import { bridge, hostPaths } from "./host/state"
 import { storeBinding } from "./host/store"
 import { createTabs, uiGuards } from "./host/tabs"
-import { demoteWidget, promoteWidget, releaseWidgetLayout, scheduleWidgetLayout } from "./host/widget-layout"
+import { demoteWidget, promoteWidget, releaseWidgetLayout, scheduleWidgetLayout, syncWidgetLayout } from "./host/widget-layout"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
 import { createSandboxSession } from "./sandbox/session"
@@ -134,8 +134,10 @@ const host = new Host({
       },
     })
     setSession(info.instanceId, session)
-    if (info.surface === "widget")
+    if (info.surface === "widget") {
+      syncWidgetLayout()
       scheduleWidgetLayout()
+    }
     return sandboxDriver(info.instanceId, session)
   },
 })
