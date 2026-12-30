@@ -10,8 +10,6 @@ import { segmentsOf, textOf } from "./lib/segments"
 import { useVirtualList } from "./lib/use-virtual"
 import { Markdown } from "./markdown"
 
-const STICK_THRESHOLD = 32
-
 const NOTICE_CLASS = {
   info: styles.notice,
   warn: cx(styles.notice, styles.noticeWarn),
@@ -62,8 +60,7 @@ export function TranscriptView({ items, cwd, onRegenerate, onEdit, onFork }: Rea
   onFork: (userIndex: number) => void
 }>): ReactNode {
   const listRef = useRef<HTMLDivElement>(null)
-  const stickRef = useRef(true)
-  const { start, end, topSpacer, bottomSpacer, rowRef, onScroll } = useVirtualList(items, estimateOf, listRef, stickRef)
+  const { start, end, topSpacer, bottomSpacer, rowRef, onScroll } = useVirtualList(items, estimateOf, listRef)
   const pending = items.some(item => item.kind === "message" && item.pending)
   const running = items.some(item => item.kind === "message"
     && item.parts.some(part => part.kind === "tool" && part.phase === "running"))
@@ -86,11 +83,7 @@ export function TranscriptView({ items, cwd, onRegenerate, onEdit, onFork }: Rea
     <Scroll
       ref={listRef}
       grow
-      onScroll={(event) => {
-        const list = event.currentTarget
-        stickRef.current = list.scrollHeight - list.scrollTop - list.clientHeight < STICK_THRESHOLD
-        onScroll()
-      }}
+      onScroll={onScroll}
     >
       <div className={styles.transcriptContent}>
         {topSpacer > 0

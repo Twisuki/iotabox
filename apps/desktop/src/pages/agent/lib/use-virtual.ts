@@ -1,8 +1,9 @@
 import type { RefObject } from "react"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 
 const OVERSCAN = 600
 const GAP = 16
+const STICK_THRESHOLD = 32
 
 export interface VirtualEntry {
   id: string
@@ -31,23 +32,37 @@ function lowerBound(values: readonly number[], target: number): number {
   return low
 }
 
-/** 变高消息列表虚拟滚动的可视窗口与上下占位高度 */
+/** 变高消息列表虚拟滚动的可视窗口、上下占位高度与贴底状态 */
 export function useVirtualList<T extends VirtualEntry>(
   items: readonly T[],
   estimateOf: (item: T) => number,
   scrollRef: RefObject<HTMLDivElement | null>,
-  stickRef: RefObject<boolean>,
 ): VirtualWindow {
   const heightsRef = useRef(new Map<string, number>())
   const rowsRef = useRef(new Map<string, HTMLElement>())
   const callbacksRef = useRef(new Map<string, (node: HTMLElement | null) => void>())
   const observerRef = useRef<ResizeObserver | null>(null)
   const frameRef = useRef<number | null>(null)
+  const pinFrameRef = useRef<number | null>(null)
+  const stickRef = useRef(true)
+  const pinTopRef = useRef<number | null>(null)
+  const visibleRef = useRef(false)
   const [version, setVersion] = useState(0)
   const [range, setRange] = useState(() => ({
     start: Math.max(items.length - 30, 0),
     end: items.length,
   }))
+
+  const pinBottom = useCallback((element: HTMLDivElement): void => {
+    element.scrollTop = element.scrollHeight
+    pinTopRef.current = element.scrollTop
+    if (pinFrameRef.current !== null)
+      return
+    pinFrameRef.current = requestAnimationFrame(() => {
+      pinFrameRef.current = null
+      pinTopRef.current = null
+    })
+  }, [])
 
   useEffect(() => {
     const observer = new ResizeObserver((entries) => {
@@ -58,6 +73,8 @@ export function useVirtualList<T extends VirtualEntry>(
         if (id === undefined)
           continue
         const height = entry.borderBoxSize?.[0]?.blockSize ?? node.getBoundingClientRect().height
+        if (height <= 0)
+          continue
         const previous = heightsRef.current.get(id)
         if (previous === undefined || Math.abs(previous - height) > 0.5) {
           heightsRef.current.set(id, height)
@@ -76,6 +93,8 @@ export function useVirtualList<T extends VirtualEntry>(
       observerRef.current = null
       if (frameRef.current !== null)
         cancelAnimationFrame(frameRef.current)
+      if (pinFrameRef.current !== null)
+        cancelAnimationFrame(pinFrameRef.current)
     }
   }, [])
 
@@ -123,32 +142,55 @@ export function useVirtualList<T extends VirtualEntry>(
 
   const update = useCallback(() => {
     const element = scrollRef.current
-    if (element === null)
+    if (element === null || element.clientHeight === 0)
       return
     const top = element.scrollTop
     const bottom = top + element.clientHeight
-    const start = Math.max(lowerBound(offsets, top - OVERSCAN) - 1, 0)
-    const end = Math.min(lowerBound(offsets, bottom + OVERSCAN) + 2, items.length)
+    const visible = lowerBound(offsets, top - OVERSCAN)
+    const tail = lowerBound(offsets, bottom + OVERSCAN)
+    const last = Math.max(items.length - 1, 0)
+    const start = Math.min(Math.max(visible - 1, 0), last)
+    const end = Math.max(Math.min(tail + 2, items.length), Math.min(start + 1, items.length))
     setRange(previous => previous.start === start && previous.end === end
       ? previous
       : { start, end })
   }, [items.length, offsets, scrollRef])
 
-  useEffect(() => {
+  const resync = useCallback(() => {
     const element = scrollRef.current
-    if (element !== null && stickRef.current)
-      element.scrollTop = element.scrollHeight
+    if (element === null || element.clientHeight === 0)
+      return
+    visibleRef.current = true
+    if (stickRef.current)
+      pinBottom(element)
     update()
-  }, [offsets, scrollRef, stickRef, update])
+  }, [pinBottom, scrollRef, update])
+
+  useLayoutEffect(resync, [resync])
+
+  useLayoutEffect(() => {
+    const element = scrollRef.current
+    const visible = element !== null && element.clientHeight > 0
+    if (visible && !visibleRef.current)
+      resync()
+    visibleRef.current = visible
+  })
 
   const onScroll = useCallback(() => {
+    const element = scrollRef.current
+    if (element !== null && element.clientHeight > 0) {
+      const pinned = pinTopRef.current
+      const self = pinned !== null && Math.abs(element.scrollTop - pinned) < 1
+      if (!self)
+        stickRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < STICK_THRESHOLD
+    }
     if (frameRef.current !== null)
       return
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = null
       update()
     })
-  }, [update])
+  }, [scrollRef, update])
 
   const start = Math.min(range.start, items.length)
   const end = Math.min(Math.max(range.end, start), items.length)
