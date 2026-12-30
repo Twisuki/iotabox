@@ -8,6 +8,7 @@
 }
 
 .bar {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: calc(var(--iotabox-space-1) / 2);
@@ -16,6 +17,7 @@
 }
 
 .item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--iotabox-space-1);
@@ -26,6 +28,22 @@
 
 .item:hover {
   background: var(--iotabox-color-hover);
+}
+
+.dragging {
+  z-index: 5;
+  border-color: var(--iotabox-color-border-strong);
+  background: var(--iotabox-color-surface-raised);
+  box-shadow: var(--iotabox-shadow-md);
+  cursor: grabbing;
+  transition:
+    border-color var(--iotabox-duration-fast) var(--iotabox-ease),
+    background-color var(--iotabox-duration-fast) var(--iotabox-ease),
+    box-shadow var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.dragging .label {
+  cursor: grabbing;
 }
 
 .item.static:hover {

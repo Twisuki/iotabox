@@ -20,6 +20,7 @@ export function useWorkbench() {
     toggleSidebarSetting()
   }, [])
   const select = useWorkbenchStore(state => state.selectTab)
+  const moveTab = useWorkbenchStore(state => state.moveTab)
   const dismiss = useWorkbenchStore(state => state.dismissNotification)
   const markRead = useWorkbenchStore(state => state.markNotificationRead)
   const markAllRead = useWorkbenchStore(state => state.markAllNotificationsRead)
@@ -59,6 +60,7 @@ export function useWorkbench() {
     open,
     close,
     select,
+    moveTab,
     dismiss,
   }
 }
