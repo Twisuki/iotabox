@@ -1,12 +1,14 @@
-import type { ReactNode, PointerEvent as ReactPointerEvent } from "react"
+import type { ReactNode } from "react"
+import type { DragEndEvent } from "../lib/dnd"
 import type { ListColor, TodoCounts, TodoData, TodoInput, TodoPatch } from "../lib/model"
 import { Icon } from "@iotabox/icons"
 import { cx, Empty, Flex, IconButton, Input, Popover, Scroll, Text } from "@iotabox/ui"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { DateInput } from "../components/date-input"
 import { ItemRow } from "../components/item-row"
 import { ColorDot } from "../components/list-color"
 import { ListDialog } from "../components/list-dialog"
+import { arrayMove, closestCenter, DndContext, restrictToVerticalAxis, SortableContext, useListSensors, verticalListSortingStrategy } from "../lib/dnd"
 import { INBOX_ID, INBOX_NAME, plainGroups } from "../lib/model"
 import { ListMenu, STARRED_VIEW } from "./lists"
 import styles from "./page.module.css"
@@ -28,22 +30,6 @@ export interface PageSectionProps {
   onRemoveList: (id: string) => void
 }
 
-interface DragState {
-  id: string
-  ids: string[]
-  done: boolean
-}
-
-function captureRects(root: HTMLElement | null): Map<string, DOMRect> {
-  const rects = new Map<string, DOMRect>()
-  for (const node of root?.querySelectorAll<HTMLElement>("[data-item-id]") ?? []) {
-    const id = node.dataset.itemId
-    if (id !== undefined)
-      rects.set(id, node.getBoundingClientRect())
-  }
-  return rects
-}
-
 export function PageSection({ data, counts, selected, today, onSelect, onAdd, onPatch, onToggle, onMove, onRemove, onAddList, onRenameList, onSetListColor, onRemoveList }: Readonly<PageSectionProps>): ReactNode {
   const [draftTitle, setDraftTitle] = useState("")
   const [draftDue, setDraftDue] = useState("")
@@ -52,15 +38,7 @@ export function PageSection({ data, counts, selected, today, onSelect, onAdd, on
   const [moreOpen, setMoreOpen] = useState(false)
   const [creatingList, setCreatingList] = useState(false)
   const [renaming, setRenaming] = useState(false)
-  const [dragId, setDragId] = useState<string | null>(null)
-  const [previewIds, setPreviewIds] = useState<string[] | null>(null)
-
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const activeListRef = useRef<HTMLUListElement>(null)
-  const doneListRef = useRef<HTMLUListElement>(null)
-  const dragRef = useRef<DragState | null>(null)
-  const detachRef = useRef<(() => void) | null>(null)
-  const flipRef = useRef<Map<string, DOMRect> | null>(null)
+  const sensors = useListSensors()
 
   const starred = selected === STARRED_VIEW
   const activeList = starred
@@ -73,15 +51,6 @@ export function PageSection({ data, counts, selected, today, onSelect, onAdd, on
     ? data.items.filter(item => item.star)
     : data.items.filter(item => item.listId === selected)
   const groups = plainGroups(visible)
-  const orderMap = previewIds === null
-    ? null
-    : new Map(previewIds.map((id, index) => [id, index]))
-  const activeItems = orderMap === null
-    ? groups.active
-    : [...groups.active].sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0))
-  const doneItems = orderMap === null
-    ? groups.done
-    : [...groups.done].sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0))
   const addListId = starred
     ? INBOX_ID
     : selected
@@ -99,119 +68,22 @@ export function PageSection({ data, counts, selected, today, onSelect, onAdd, on
     setDraftTitle("")
   }
 
-  function track(y: number): void {
-    const current = dragRef.current
-    const list = current?.done === true
-      ? doneListRef.current
-      : activeListRef.current
-    if (current === null || list === null)
+  function handleDragEnd(event: DragEndEvent): void {
+    const { active, over } = event
+    if (over === null || active.id === over.id)
       return
-
-    const nodes = [
-      ...list.querySelectorAll<HTMLElement>("[data-item-id]"),
-    ]
-    let insert = nodes.length
-    for (const [index, node] of nodes.entries()) {
-      const rect = node.getBoundingClientRect()
-      if (y < rect.top + rect.height / 2) {
-        insert = index
-        break
-      }
-    }
-
-    const from = current.ids.indexOf(current.id)
-    if (from === -1)
+    const done = active.data.current?.done === true
+    if ((over.data.current?.done === true) !== done)
       return
-    if (from < insert)
-      insert -= 1
-    if (insert === from)
+    const source = (done ? groups.done : groups.active).map(item => item.id)
+    const oldIndex = source.indexOf(String(active.id))
+    const newIndex = source.indexOf(String(over.id))
+    if (oldIndex < 0 || newIndex < 0)
       return
-
-    const next = [...current.ids]
-    next.splice(from, 1)
-    next.splice(insert, 0, current.id)
-    current.ids = next
-    flipRef.current = captureRects(bodyRef.current)
-    setPreviewIds(next)
+    const next = arrayMove(source, oldIndex, newIndex)
+    const index = next.indexOf(String(active.id))
+    onMove(String(active.id), next[index + 1] ?? null)
   }
-
-  function endDrag(): void {
-    detachRef.current?.()
-    detachRef.current = null
-    const current = dragRef.current
-    dragRef.current = null
-    setDragId(null)
-    setPreviewIds(null)
-    if (current === null)
-      return
-
-    const index = current.ids.indexOf(current.id)
-    if (index === -1)
-      return
-    const nextId = current.ids[index + 1] ?? null
-    onMove(current.id, nextId)
-  }
-
-  function startDrag(event: ReactPointerEvent<HTMLElement>, id: string, done: boolean): void {
-    if (event.button !== 0)
-      return
-    event.preventDefault()
-
-    const source = done
-      ? groups.done
-      : groups.active
-    const current: DragState = {
-      id,
-      ids: source.map(item => item.id),
-      done,
-    }
-    dragRef.current = current
-    setDragId(id)
-    setPreviewIds(current.ids)
-
-    const handleMove = (move: globalThis.PointerEvent): void => {
-      track(move.clientY)
-    }
-    window.addEventListener("pointermove", handleMove)
-    window.addEventListener("pointerup", endDrag, { once: true })
-    window.addEventListener("pointercancel", endDrag, { once: true })
-    detachRef.current = () => {
-      window.removeEventListener("pointermove", handleMove)
-      window.removeEventListener("pointerup", endDrag)
-      window.removeEventListener("pointercancel", endDrag)
-    }
-  }
-
-  useLayoutEffect(() => {
-    const before = flipRef.current
-    if (before === null)
-      return
-
-    flipRef.current = null
-    for (const node of bodyRef.current?.querySelectorAll<HTMLElement>("[data-item-id]") ?? []) {
-      const id = node.dataset.itemId ?? ""
-      const previous = before.get(id)
-      if (previous === undefined)
-        continue
-
-      const next = node.getBoundingClientRect()
-      const dy = previous.top - next.top
-      if (dy === 0)
-        continue
-
-      node.animate([
-        { transform: `translateY(${dy}px)` },
-        { transform: "none" },
-      ], {
-        duration: 180,
-        easing: "ease",
-      })
-    }
-  })
-
-  useEffect(() => () => {
-    detachRef.current?.()
-  }, [])
 
   return (
     <section className={styles.section}>
@@ -289,7 +161,7 @@ export function PageSection({ data, counts, selected, today, onSelect, onAdd, on
             )}
       </header>
 
-      <Scroll grow className={styles.body} ref={bodyRef}>
+      <Scroll grow className={styles.body}>
         {visible.length === 0
           ? (
               <Flex align="center" justify="center" className={styles.empty}>
@@ -304,25 +176,30 @@ export function PageSection({ data, counts, selected, today, onSelect, onAdd, on
               </Flex>
             )
           : (
-              <>
-                {activeItems.length === 0
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                modifiers={[restrictToVerticalAxis]}
+                onDragEnd={handleDragEnd}
+              >
+                {groups.active.length === 0
                   ? null
                   : (
-                      <ul className={styles.list} ref={activeListRef}>
-                        {activeItems.map(item => (
-                          <ItemRow
-                            key={item.id}
-                            item={item}
-                            lists={data.lists}
-                            today={today}
-                            dragging={dragId === item.id}
-                            onPatch={patch => onPatch(item.id, patch)}
-                            onToggle={done => onToggle(item.id, done)}
-                            onRemove={() => onRemove(item.id)}
-                            onDragStart={event => startDrag(event, item.id, false)}
-                          />
-                        ))}
-                      </ul>
+                      <SortableContext items={groups.active.map(item => item.id)} strategy={verticalListSortingStrategy}>
+                        <ul className={styles.list}>
+                          {groups.active.map(item => (
+                            <ItemRow
+                              key={item.id}
+                              item={item}
+                              lists={data.lists}
+                              today={today}
+                              onPatch={patch => onPatch(item.id, patch)}
+                              onToggle={done => onToggle(item.id, done)}
+                              onRemove={() => onRemove(item.id)}
+                            />
+                          ))}
+                        </ul>
+                      </SortableContext>
                     )}
 
                 {groups.done.length === 0
@@ -341,26 +218,26 @@ export function PageSection({ data, counts, selected, today, onSelect, onAdd, on
 
                         {doneOpen
                           ? (
-                              <ul className={styles.list} ref={doneListRef}>
-                                {doneItems.map(item => (
-                                  <ItemRow
-                                    key={item.id}
-                                    item={item}
-                                    lists={data.lists}
-                                    today={today}
-                                    dragging={dragId === item.id}
-                                    onPatch={patch => onPatch(item.id, patch)}
-                                    onToggle={done => onToggle(item.id, done)}
-                                    onRemove={() => onRemove(item.id)}
-                                    onDragStart={event => startDrag(event, item.id, true)}
-                                  />
-                                ))}
-                              </ul>
+                              <SortableContext items={groups.done.map(item => item.id)} strategy={verticalListSortingStrategy}>
+                                <ul className={styles.list}>
+                                  {groups.done.map(item => (
+                                    <ItemRow
+                                      key={item.id}
+                                      item={item}
+                                      lists={data.lists}
+                                      today={today}
+                                      onPatch={patch => onPatch(item.id, patch)}
+                                      onToggle={done => onToggle(item.id, done)}
+                                      onRemove={() => onRemove(item.id)}
+                                    />
+                                  ))}
+                                </ul>
+                              </SortableContext>
                             )
                           : null}
                       </section>
                     )}
-              </>
+              </DndContext>
             )}
       </Scroll>
 

@@ -1,9 +1,10 @@
 import type { ColorName } from "@iotabox/ui"
-import type { ReactNode, PointerEvent as ReactPointerEvent } from "react"
+import type { ReactNode } from "react"
 import type { TodoItem, TodoList, TodoPatch } from "../lib/model"
 import { Icon } from "@iotabox/icons"
 import { Badge, Checkbox, cx, IconButton, Text } from "@iotabox/ui"
 import { useState } from "react"
+import { CSS, useSortable } from "../lib/dnd"
 import { ItemDialog } from "./item-dialog"
 import styles from "./item-row.module.css"
 import { ColorDot } from "./list-color"
@@ -29,15 +30,17 @@ export interface ItemRowProps {
   item: TodoItem
   lists: readonly TodoList[]
   today: string
-  dragging: boolean
   onPatch: (patch: TodoPatch) => void
   onToggle: (done: boolean) => void
   onRemove: () => void
-  onDragStart: (event: ReactPointerEvent<HTMLElement>) => void
 }
 
-export function ItemRow({ item, lists, today, dragging, onPatch, onToggle, onRemove, onDragStart }: Readonly<ItemRowProps>): ReactNode {
+export function ItemRow({ item, lists, today, onPatch, onToggle, onRemove }: Readonly<ItemRowProps>): ReactNode {
   const [editing, setEditing] = useState(false)
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: item.id,
+    data: { done: item.done },
+  })
 
   const overdue = item.due !== null && !item.done && item.due < today
   const dueTime = item.time === null
@@ -51,15 +54,22 @@ export function ItemRow({ item, lists, today, dragging, onPatch, onToggle, onRem
 
   return (
     <li
-      className={cx(styles.row, styles.viewRow, item.star && styles.starred, dragging && styles.dragging)}
+      ref={setNodeRef}
+      className={cx(styles.row, styles.viewRow, item.star && styles.starred, isDragging && styles.dragging)}
       data-item-id={item.id}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition,
+      }}
     >
       <button
+        ref={setActivatorNodeRef}
         className={styles.handle}
         type="button"
         aria-label="拖动排序"
         title="拖动排序"
-        onPointerDown={onDragStart}
+        {...attributes}
+        {...listeners}
         onClick={event => event.stopPropagation()}
       >
         <Icon name="action.grip" />
