@@ -31,10 +31,11 @@ import { removeSession, sessionOf, setSession } from "./host/sessions"
 import { bridge, hostPaths } from "./host/state"
 import { storeBinding } from "./host/store"
 import { createTabs, uiGuards } from "./host/tabs"
+import { releaseWidgetLayout, scheduleWidgetLayout } from "./host/widget-layout"
 import { configureKeyboardActions, configureKeyboardErrorHandler } from "./keyboard"
 import { createPluginLoader } from "./loader"
 import { createSandboxSession } from "./sandbox/session"
-import { hiddenContainer, removeSurfaceContainer, tabContainer, widgetSlot } from "./sandbox/surface"
+import { hiddenContainer, removeSurfaceContainer, tabContainer, widgetContainer } from "./sandbox/surface"
 import { toggleSidebar } from "./settings"
 import { releaseTasks } from "./tasks"
 import { toggleFullscreenWindow } from "./window"
@@ -87,6 +88,7 @@ function sandboxDriver(instanceId: string, session: SandboxSession): InstanceDri
       await session.call("lifecycle", ["error", payload]).catch(() => undefined)
     },
     dispose: () => {
+      releaseWidgetLayout(instanceId)
       session.stop()
       removeSession(instanceId)
       removeSurfaceContainer(instanceId)
@@ -104,7 +106,7 @@ const host = new Host({
     const ctx = createInstanceCtx(entry, input)
     const info = record.info
     const container = info.surface === "widget"
-      ? widgetSlot(info.instanceId) ?? hiddenContainer(info.instanceId)
+      ? widgetContainer(info.instanceId)
       : info.hasTab
         ? tabContainer(info.instanceId)
         : hiddenContainer(info.instanceId)
@@ -123,6 +125,8 @@ const host = new Host({
       },
     })
     setSession(info.instanceId, session)
+    if (info.surface === "widget")
+      scheduleWidgetLayout()
     return sandboxDriver(info.instanceId, session)
   },
 })
@@ -284,6 +288,7 @@ export { inspectPlugin, installPlugin, pickPluginDir, removePlugin, rescanPlugin
 export const reportInstanceError = (instanceId: string, error: unknown): void => access.reportInstanceError(instanceId, error)
 
 export { closeTab }
+export { runWidgetAction, widgetActionEnabled } from "./host/widget-actions"
 export const reopenClosedTab = (): Promise<void> => tabs.reopenClosedTab()
 export const reloadTab = (tabId: string): Promise<void> => tabs.reloadTab(tabId)
 export const openPage = (pageId: string): void => tabs.openPage(pageId)
@@ -327,7 +332,8 @@ export const getPageView = (pageId: string) => tabs.getPageView(pageId)
 
 export const descriptorOf = (pluginId: string): Promise<PluginDescriptor> => describePlugin(pluginId)
 export const invalidateDescriptor = (pluginId?: string): void => invalidateDescriptorCache(pluginId)
-export { runWidgetAction, widgetActionEnabled } from "./host/widget-actions"
+export { demoteWidget, promoteWidget, releaseWidgetLayout, scheduleWidgetLayout, setWidgetHomeElement, syncWidgetLayout } from "./host/widget-layout"
+export { setWidgetFrameReady, setWidgetLayer } from "./sandbox/surface"
 
 export function setWidgetSize(instanceId: string, w: number, h: number): void {
   sessionOf(instanceId)?.sendEvent("widget.size", { w, h })

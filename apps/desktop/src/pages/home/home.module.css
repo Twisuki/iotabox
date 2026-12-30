@@ -1,4 +1,5 @@
 .page {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -6,6 +7,8 @@
 }
 
 .header {
+  position: relative;
+  z-index: 10;
   display: flex;
   flex: none;
   align-items: center;
@@ -21,6 +24,12 @@
 
 .empty {
   height: 100%;
+}
+
+.widgetLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .grid {

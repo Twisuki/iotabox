@@ -4,6 +4,7 @@ import type { HomeState } from "../hooks/home"
 import type { ResizeAxis } from "./widget-card"
 import { DEFAULT_WIDGET_MAX, DEFAULT_WIDGET_MIN } from "@iotabox/types"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { scheduleWidgetLayout } from "@/runtime/host"
 import styles from "../home.module.css"
 import { keyOf } from "../lib/catalog"
 import { WidgetCard } from "./widget-card"
@@ -68,6 +69,10 @@ export function WidgetGrid({ state }: Readonly<{ state: HomeState }>): ReactNode
     detachRef.current?.()
     resizeDetachRef.current?.()
   }, [])
+
+  useLayoutEffect(() => {
+    scheduleWidgetLayout()
+  })
 
   useLayoutEffect(() => {
     const before = flipRef.current

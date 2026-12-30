@@ -7,7 +7,7 @@ import { Button, Flex, Spinner, Text } from "@iotabox/ui"
 import { useEffect, useRef, useState } from "react"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { closeWidget, openWidget, setWidgetSize } from "@/runtime/host"
-import { registerWidgetSlot, unregisterWidgetSlot } from "@/runtime/sandbox/surface"
+import { registerWidgetSlot, setWidgetFrameReady, unregisterWidgetSlot } from "@/runtime/sandbox/surface"
 import { BUILTIN_PLUGIN_ID } from "@/widgets"
 import styles from "./widget-host.module.css"
 
@@ -39,12 +39,14 @@ function WidgetMount({ placement, entry, modes, onInstance }: Readonly<MountProp
       return
     let cancelled = false
     registerWidgetSlot(instanceId, slot)
+    setWidgetFrameReady(instanceId, false)
     setReady(false)
     setError(null)
     openWidget(placement.pluginId, entry.id, placement.id, modes, placement.config).then(() => {
       if (cancelled)
         return
       setReady(true)
+      setWidgetFrameReady(instanceId, true)
       onInstance?.(instanceId)
     }).catch((caught: unknown) => {
       if (!cancelled)
@@ -53,6 +55,7 @@ function WidgetMount({ placement, entry, modes, onInstance }: Readonly<MountProp
     return () => {
       cancelled = true
       onInstance?.(null)
+      setWidgetFrameReady(instanceId, false)
       unregisterWidgetSlot(instanceId, slot)
       void closeWidget(placement.id).catch(() => undefined)
     }

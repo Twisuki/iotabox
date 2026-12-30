@@ -5,10 +5,19 @@ export interface SurfaceRect {
   height: number
 }
 
+export interface WidgetFrameRect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
 let layer: HTMLDivElement | null = null
 const tabWrappers = new Map<string, HTMLDivElement>()
 const hiddenContainers = new Map<string, HTMLDivElement>()
 const widgetSlots = new Map<string, HTMLElement>()
+const widgetFrames = new Map<string, HTMLDivElement>()
+let widgetLayer: HTMLElement | null = null
 let activeTabId: string | null = null
 let layerRect: SurfaceRect | null = null
 
@@ -105,9 +114,65 @@ export function widgetSlot(instanceId: string): HTMLElement | undefined {
   return widgetSlots.get(instanceId)
 }
 
+/** 注册主页 widget 表面层, 所有 widget iframe 的定位父容器 */
+export function setWidgetLayer(element: HTMLElement | null): void {
+  widgetLayer = element
+  if (element === null)
+    return
+  for (const wrapper of widgetFrames.values()) {
+    if (wrapper.parentElement !== element)
+      element.appendChild(wrapper)
+  }
+}
+
+/** 获取小组件 iframe 的常驻容器, 由表面层统一定位 */
+export function widgetContainer(instanceId: string): HTMLElement {
+  const existing = widgetFrames.get(instanceId)
+  if (existing !== undefined)
+    return existing
+  const wrapper = document.createElement("div")
+  wrapper.dataset.iotaboxWidgetFrame = instanceId
+  wrapper.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:auto;z-index:5;visibility:hidden"
+  widgetFrames.set(instanceId, wrapper)
+  if (widgetLayer !== null)
+    widgetLayer.appendChild(wrapper)
+  return wrapper
+}
+
+/** 更新小组件 iframe 容器位置, promoted 时占满整个主页主内容区 */
+export function setWidgetFrameRect(instanceId: string, rect: WidgetFrameRect, promoted: boolean): void {
+  const wrapper = widgetFrames.get(instanceId)
+  if (wrapper === undefined)
+    return
+  wrapper.style.left = `${rect.left}px`
+  wrapper.style.top = `${rect.top}px`
+  wrapper.style.width = `${rect.width}px`
+  wrapper.style.height = `${rect.height}px`
+  wrapper.style.zIndex = promoted
+    ? "20"
+    : "5"
+}
+
+export function setWidgetFrameReady(instanceId: string, ready: boolean): void {
+  const wrapper = widgetFrames.get(instanceId)
+  if (wrapper === undefined)
+    return
+  wrapper.style.visibility = ready
+    ? "visible"
+    : "hidden"
+}
+
+export function widgetSlotEntries(): Array<[string, HTMLElement]> {
+  return [
+    ...widgetSlots.entries(),
+  ]
+}
+
 export function removeSurfaceContainer(instanceId: string): void {
   tabWrappers.get(instanceId)?.remove()
   tabWrappers.delete(instanceId)
   hiddenContainers.get(instanceId)?.remove()
   hiddenContainers.delete(instanceId)
+  widgetFrames.get(instanceId)?.remove()
+  widgetFrames.delete(instanceId)
 }

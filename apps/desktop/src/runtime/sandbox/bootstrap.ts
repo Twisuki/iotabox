@@ -464,6 +464,32 @@ function mountSurface(runtime: RuntimeModules, definition: DefinitionShape, ctx:
     if (widget === undefined || typeof view !== "function")
       throw new Error(`插件缺少小组件: ${String(payload.widgetId)}`)
 
+    const surface = document.createElement("div")
+    surface.dataset.iotaboxWidgetSurface = ""
+    surface.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;min-width:0;min-height:0"
+    container.appendChild(surface)
+    const widgetRoot = runtime.reactDomClient.createRoot(surface)
+
+    peer.onEvent((name, eventPayload) => {
+      if (name !== "widget.layout")
+        return
+      const next = eventPayload as { promoted?: unknown, card?: { x?: unknown, y?: unknown, width?: unknown, height?: unknown } } | undefined
+      const card = next?.card
+      if (next?.promoted === true && card !== undefined
+        && typeof card.x === "number" && typeof card.y === "number"
+        && typeof card.width === "number" && typeof card.height === "number") {
+        surface.style.left = `${card.x}px`
+        surface.style.top = `${card.y}px`
+        surface.style.width = `${card.width}px`
+        surface.style.height = `${card.height}px`
+        return
+      }
+      surface.style.left = "0"
+      surface.style.top = "0"
+      surface.style.width = "100%"
+      surface.style.height = "100%"
+    })
+
     function WidgetRoot(): unknown {
       const [size, setSize] = runtime.react.useState<WidgetSpan>({ w: 1, h: 1 })
       runtime.react.useEffect(() => peer.onEvent((name, eventPayload) => {
@@ -476,7 +502,7 @@ function mountSurface(runtime: RuntimeModules, definition: DefinitionShape, ctx:
       return runtime.react.createElement(view, { ctx, size })
     }
 
-    root.render(runtime.react.createElement(WidgetRoot, null))
+    widgetRoot.render(runtime.react.createElement(WidgetRoot, null))
     return
   }
 
