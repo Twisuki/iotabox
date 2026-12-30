@@ -4,8 +4,9 @@ import type { CatalogWidget } from "../lib/catalog"
 import type { WidgetActionDescriptor } from "@/runtime/sandbox/descriptor"
 import { Icon } from "@iotabox/icons"
 import { cx, Empty, IconButton, Widget, WidgetActions, WidgetContent, WidgetHeader } from "@iotabox/ui"
-import { useEffect, useMemo, useState } from "react"
-import { runWidgetAction, widgetActionEnabled } from "@/runtime/host"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react"
+import { CSS, useDraggable, useDroppable } from "@/lib/dnd"
+import { runWidgetAction, scheduleWidgetLayout, widgetActionEnabled } from "@/runtime/host"
 import { resolveModes } from "../lib/modes"
 import styles from "./widget-card.module.css"
 import { WidgetHost } from "./widget-host"
@@ -19,22 +20,20 @@ export interface CardHandlers {
   onRemove: () => void
   onMove: (delta: number) => void
   onRefresh: () => void
-  onDragStart: (event: PointerEvent<HTMLElement>) => void
 }
 
 export interface CardProps {
   placement: WidgetPlacement
   entry: CatalogWidget | undefined
   editable: boolean
-  dragging: boolean
-  /** 拖动时相对起点的位移 */
-  offset?: { dx: number, dy: number }
+  /** 拖拽重排后抵消布局位移的额外偏移 */
+  dragExtra?: { x: number, y: number }
   /** 主动刷新计数, 变化时只重建小组件实例, 卡片与菜单保持挂载 */
   refreshToken: number
   actions: CardHandlers
 }
 
-export function WidgetCard({ placement, entry, editable, dragging, offset, refreshToken, actions }: Readonly<CardProps>): ReactNode {
+export function WidgetCard({ placement, entry, editable, dragExtra, refreshToken, actions }: Readonly<CardProps>): ReactNode {
   const [instanceId, setInstanceId] = useState<string | null>(null)
   const [actionEnabled, setActionEnabled] = useState<Record<string, boolean>>({})
   const immersive = entry?.chrome === "immersive"
@@ -51,6 +50,23 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
     () => resolveModes(entry?.modes, placement.modes),
     [entry?.modes, placement.modes],
   )
+  const { listeners: dragListeners, setNodeRef: setDragNodeRef, transform, isDragging } = useDraggable({
+    id: placement.id,
+    disabled: !editable,
+  })
+  const { setNodeRef: setDropNodeRef } = useDroppable({
+    id: placement.id,
+    disabled: !editable,
+  })
+  const setNodeRef = useCallback((node: HTMLLIElement | null) => {
+    setDragNodeRef(node)
+    setDropNodeRef(node)
+  }, [setDragNodeRef, setDropNodeRef])
+  const dragPointerDown = dragListeners?.onPointerDown as ((event: PointerEvent<HTMLDivElement>) => void) | undefined
+
+  useLayoutEffect(() => {
+    scheduleWidgetLayout()
+  })
 
   useEffect(() => {
     const list = entry?.actions ?? []
@@ -73,20 +89,27 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
     void runWidgetAction(instanceId, action.id).catch(() => undefined)
   }
 
+  const offsetTransform = transform === null || transform === undefined
+    ? undefined
+    : CSS.Translate.toString({
+        ...transform,
+        x: transform.x + (dragExtra?.x ?? 0),
+        y: transform.y + (dragExtra?.y ?? 0),
+      })
+
   return (
     <li
+      ref={setNodeRef}
       data-widget-id={placement.id}
       className={cx(
         styles.card,
         editable && styles.editable,
-        dragging && styles.dragging,
+        isDragging && styles.dragging,
       )}
       style={{
         gridColumn: `span ${placement.w}`,
         gridRow: `span ${placement.h}`,
-        transform: offset === undefined
-          ? undefined
-          : `translate(${offset.dx}px, ${offset.dy}px)`,
+        transform: offsetTransform,
       }}
     >
       <Widget
@@ -97,7 +120,7 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
         style={{
           "--widget-cols": placement.w,
           "--widget-rows": placement.h,
-          ...(dragging
+          ...(isDragging
             ? {
                 borderColor: "var(--iotabox-color-primary)",
                 boxShadow: "var(--iotabox-shadow-md)",
@@ -112,8 +135,7 @@ export function WidgetCard({ placement, entry, editable, dragging, offset, refre
           title={placement.title ?? entry?.name ?? placement.widgetId}
           onPointerDown={editable
             ? (event) => {
-                event.currentTarget.setPointerCapture(event.pointerId)
-                actions.onDragStart(event)
+                dragPointerDown?.(event)
               }
             : undefined}
           actions={(

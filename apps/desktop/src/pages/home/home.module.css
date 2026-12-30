@@ -33,6 +33,8 @@
 }
 
 .grid {
+  position: relative;
+
   --widget-columns: 12;
   --widget-col-min: calc(var(--iotabox-space-unit) * 12);
   --widget-row: calc(var(--iotabox-space-unit) * 22);
