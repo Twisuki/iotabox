@@ -44,7 +44,8 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, fil
   const layer = use(LayerContext)
   const rootRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  useOverlayHost(open)
+  const ready = useOverlayHost(open)
+  const visible = open && ready
 
   useEffect(() => {
     if (!open)
@@ -85,7 +86,7 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, fil
   }, [open, onOpenChange, depth])
 
   useLayoutEffect(() => {
-    if (!open)
+    if (!visible)
       return
 
     const trigger = rootRef.current
@@ -122,7 +123,7 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, fil
       window.removeEventListener("resize", place)
       window.removeEventListener("scroll", place, true)
     }
-  }, [open, align, width])
+  }, [visible, align, width])
 
   const zBase = layer === 0
     ? `var(--iotabox-z-popover) + ${depth}`
@@ -143,7 +144,7 @@ export function Popover({ open, onOpenChange, trigger, align = "end", width, fil
         {createPortal(
           <div
             ref={panelRef}
-            className={cx(styles.popoverPanel, open === true && styles.popoverOpen)}
+            className={cx(styles.popoverPanel, visible === true && styles.popoverOpen)}
             style={panelStyle}
             {...{ [DEPTH_ATTRIBUTE]: depth }}
           >

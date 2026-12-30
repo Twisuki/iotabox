@@ -25,12 +25,12 @@ export interface DialogProps {
 export function Dialog({ open, title, description, footer, width = 360, selectableTitle, onClose, overlayClose = true, className, children }: Readonly<DialogProps>): ReactNode {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
-  useOverlayHost(open)
+  const ready = useOverlayHost(open)
 
   useEffect(() => {
-    if (open)
+    if (open && ready)
       panelRef.current?.focus()
-  }, [open])
+  }, [open, ready])
 
   useEffect(() => {
     if (!open || onClose === undefined)
@@ -47,7 +47,7 @@ export function Dialog({ open, title, description, footer, width = 360, selectab
     }
   }, [open, onClose])
 
-  if (!open)
+  if (!open || !ready)
     return null
 
   const hasBody = children !== undefined && children !== null

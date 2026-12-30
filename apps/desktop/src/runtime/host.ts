@@ -127,10 +127,13 @@ const host = new Host({
         if (name !== "overlay.state" || info.surface !== "widget")
           return
         const open = (payload as { open?: unknown } | undefined)?.open === true
-        if (open)
+        if (open) {
           promoteWidget(info.instanceId)
-        else
+          sessionOf(info.instanceId)?.sendEvent("overlay.ack", { open: true })
+        }
+        else {
           demoteWidget(info.instanceId)
+        }
       },
     })
     setSession(info.instanceId, session)

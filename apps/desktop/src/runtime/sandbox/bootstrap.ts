@@ -538,14 +538,40 @@ function startPeer(port: MessagePort, payload: SandboxInitPayload): void {
 
   if (payload.surface === "widget" && payload.mode !== "descriptor") {
     let overlayDepth = 0
-    ;(globalThis as typeof globalThis & { __iotaboxOverlayHost?: { begin: () => void, end: () => void } }).__iotaboxOverlayHost = {
+    let pendingOpen: { resolve: () => void, timer: ReturnType<typeof setTimeout> } | null = null
+
+    const settleOpen = (): void => {
+      if (pendingOpen === null)
+        return
+      clearTimeout(pendingOpen.timer)
+      pendingOpen.resolve()
+      pendingOpen = null
+    }
+
+    peer.onEvent((name, eventPayload) => {
+      if (name !== "overlay.ack")
+        return
+      if ((eventPayload as { open?: unknown } | undefined)?.open === true)
+        settleOpen()
+    })
+
+    ;(globalThis as typeof globalThis & { __iotaboxOverlayHost?: { begin: () => Promise<void>, end: () => void } }).__iotaboxOverlayHost = {
       begin: () => {
         overlayDepth += 1
-        if (overlayDepth === 1)
-          peer.sendEvent("overlay.state", { open: true })
+        if (overlayDepth > 1)
+          return Promise.resolve()
+        peer.sendEvent("overlay.state", { open: true })
+        return new Promise<void>((resolve) => {
+          const timer = setTimeout(() => {
+            pendingOpen = null
+            resolve()
+          }, 200)
+          pendingOpen = { resolve, timer }
+        })
       },
       end: () => {
         overlayDepth = Math.max(0, overlayDepth - 1)
+        settleOpen()
         if (overlayDepth === 0)
           peer.sendEvent("overlay.state", { open: false })
       },

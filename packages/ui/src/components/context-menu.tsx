@@ -44,7 +44,7 @@ function isSeparator(item: ContextMenuItem): item is ContextMenuSeparator {
 /** 指针坐标锚定的菜单, 视口边缘自动夹取, Esc 与点外关闭 */
 export function ContextMenu({ open, x, y, items, onOpenChange, width }: Readonly<ContextMenuProps>): ReactNode {
   const panelRef = useRef<HTMLDivElement>(null)
-  useOverlayHost(open)
+  const ready = useOverlayHost(open)
 
   useEffect(() => {
     if (!open)
@@ -80,7 +80,7 @@ export function ContextMenu({ open, x, y, items, onOpenChange, width }: Readonly
   }, [open, onOpenChange])
 
   useLayoutEffect(() => {
-    if (!open)
+    if (!open || !ready)
       return
 
     const panel = panelRef.current
@@ -90,9 +90,9 @@ export function ContextMenu({ open, x, y, items, onOpenChange, width }: Readonly
     const size = panel.getBoundingClientRect()
     panel.style.left = `${clamp(x, VIEWPORT_MARGIN, window.innerWidth - size.width - VIEWPORT_MARGIN)}px`
     panel.style.top = `${clamp(y, VIEWPORT_MARGIN, window.innerHeight - size.height - VIEWPORT_MARGIN)}px`
-  }, [open, x, y])
+  }, [open, ready, x, y])
 
-  if (!open)
+  if (!open || !ready)
     return null
 
   const panelStyle: CSSProperties = width === undefined
