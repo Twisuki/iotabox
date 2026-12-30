@@ -82,6 +82,11 @@
   color: var(--iotabox-color-primary);
 }
 
+.closeWrap {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
 .close {
   flex-shrink: 0;
   opacity: 0;
