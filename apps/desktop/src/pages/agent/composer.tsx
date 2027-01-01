@@ -4,6 +4,7 @@ import { Icon } from "@iotabox/icons"
 import { cx, IconButton, Progress, Scroll, Spinner } from "@iotabox/ui"
 import { useEffect, useRef, useState } from "react"
 import styles from "./agent.module.css"
+import { useTextareaResize } from "./lib/use-resize"
 
 const PALETTE_HEIGHT = 200
 
@@ -41,6 +42,7 @@ export function Composer({ busy, commands, usage, model, thinking, queueText, on
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const queueRef = useRef<HTMLDivElement>(null)
   const activeItemRef = useRef<HTMLButtonElement>(null)
+  const { style: inputStyle, resizing, onResizeStart } = useTextareaResize(textareaRef)
 
   useEffect(() => {
     const node = queueRef.current
@@ -133,7 +135,8 @@ export function Composer({ busy, commands, usage, model, thinking, queueText, on
   }
 
   return (
-    <div className={styles.composerWrap} onKeyDown={handleKeyDown}>
+    <div className={cx(styles.composerWrap, resizing && styles.composerResizing)} onKeyDown={handleKeyDown}>
+      <div className={styles.resizeHandle} onPointerDown={onResizeStart} />
       {matches.length === 0
         ? null
         : (
@@ -190,6 +193,7 @@ export function Composer({ busy, commands, usage, model, thinking, queueText, on
           ref={textareaRef}
           className={styles.inputField}
           rows={2}
+          style={inputStyle}
           value={text}
           placeholder={busy ? "生成中, 回车加入待插话" : "回车发送, Shift 加回车换行, / 唤起命令"}
           onChange={event => setText(event.target.value)}

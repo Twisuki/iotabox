@@ -353,8 +353,39 @@
 }
 
 .composerWrap {
+  position: relative;
   flex: none;
   border-top: var(--iotabox-border-width) solid var(--iotabox-color-border);
+}
+
+.resizeHandle {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 8px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.resizeHandle::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28px;
+  height: 4px;
+  border-radius: var(--iotabox-radius-full);
+  background: var(--iotabox-color-primary);
+  content: "";
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity var(--iotabox-duration-fast) var(--iotabox-ease);
+}
+
+.resizeHandle:hover::after,
+.composerResizing .resizeHandle::after {
+  opacity: 0.9;
 }
 
 .palette {
@@ -446,7 +477,7 @@
 .inputField {
   width: 100%;
   min-height: calc(var(--iotabox-space-unit) * 14);
-  max-height: calc(var(--iotabox-space-unit) * 50);
+  max-height: 50vh;
   padding: 0;
   border: none;
   background: transparent;
