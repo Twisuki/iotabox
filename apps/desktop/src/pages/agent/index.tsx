@@ -147,6 +147,7 @@ export function AgentPage(): ReactNode {
         <TranscriptView
           key={active.id}
           items={agent.messages}
+          busy={agent.busy}
           cwd={active.cwd}
           onRegenerate={agent.regenerate}
           onEdit={agent.editUser}

@@ -52,8 +52,9 @@ function useClock(active: boolean): number {
   return now
 }
 
-export function TranscriptView({ items, cwd, onRegenerate, onEdit, onFork }: Readonly<{
+export function TranscriptView({ items, busy, cwd, onRegenerate, onEdit, onFork }: Readonly<{
   items: ChatItem[]
+  busy: boolean
   cwd: string | null
   onRegenerate: (userIndex: number) => void
   onEdit: (userIndex: number, text: string) => void
@@ -111,6 +112,7 @@ export function TranscriptView({ items, cwd, onRegenerate, onEdit, onFork }: Rea
                           text={textOf(item)}
                           userIndex={userIndex}
                           pending={pending}
+                          busy={busy}
                           onRegenerate={onRegenerate}
                           onEdit={onEdit}
                           onFork={onFork}
@@ -135,6 +137,7 @@ export function TranscriptView({ items, cwd, onRegenerate, onEdit, onFork }: Rea
                           text={textOf(item)}
                           userIndex={userIndex}
                           pending={pending}
+                          busy={busy}
                           last={index === lastAssistant}
                           onRegenerate={onRegenerate}
                           onEdit={onEdit}

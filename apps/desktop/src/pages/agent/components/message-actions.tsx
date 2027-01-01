@@ -27,11 +27,12 @@ function CopyButton({ text }: Readonly<{ text: string }>): ReactNode {
   )
 }
 
-export function MessageActions({ role, text, userIndex, pending, last, onRegenerate, onEdit, onFork }: Readonly<{
+export function MessageActions({ role, text, userIndex, pending, busy, last, onRegenerate, onEdit, onFork }: Readonly<{
   role: "user" | "assistant"
   text: string
   userIndex: number
   pending: boolean
+  busy: boolean
   last?: boolean
   onRegenerate: (userIndex: number) => void
   onEdit: (userIndex: number, text: string) => void
@@ -42,7 +43,7 @@ export function MessageActions({ role, text, userIndex, pending, last, onRegener
   const blocked = pending || userIndex < 0
 
   if (role === "assistant") {
-    const showRegenerate = last === true && !pending && userIndex >= 0
+    const showRegenerate = last === true && !busy && userIndex >= 0
     if (text === "" && !showRegenerate)
       return null
 
